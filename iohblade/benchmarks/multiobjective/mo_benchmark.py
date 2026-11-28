@@ -1,4 +1,4 @@
-"""Multi-objective continuous benchmarks (ZDT, DTLZ, WFG) from pymoo.
+"""Multi-objective continuous benchmarks: ZDT, DTLZ, WFG (pymoo) and COCO.
 
 The LLM designs a **multi-objective optimiser**. It is a class with the BBOB
 interface, ``__init__(self, budget, dim)`` and ``__call__(self, func)``, where
@@ -23,15 +23,24 @@ counterpart of AOCC:
 
 Problems and Pareto fronts come from `pymoo <https://pymoo.org>`_; the
 indicators (hypervolume, IGD+) from `moocore
-<https://multi-objective.github.io/moocore/python/>`_.
+<https://multi-objective.github.io/moocore/python/>`_. The bi-objective BBOB
+functions come from `COCO <https://coco-platform.org>`_ (``bbob-biobj``,
+package ``coco-experiment``, only needed in the evaluation environment). They
+have no known Pareto front: they are normalised with COCO's ideal and nadir
+points, the reference point is the nadir point (1.0, as in COCO), and the
+hypervolume is divided by COCO's reference hypervolume of the instance
+(functions 1-55, instances 1-10). IGD+ is not available for them (NaN).
 """
 
 from __future__ import annotations
 
+import json
 import math
+import re
 import textwrap
+from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -57,6 +66,22 @@ BUDGET_FACTOR = 2000
 #: hypervolume is computed at every checkpoint).
 SECONDS_PER_EVALUATION = 2e-3
 MIN_EVAL_TIMEOUT = 300
+
+#: Packages the evaluation environment needs for COCO's bbob-biobj functions
+#: (coco-experiment has no Python 3.11 wheels after 2.8.2).
+COCO_DEPENDENCIES = [
+    "coco-experiment>=2.7.3,<3; python_version >= '3.12'",
+    "coco-experiment>=2.7.3,<2.8.3; python_version < '3.12'",
+]
+
+#: COCO's bbob-biobj functions with a reference hypervolume.
+COCO_FUNCTIONS = range(1, 56)
+COCO_INSTANCES = range(1, 11)
+COCO_DIMENSIONS = (2, 3, 5, 10, 20, 40)
+
+#: Search space given to candidates on COCO functions (BBOB's region of
+#: interest, as for BLADE's BBOB problems; COCO's optima lie in it).
+COCO_BOUNDS = (-5.0, 5.0)
 
 #: Function families and their default pymoo arguments.
 FAMILIES: dict[str, dict[str, Any]] = {
@@ -85,29 +110,112 @@ _EXAMPLE_CODE = textwrap.dedent("""\
     """)
 
 
-def function_spec(entry: str | dict) -> dict[str, Any]:
-    """A pymoo function as ``{"name": ..., <pymoo arguments>}``.
+_COCO_ID = re.compile(r"bbob-biobj_f(\d+)_i(\d+)_d(\d+)$")
 
-    ``"zdt1"`` and ``{"name": "dtlz2", "n_obj": 3, "n_var": 12}`` are both
-    accepted; the family defaults of :data:`FAMILIES` fill in what is
+
+def function_spec(entry: str | dict) -> dict[str, Any]:
+    """A function as ``{"name": ..., <arguments>}``.
+
+    pymoo functions: ``"zdt1"`` or ``{"name": "dtlz2", "n_obj": 3,
+    "n_var": 12}``; the family defaults of :data:`FAMILIES` fill in what is
     missing (DTLZ: 3 objectives; WFG: 10 variables and 2 objectives).
+
+    COCO bbob-biobj functions: the COCO id ``"bbob-biobj_f01_i01_d05"`` or
+    ``{"name": "bbob-biobj", "function": 1, "instance": 1, "dimension": 5}``
+    (functions 1-55, instances 1-10, dimensions 2, 3, 5, 10, 20 or 40).
     """
     spec = {"name": entry} if isinstance(entry, str) else dict(entry)
     name = str(spec.get("name", "")).lower()
     if not name:
         raise ValueError(f"A function needs a 'name' (got {entry!r}).")
+    if name.startswith("bbob-biobj"):
+        return _coco_spec(name, spec)
     family = next((f for f in FAMILIES if name.startswith(f)), None)
     if family is None:
         raise ValueError(
             f"Unknown multi-objective function {name!r}; use a ZDT, DTLZ or "
-            "WFG function, e.g. 'zdt1', 'dtlz2' or 'wfg4'."
+            "WFG function, e.g. 'zdt1', 'dtlz2' or 'wfg4', or a COCO "
+            "bbob-biobj function, e.g. 'bbob-biobj_f01_i01_d05'."
         )
     return {**FAMILIES[family], **spec, "name": name}
 
 
+def _coco_spec(name: str, spec: dict) -> dict[str, Any]:
+    match = _COCO_ID.match(name)
+    if match:
+        if set(spec) != {"name"}:
+            raise ValueError(
+                f"Give a COCO function either as its id ({name!r}) or as "
+                "name 'bbob-biobj' with function, instance and dimension."
+            )
+        function, instance, dimension = (int(g) for g in match.groups())
+    elif name == "bbob-biobj":
+        unknown = set(spec) - {"name", "function", "instance", "dimension"}
+        if unknown:
+            raise ValueError(
+                f"Unknown arguments {sorted(unknown)} for a bbob-biobj "
+                "function; use function, instance and dimension."
+            )
+        try:
+            function = int(spec["function"])
+            instance = int(spec.get("instance", 1))
+            dimension = int(spec.get("dimension", 5))
+        except KeyError:
+            raise ValueError("A bbob-biobj function needs a 'function' (1-55).")
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"function, instance and dimension must be integers (got {spec!r})."
+            ) from None
+    else:
+        raise ValueError(
+            f"Unknown COCO function {name!r}; use an id such as "
+            "'bbob-biobj_f01_i01_d05'."
+        )
+    for value, allowed, label in (
+        (function, COCO_FUNCTIONS, "function"),
+        (instance, COCO_INSTANCES, "instance"),
+        (dimension, COCO_DIMENSIONS, "dimension"),
+    ):
+        if value not in allowed:
+            raise ValueError(
+                f"bbob-biobj {label} {value} is not available; use "
+                f"{_describe(allowed)} (those with a COCO reference "
+                "hypervolume)."
+            )
+    return {
+        "name": "bbob-biobj",
+        "function": function,
+        "instance": instance,
+        "dimension": dimension,
+    }
+
+
+def _describe(allowed) -> str:
+    if isinstance(allowed, range):
+        return f"{allowed.start}-{allowed.stop - 1}"
+    return ", ".join(str(a) for a in allowed)
+
+
+def is_coco(spec: dict) -> bool:
+    """Whether ``spec`` is a COCO bbob-biobj function."""
+    return spec.get("name") == "bbob-biobj"
+
+
 def _label(spec: dict) -> str:
+    if is_coco(spec):
+        return (
+            f"bbob-biobj_f{spec['function']:02d}_i{spec['instance']:02d}"
+            f"_d{spec['dimension']:02d}"
+        )
     extra = ",".join(f"{k}={v}" for k, v in spec.items() if k != "name")
     return f"{spec['name']}({extra})" if extra else spec["name"]
+
+
+def n_variables(spec: dict) -> int:
+    """Number of decision variables of a function."""
+    if is_coco(spec):
+        return int(spec["dimension"])
+    return int(_pymoo_problem(spec).n_var)
 
 
 def _pymoo_problem(spec: dict):
@@ -121,6 +229,108 @@ def _pymoo_problem(spec: dict):
             f"pymoo cannot create the function {_label(spec)}: "
             f"{type(e).__name__}: {e}"
         ) from None
+
+
+class Reference(NamedTuple):
+    """How a function's objective vectors are normalised and scored.
+
+    ``f' = (f - ideal) / (nadir - ideal)``; the hypervolume (reference point
+    ``reference_point`` in every objective) is divided by ``hypervolume``.
+    ``front`` is the normalised reference front (for IGD+), or None.
+    """
+
+    ideal: np.ndarray
+    nadir: np.ndarray
+    reference_point: float
+    hypervolume: float
+    front: np.ndarray | None
+
+
+def front_reference(front: np.ndarray) -> Reference:
+    """The reference of a function with a known Pareto front (pymoo)."""
+    import moocore
+
+    front = np.asarray(front, dtype=float)
+    ideal, nadir = front.min(axis=0), front.max(axis=0)
+    span = np.where(nadir - ideal > 0, nadir - ideal, 1.0)
+    front_n = (front - ideal) / span
+    ref = np.full(front.shape[1], REFERENCE_POINT)
+    return Reference(
+        ideal,
+        ideal + span,
+        REFERENCE_POINT,
+        float(moocore.hypervolume(front_n, ref=ref)),
+        front_n,
+    )
+
+
+_COCO_HYPERVOLUMES: dict | None = None
+
+
+def coco_reference_hypervolume(function: int, instance: int, dimension: int) -> float:
+    """COCO's reference hypervolume of a bbob-biobj instance (normalised)."""
+    global _COCO_HYPERVOLUMES
+    if _COCO_HYPERVOLUMES is None:
+        path = Path(__file__).with_name("bbob_biobj_hypervolumes.json")
+        _COCO_HYPERVOLUMES = json.loads(path.read_text())["values"]
+    return float(_COCO_HYPERVOLUMES[str(dimension)][function - 1][instance - 1])
+
+
+class _CocoFunction:
+    """A COCO bbob-biobj function with the interface of a pymoo problem."""
+
+    def __init__(self, spec: dict):
+        try:
+            import cocoex
+        except ImportError:
+            raise ImportError(
+                "COCO's bbob-biobj functions need the package coco-experiment "
+                "(pip install coco-experiment, or uv sync --group "
+                "multiobjective)."
+            ) from None
+        suite = cocoex.Suite("bbob-biobj", "", "")
+        self._problem = suite.get_problem_by_function_dimension_instance(
+            spec["function"], spec["dimension"], spec["instance"]
+        )
+        self.n_var = int(spec["dimension"])
+        self.n_obj = 2
+        # The two single-objective BBOB functions it combines give the ideal
+        # point (e.g. "bbob_f001_i02_d05__bbob_f001_i04_d05").
+        parts = re.findall(r"bbob_f(\d+)_i(\d+)_d(\d+)", self._problem.name)
+        self.ideal = np.array(
+            [
+                float(cocoex.BareProblem("bbob", int(f), int(d), int(i)).best_value())
+                for f, i, d in parts
+            ]
+        )
+        self.nadir = np.array(self._problem.largest_fvalues_of_interest, dtype=float)
+        self.hypervolume = coco_reference_hypervolume(
+            spec["function"], spec["instance"], spec["dimension"]
+        )
+
+    def bounds(self):
+        lb, ub = COCO_BOUNDS
+        return np.full(self.n_var, lb), np.full(self.n_var, ub)
+
+    def evaluate(self, X):
+        return np.array([self._problem(x) for x in np.asarray(X, dtype=float)])
+
+
+def make_function(spec: dict):
+    """The function and its :class:`Reference`.
+
+    Returns:
+        tuple: An object with ``n_var``, ``n_obj``, ``bounds()`` and
+        ``evaluate(X)`` (a pymoo problem, or a COCO function with that
+        interface), and its reference.
+    """
+    if is_coco(spec):
+        function = _CocoFunction(spec)
+        return function, Reference(
+            function.ideal, function.nadir, 1.0, function.hypervolume, None
+        )
+    problem = _pymoo_problem(spec)
+    return problem, front_reference(problem.pareto_front())
 
 
 class MultiObjectiveFunction:
@@ -249,49 +459,59 @@ class EvaluationRecord:
 
 def anytime_hypervolume(
     F: np.ndarray,
-    front: np.ndarray,
-    budget: int,
+    front: np.ndarray | None = None,
+    budget: int | None = None,
     checkpoints: int = 50,
-) -> dict[str, float]:
+    *,
+    reference: Reference | None = None,
+) -> dict[str, Any]:
     """Score a run from its evaluated objective vectors (in order).
 
     Args:
         F: Objective vectors, shape ``(n_evaluations, n_objectives)``,
             all minimised.
-        front: The reference Pareto front of the problem.
+        front: The reference Pareto front of the problem (or give
+            ``reference``).
         budget: The evaluation budget of the run.
         checkpoints: Number of equal parts of the budget; the hypervolume is
             measured at the end of each (``budget / checkpoints``, ...,
             ``budget``).
+        reference: The normalisation and reference hypervolume (see
+            :class:`Reference`); default: from ``front``.
 
     Returns:
-        dict[str, float]: ``area`` (the score: the mean over the checkpoints
-        of the normalised hypervolume, or, while it is 0, of ``-d / (1 + d)``
-        for the distance ``d`` to the reference box; in (-1, 1]),
-        ``final_hv`` (normalised
-        hypervolume at the end), ``distance`` (distance of the closest final
-        point to the reference box, 0 once inside), ``igd_plus`` (IGD+ of the
-        final set to the reference front, normalised space),
-        ``n_nondominated``, ``curve`` (``fraction`` of the budget, ``hv`` and
-        ``igd_plus`` at each checkpoint) and ``front`` (the final
-        non-dominated points in the normalised space, at most
-        :data:`MAX_FRONT_POINTS`).
+        dict: ``area`` (the score: the mean over the checkpoints of the
+        normalised hypervolume, or, while it is 0, of ``-d / (1 + d)`` for the
+        distance ``d`` to the reference box; in (-1, 1]), ``final_hv``
+        (normalised hypervolume at the end), ``distance`` (distance of the
+        closest final point to the reference box, 0 once inside),
+        ``igd_plus`` (IGD+ of the final set to the reference front,
+        normalised space; NaN without a front), ``n_nondominated``, ``curve``
+        (``fraction`` of the budget, ``hv`` and ``igd_plus`` at each
+        checkpoint) and ``front`` (the final non-dominated points in the
+        normalised space, at most :data:`MAX_FRONT_POINTS`).
     """
     import moocore
 
-    front = np.asarray(front, dtype=float)
-    ideal, nadir = front.min(axis=0), front.max(axis=0)
-    span = np.where(nadir - ideal > 0, nadir - ideal, 1.0)
-    ref = np.full(front.shape[1], REFERENCE_POINT)
-    front_n = (front - ideal) / span
-    hv_front = float(moocore.hypervolume(front_n, ref=ref))
-    F = np.asarray(F, dtype=float).reshape(-1, front.shape[1])
+    if reference is None:
+        if front is None:
+            raise ValueError("Give the reference front or a Reference.")
+        reference = front_reference(front)
+    if budget is None:
+        raise ValueError("Give the evaluation budget of the run.")
+    ideal = np.asarray(reference.ideal, dtype=float)
+    span = np.asarray(reference.nadir, dtype=float) - ideal
+    span = np.where(span > 0, span, 1.0)
+    n_obj = len(ideal)
+    ref = np.full(n_obj, reference.reference_point)
+    front_n = reference.front
+    F = np.asarray(F, dtype=float).reshape(-1, n_obj)
     if len(F) == 0:
         return {
             "area": -1.0,
             "final_hv": 0.0,
             "distance": math.inf,
-            "igd_plus": math.inf,
+            "igd_plus": math.inf if front_n is not None else math.nan,
             "n_nondominated": 0,
             "curve": {"fraction": [], "hv": [], "igd_plus": []},
             "front": [],
@@ -307,11 +527,15 @@ def anytime_hypervolume(
     values, igds, hv = [], [], 0.0
     for t in steps:
         n = min(t, len(F_n))
-        hv = min(1.0, float(moocore.hypervolume(F_n[:n], ref=ref)) / hv_front)
+        hv = min(
+            1.0, float(moocore.hypervolume(F_n[:n], ref=ref)) / reference.hypervolume
+        )
         d = float(closest[n - 1])
         values.append(hv if hv > 0 else -d / (1.0 + d))
         igds.append(
             float(moocore.igd_plus(moocore.filter_dominated(F_n[:n]), ref=front_n))
+            if front_n is not None
+            else math.nan
         )
     final = moocore.filter_dominated(F_n)
     return {
@@ -329,6 +553,25 @@ def anytime_hypervolume(
     }
 
 
+def improving_evaluations(F: np.ndarray) -> np.ndarray:
+    """Indices of the evaluations not dominated by any earlier one.
+
+    The other evaluations never change the non-dominated set, so these are
+    enough to compute any Pareto-compliant indicator (hypervolume, IGD+, ...)
+    at every evaluation count.
+    """
+    F = np.asarray(F, dtype=float)
+    keep, nondominated = [], np.empty((0, F.shape[1] if F.ndim == 2 else 0))
+    for i, f in enumerate(F):
+        if len(nondominated) and np.any(np.all(nondominated <= f, axis=1)):
+            continue
+        keep.append(i)
+        if len(nondominated):
+            nondominated = nondominated[~np.all(f <= nondominated, axis=1)]
+        nondominated = np.vstack([nondominated, f])
+    return np.array(keep, dtype=int)
+
+
 def _thin(points: np.ndarray, limit: int) -> np.ndarray:
     """At most ``limit`` points, evenly spread along the first objective."""
     if len(points) <= limit:
@@ -338,8 +581,35 @@ def _thin(points: np.ndarray, limit: int) -> np.ndarray:
     return points[order[keep]]
 
 
+def _objective_counts(specs) -> str:
+    counts = sorted({2 if is_coco(s) else int(s.get("n_obj", 2)) for s in specs})
+    return " or ".join(str(c) for c in counts)
+
+
+def _suites(specs) -> str:
+    names = []
+    for spec in specs:
+        name = (
+            "COCO's bi-objective BBOB suite bbob-biobj"
+            if is_coco(spec)
+            else spec["name"].rstrip("0123456789").upper()
+        )
+        if name not in names:
+            names.append(name)
+    pymoo = [n for n in names if not n.startswith("COCO")]
+    coco = [n for n in names if n.startswith("COCO")]
+    parts = []
+    if pymoo:
+        joined = ", ".join(pymoo[:-1]) + (" and " if len(pymoo) > 1 else "") + pymoo[-1]
+        parts.append(
+            f"functions from the {joined} suite{'s' if len(pymoo) > 1 else ''}"
+        )
+    parts += coco
+    return "; ".join(parts)
+
+
 class MultiObjectiveBenchmark(Problem):
-    """Design multi-objective optimisers for ZDT, DTLZ and WFG functions.
+    """Design multi-objective optimisers for ZDT, DTLZ, WFG or COCO functions.
 
     The fitness of a candidate is the mean, over the functions and runs, of
     the area under its normalised hypervolume curve (see
@@ -349,7 +619,8 @@ class MultiObjectiveBenchmark(Problem):
     Args:
         training_instances: Functions to design on, e.g.
             ``["zdt1", {"name": "dtlz2", "n_obj": 3}]`` (see
-            :func:`function_spec`). Default: ZDT1 and ZDT2.
+            :func:`function_spec`), or COCO bbob-biobj functions such as
+            ``"bbob-biobj_f01_i01_d05"``. Default: ZDT1 and ZDT2.
         test_instances: Functions for the final test. Default: ZDT3.
         budget_factor: Evaluations per run = ``budget_factor * n_var`` of the
             function (default 2000, as for BBOB): e.g. 60 000 for the
@@ -361,6 +632,12 @@ class MultiObjectiveBenchmark(Problem):
         eval_timeout: Seconds per evaluation of a candidate. Default: from
             the number of function evaluations of the larger of the training
             and test sets (2 ms each, at least 300 s).
+        record_trajectory: Also keep, per run, the evaluations not dominated
+            by an earlier one (``trajectory``: their evaluation numbers, raw
+            objective vectors and the function's normalisation), from which
+            any indicator can be computed at every evaluation count. Used by
+            :func:`iohblade.mo_analysis.export_iohinspector`; off by default,
+            because a good algorithm leaves thousands of such points per run.
         logger, dependencies, imports: See :class:`~iohblade.problem.Problem`.
     """
 
@@ -378,6 +655,7 @@ class MultiObjectiveBenchmark(Problem):
         logger=None,
         dependencies=None,
         imports=None,
+        record_trajectory: bool = False,
     ):
         if training_instances is None:
             training_instances = ["zdt1", "zdt2"]
@@ -394,7 +672,7 @@ class MultiObjectiveBenchmark(Problem):
         test = [function_spec(e) for e in test_instances]
         n_vars = {}
         for spec in train + test:  # fail early on a wrong name or argument
-            n_vars[_label(spec)] = int(_pymoo_problem(spec).n_var)
+            n_vars[_label(spec)] = n_variables(spec)
         if eval_timeout is None:
             evaluations = max(
                 sum(runs * budget_factor * n_vars[_label(s)] for s in specs)
@@ -409,20 +687,28 @@ class MultiObjectiveBenchmark(Problem):
             test_instances=test,
             name=name,
             eval_timeout=eval_timeout,
-            dependencies=list(dependencies) if dependencies else list(MO_DEPENDENCIES),
+            dependencies=(
+                list(dependencies)
+                if dependencies
+                else list(MO_DEPENDENCIES)
+                + (COCO_DEPENDENCIES if any(map(is_coco, train + test)) else [])
+            ),
             imports=imports or "import numpy as np\n",
         )
         self.budget_factor = budget_factor
         self.runs = runs
         self.checkpoints = checkpoints
+        self.record_trajectory = bool(record_trajectory)
         self.task_prompt = textwrap.dedent("""
             You are a Python expert working on a new multi-objective optimization algorithm. You can use numpy v2.
-            Your task is to develop a novel heuristic optimization algorithm for continuous multi-objective optimization problems with 2 or 3 conflicting objectives, all to be minimized (functions from the ZDT, DTLZ and WFG suites).
+            Your task is to develop a novel heuristic optimization algorithm for continuous multi-objective optimization problems with {n_obj} conflicting objectives, all to be minimized ({suites}).
             The code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations (the budget is proportional to `dim`).
             `func(x)` takes one point (a numpy array of length `dim`) and returns a numpy array with one value per objective; it also takes a batch of points (shape `(k, dim)`) and returns one row per point. Every point counts towards the budget, and func() can only be called as many times as the budget allows, not more.
             The search space is `func.bounds.lb` to `func.bounds.ub` (points are clipped to it), and `func.meta_data.n_objectives` is the number of objectives.
             The goal is a good approximation of the whole Pareto front, found early: the score is the area under the hypervolume curve of all evaluated points over the budget (normalised, 1.0 is best; negative while no point is close enough to the Pareto front to add hypervolume).
-            """)
+            """).format(
+            n_obj=_objective_counts(train + test), suites=_suites(train + test)
+        )
         self.example_prompt = (
             "\nAn example of such code (a simple random search), is as follows:\n"
             "```python\n" + _EXAMPLE_CODE.rstrip("\n") + "\n```\n"
@@ -440,8 +726,7 @@ class MultiObjectiveBenchmark(Problem):
         return self.task_prompt + self.example_prompt + self.format_prompt
 
     def _run(self, alg_cls, spec: dict, seed: int) -> dict[str, Any]:
-        problem = _pymoo_problem(spec)
-        front = problem.pareto_front()
+        problem, reference = make_function(spec)
         budget = self.budget_factor * int(problem.n_var)
         func, record = MultiObjectiveFunction.create(problem, budget)
         np.random.seed(seed)
@@ -451,8 +736,10 @@ class MultiObjectiveBenchmark(Problem):
         except OverBudgetException:
             pass
         F = record.objectives()
-        result = anytime_hypervolume(F, front, budget, self.checkpoints)
-        return {
+        result = anytime_hypervolume(
+            F, budget=budget, checkpoints=self.checkpoints, reference=reference
+        )
+        run = {
             "function": _label(spec),
             "spec": dict(spec),
             "seed": seed,
@@ -460,6 +747,17 @@ class MultiObjectiveBenchmark(Problem):
             "evaluations": len(F),
             **result,
         }
+        if self.record_trajectory:
+            keep = improving_evaluations(F)
+            run["trajectory"] = {
+                "evaluations": (keep + 1).tolist(),
+                "objectives": F[keep].tolist(),
+                "ideal": np.asarray(reference.ideal, dtype=float).tolist(),
+                "nadir": np.asarray(reference.nadir, dtype=float).tolist(),
+                "reference_point": reference.reference_point,
+                "reference_hypervolume": reference.hypervolume,
+            }
+        return run
 
     def evaluate(self, solution: Solution, test: bool = False) -> Solution:
         """Run the candidate on the training (or test) functions and score it.
@@ -494,7 +792,11 @@ class MultiObjectiveBenchmark(Problem):
             lines.append(
                 f"{_label(spec)}: area {np.mean([r['area'] for r in rows]):.3f}, "
                 f"final HV {np.mean([r['final_hv'] for r in rows]):.3f}, "
-                f"IGD+ {np.mean([r['igd_plus'] for r in rows]):.4f}, "
+                + (
+                    f"IGD+ {np.mean([r['igd_plus'] for r in rows]):.4f}, "
+                    if not any(math.isnan(r["igd_plus"]) for r in rows)
+                    else ""
+                )
                 + (
                     f"closest distance to the reference box "
                     f"{np.mean([r['distance'] for r in rows]):.3f}, "
@@ -553,7 +855,12 @@ class MultiObjectiveBenchmark(Problem):
             "config": {
                 **self.to_dict(),
                 "score": "area under the normalised hypervolume curve",
-                "reference_point": REFERENCE_POINT,
+                "reference_point": (
+                    "1.0 (COCO's nadir point) for bbob-biobj, otherwise "
+                    f"{REFERENCE_POINT}"
+                    if any(map(is_coco, self.training_instances + self.test_instances))
+                    else REFERENCE_POINT
+                ),
                 "dependencies": self.dependencies,
             },
         }
@@ -600,3 +907,34 @@ def mo_wfg(
     train = [{"name": f"wfg{i}", "n_var": 10, "n_obj": n_obj} for i in range(1, 6)]
     test = [{"name": f"wfg{i}", "n_var": 10, "n_obj": n_obj} for i in range(6, 10)]
     return _suite(train, test, "MO-WFG", budget_factor, runs)
+
+
+#: Training functions of :func:`mo_bbob_biobj`: every sixth bbob-biobj
+#: function, so all ten single-objective BBOB functions it combines appear.
+BBOB_BIOBJ_TRAINING = tuple(range(1, 56, 6))
+
+
+def mo_bbob_biobj(
+    budget_factor: int = BUDGET_FACTOR,
+    runs: int = 2,
+    dimension: int = 5,
+    instance: int = 1,
+) -> list[Problem]:
+    """COCO bbob-biobj: design on 10 of its 55 functions, test on the rest.
+
+    Needs ``coco-experiment`` in the evaluation environment (added to the
+    problem's dependencies) and, to run the problem in-process, in BLADE's
+    environment (``uv sync --group multiobjective``).
+    """
+
+    def spec(function):
+        return {
+            "name": "bbob-biobj",
+            "function": function,
+            "instance": instance,
+            "dimension": dimension,
+        }
+
+    train = [spec(f) for f in BBOB_BIOBJ_TRAINING]
+    test = [spec(f) for f in COCO_FUNCTIONS if f not in BBOB_BIOBJ_TRAINING]
+    return _suite(train, test, "MO-bbob-biobj", budget_factor, runs)

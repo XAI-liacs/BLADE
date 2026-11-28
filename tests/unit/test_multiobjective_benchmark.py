@@ -303,3 +303,144 @@ def test_default_budget_and_timeout_scale_with_dimension():
     assert problem.eval_timeout == 360
     assert MultiObjectiveBenchmark(["zdt1"], budget_factor=1).eval_timeout == 300
     assert MultiObjectiveBenchmark(eval_timeout=42).eval_timeout == 42
+
+
+# ---------------------------------------------------------------- COCO
+
+
+def test_coco_function_specs():
+    from iohblade.benchmarks.multiobjective.mo_benchmark import _label, is_coco
+
+    spec = function_spec("bbob-biobj_f03_i02_d10")
+    assert spec == {
+        "name": "bbob-biobj",
+        "function": 3,
+        "instance": 2,
+        "dimension": 10,
+    }
+    assert is_coco(spec) and _label(spec) == "bbob-biobj_f03_i02_d10"
+    assert function_spec({"name": "bbob-biobj", "function": 7}) == {
+        "name": "bbob-biobj",
+        "function": 7,
+        "instance": 1,
+        "dimension": 5,
+    }
+    for bad, message in (
+        ("bbob-biobj_f56_i01_d05", "function 56 is not available"),
+        ("bbob-biobj_f01_i11_d05", "instance 11"),
+        ("bbob-biobj_f01_i01_d04", "dimension 4"),
+        ({"name": "bbob-biobj"}, "needs a 'function'"),
+        ({"name": "bbob-biobj", "function": 1, "n_obj": 3}, "Unknown arguments"),
+        ({"name": "bbob-biobj", "function": "one"}, "must be integers"),
+        ({"name": "bbob-biobj_f01_i01_d05", "dimension": 3}, "either as its id"),
+        ("bbob-biobj-ext_f60_i01_d05", "Unknown COCO function"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            function_spec(bad)
+
+
+def test_coco_problem_without_cocoex_installed():
+    # Building the problem needs no coco-experiment (only evaluating it).
+    from iohblade.benchmarks.multiobjective.mo_benchmark import (
+        COCO_DEPENDENCIES,
+        coco_reference_hypervolume,
+        mo_bbob_biobj,
+    )
+
+    problem = MultiObjectiveBenchmark(["bbob-biobj_f01_i01_d05"], ["zdt1"])
+    assert all(dep in problem.dependencies for dep in COCO_DEPENDENCIES)
+    assert "bbob-biobj" in problem.task_prompt and "ZDT" in problem.task_prompt
+    assert "COCO" in problem.get_config()["config"]["reference_point"]
+    assert "coco" not in "".join(MultiObjectiveBenchmark().dependencies)
+    # The double sphere's front is convex: 1 - 1/6 in the normalised space.
+    assert coco_reference_hypervolume(1, 1, 5) == pytest.approx(5 / 6, abs=1e-6)
+    (suite,) = mo_bbob_biobj(dimension=2)
+    assert len(suite.training_instances) == 10 and len(suite.test_instances) == 45
+    functions = {s["function"] for s in suite.training_instances + suite.test_instances}
+    assert functions == set(range(1, 56))
+    assert {s["dimension"] for s in suite.training_instances} == {2}
+
+
+def test_coco_function_and_scoring():
+    pytest.importorskip("cocoex")
+    from iohblade.benchmarks.multiobjective.mo_benchmark import make_function
+
+    function, reference = make_function(function_spec("bbob-biobj_f01_i01_d05"))
+    assert reference.front is None and reference.reference_point == 1.0
+    lb, ub = function.bounds()
+    assert np.all(lb == -5) and np.all(ub == 5)
+    F = function.evaluate(np.random.uniform(-5, 5, (200, 5)))
+    assert F.shape == (200, 2)
+    assert np.all(F >= reference.ideal) and np.all(reference.ideal < reference.nadir)
+    problem = MultiObjectiveBenchmark(
+        ["bbob-biobj_f01_i01_d05"], ["zdt1"], budget_factor=20, runs=1
+    )
+    solution = problem.evaluate(Solution(code=RANDOM, name="RandomSearch"))
+    (run,) = solution.metadata["performance_data"]
+    assert run["budget"] == 100 and 0 < run["final_hv"] <= 1
+    assert math.isnan(run["igd_plus"]) and "IGD+" not in solution.feedback
+    assert -1 < solution.fitness <= 1
+
+
+def test_coco_needs_cocoex(monkeypatch):
+    import sys
+
+    from iohblade.benchmarks.multiobjective.mo_benchmark import make_function
+
+    monkeypatch.setitem(sys.modules, "cocoex", None)
+    with pytest.raises(ImportError, match="coco-experiment"):
+        make_function(function_spec("bbob-biobj_f01_i01_d05"))
+
+
+# ---------------------------------------------------------------- trajectory
+
+
+def test_improving_evaluations_match_brute_force():
+    from iohblade.benchmarks.multiobjective.mo_benchmark import improving_evaluations
+
+    rng = np.random.default_rng(1)
+    F = rng.uniform(0, 1, (300, 3))
+    F[50] = F[10]  # an equal point is dominated (weakly) by the earlier one
+    expected = [
+        i for i in range(len(F)) if not any(np.all(F[j] <= F[i]) for j in range(i))
+    ]
+    assert improving_evaluations(F).tolist() == expected
+    assert improving_evaluations(np.empty((0, 2))).tolist() == []
+
+
+def test_trajectory_reproduces_the_hypervolume():
+    import moocore
+
+    problem = MultiObjectiveBenchmark(
+        [{"name": "dtlz2", "n_obj": 3}],
+        ["zdt1"],
+        budget_factor=20,
+        runs=1,
+        record_trajectory=True,
+    )
+    solution = problem.evaluate(Solution(code=RANDOM, name="RandomSearch"))
+    (run,) = solution.metadata["performance_data"]
+    trajectory = run["trajectory"]
+    evaluations = trajectory["evaluations"]
+    assert evaluations == sorted(evaluations) and evaluations[0] == 1
+    assert len(evaluations) < run["evaluations"]
+    ideal = np.array(trajectory["ideal"])
+    points = (np.array(trajectory["objectives"]) - ideal) / (
+        np.array(trajectory["nadir"]) - ideal
+    )
+    hv = moocore.hypervolume(points, ref=np.full(3, trajectory["reference_point"]))
+    assert hv / trajectory["reference_hypervolume"] == pytest.approx(run["final_hv"])
+    # Not recorded by default (it can be thousands of points per run).
+    plain = MultiObjectiveBenchmark(["zdt1"], budget_factor=2, runs=1)
+    (run,) = plain.evaluate(Solution(code=RANDOM, name="R")).metadata[
+        "performance_data"
+    ]
+    assert "trajectory" not in run
+
+
+def test_anytime_hypervolume_needs_a_reference_and_budget():
+    with pytest.raises(ValueError, match="reference front"):
+        anytime_hypervolume(np.zeros((1, 2)), budget=1)
+    front = _pymoo_problem(function_spec("zdt1")).pareto_front()
+    with pytest.raises(ValueError, match="budget"):
+        anytime_hypervolume(np.zeros((1, 2)), front)

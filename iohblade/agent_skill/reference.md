@@ -71,11 +71,15 @@ problems:
 ## Built-in components
 
 Multi-objective optimiser design: problem `multiobjective` (pymoo ZDT/DTLZ/WFG
-functions as `training_instances`, e.g. `[zdt1, {name: dtlz2, n_obj: 3}]`)
-and suites `mo_quick`, `mo_zdt`, `mo_dtlz`, `mo_wfg`; `budget_factor` (2000)
-times the dimension evaluations per run; the candidate gets a
-vector-valued `func`, and the score is the area under the normalised
-hypervolume curve (higher is better, at most 1).
+functions as `training_instances`, e.g. `[zdt1, {name: dtlz2, n_obj: 3}]`,
+or COCO bbob-biobj ones such as `bbob-biobj_f01_i01_d05`) and suites
+`mo_quick`, `mo_zdt`, `mo_dtlz`, `mo_wfg`, `mo_bbob_biobj` (the COCO
+functions need `uv sync --group multiobjective` to run in-process);
+`budget_factor` (2000) times the dimension evaluations per run; the
+candidate gets a vector-valued `func`, and the score is the area under the
+normalised hypervolume curve (higher is better, at most 1). Analyse the
+results with `iohblade.mo_analysis` (tables, plots, and
+`export_iohinspector` for iohinspector).
 
 Run `iohblade list` for the current list. To see the parameters of a
 component, print its constructor signature and docstring:

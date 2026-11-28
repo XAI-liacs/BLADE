@@ -1,9 +1,10 @@
-"""Multi-objective continuous benchmarks (pymoo ZDT, DTLZ, WFG)."""
+"""Multi-objective continuous benchmarks (pymoo ZDT, DTLZ, WFG; COCO bbob-biobj)."""
 
 from .mo_benchmark import (
     MultiObjectiveBenchmark,
     MultiObjectiveFunction,
     anytime_hypervolume,
+    mo_bbob_biobj,
     mo_dtlz,
     mo_quick,
     mo_wfg,
@@ -18,4 +19,5 @@ __all__ = [
     "mo_zdt",
     "mo_dtlz",
     "mo_wfg",
+    "mo_bbob_biobj",
 ]
