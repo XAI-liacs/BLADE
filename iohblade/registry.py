@@ -721,8 +721,8 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         ComponentKind.SUITE,
         BuiltinSuite.MO_BBOB_BIOBJ,
         f"{_B}.multiobjective.mo_benchmark:mo_bbob_biobj",
-        "Multi-objective COCO bbob-biobj (needs coco-experiment): design on "
-        "10 of its 55 functions, test on the rest.",
+        "Multi-objective COCO bbob-biobj (needs coco-experiment): one problem "
+        "per function (55), design on instances 1-5, test on 6-10.",
         None,
     ),
     (

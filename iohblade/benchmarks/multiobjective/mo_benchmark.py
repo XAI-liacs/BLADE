@@ -969,32 +969,58 @@ def mo_wfg(
     return _suite(train, test, "MO-WFG", budget_factor, runs)
 
 
-#: Training functions of :func:`mo_bbob_biobj`: every sixth bbob-biobj
-#: function, so all ten single-objective BBOB functions it combines appear.
-BBOB_BIOBJ_TRAINING = tuple(range(1, 56, 6))
+#: :func:`mo_bbob_biobj`'s instances: design on the first five, test on the
+#: other five.
+BBOB_BIOBJ_TRAINING_INSTANCES = (1, 2, 3, 4, 5)
+BBOB_BIOBJ_TEST_INSTANCES = (6, 7, 8, 9, 10)
 
 
 def mo_bbob_biobj(
     budget_factor: int = BUDGET_FACTOR,
-    runs: int = 2,
+    runs: int = 1,
     dimension: int = 5,
-    instance: int = 1,
+    functions=None,
 ) -> list[Problem]:
-    """COCO bbob-biobj: design on 10 of its 55 functions, test on the rest.
+    """COCO bbob-biobj as a suite: one problem per function.
+
+    Each problem designs on instances 1-5 of its function and tests on
+    instances 6-10 (``runs`` runs per instance; COCO repeats over instances,
+    so 1 by default). The problems are named ``MO-bbob-biobj-f01`` to
+    ``MO-bbob-biobj-f55``.
 
     Needs ``coco-experiment`` in the evaluation environment (added to the
-    problem's dependencies) and, to run the problem in-process, in BLADE's
+    problems' dependencies) and, to run a problem in-process, in BLADE's
     environment (``uv sync --group multiobjective``).
+
+    Args:
+        budget_factor: Evaluations per run = ``budget_factor * dimension``.
+        runs: Runs per instance.
+        dimension: 2, 3, 5, 10, 20 or 40.
+        functions: The bbob-biobj functions (default: all 55, 1-55).
     """
+    functions = list(COCO_FUNCTIONS if functions is None else functions)
+    if not functions:
+        raise ValueError("Give at least one bbob-biobj function.")
 
-    def spec(function):
-        return {
-            "name": "bbob-biobj",
-            "function": function,
-            "instance": instance,
-            "dimension": dimension,
-        }
+    def specs(function, instances):
+        return [
+            {
+                "name": "bbob-biobj",
+                "function": function,
+                "instance": instance,
+                "dimension": dimension,
+            }
+            for instance in instances
+        ]
 
-    train = [spec(f) for f in BBOB_BIOBJ_TRAINING]
-    test = [spec(f) for f in COCO_FUNCTIONS if f not in BBOB_BIOBJ_TRAINING]
-    return _suite(train, test, "MO-bbob-biobj", budget_factor, runs)
+    return [
+        problem
+        for function in functions
+        for problem in _suite(
+            specs(function, BBOB_BIOBJ_TRAINING_INSTANCES),
+            specs(function, BBOB_BIOBJ_TEST_INSTANCES),
+            f"MO-bbob-biobj-f{int(function):02d}",
+            budget_factor,
+            runs,
+        )
+    ]

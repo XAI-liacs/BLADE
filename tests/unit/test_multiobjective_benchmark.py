@@ -354,11 +354,25 @@ def test_coco_problem_without_cocoex_installed():
     assert "coco" not in "".join(MultiObjectiveBenchmark().dependencies)
     # The double sphere's front is convex: 1 - 1/6 in the normalised space.
     assert coco_reference_hypervolume(1, 1, 5) == pytest.approx(5 / 6, abs=1e-6)
-    (suite,) = mo_bbob_biobj(dimension=2)
-    assert len(suite.training_instances) == 10 and len(suite.test_instances) == 45
-    functions = {s["function"] for s in suite.training_instances + suite.test_instances}
-    assert functions == set(range(1, 56))
-    assert {s["dimension"] for s in suite.training_instances} == {2}
+    suite = mo_bbob_biobj(dimension=2)
+    assert len(suite) == 55
+    assert [p.name for p in suite[:2]] == ["MO-bbob-biobj-f01", "MO-bbob-biobj-f02"]
+    for function, problem in enumerate(suite, start=1):
+        assert {s["function"] for s in problem.training_instances} == {function}
+        assert [s["instance"] for s in problem.training_instances] == [1, 2, 3, 4, 5]
+        assert [s["instance"] for s in problem.test_instances] == [6, 7, 8, 9, 10]
+        assert {s["dimension"] for s in problem.test_instances} == {2}
+        assert problem.runs == 1
+    # 5 instances x 1 run x 2000 x 2 evaluations: the minimum timeout.
+    assert suite[0].eval_timeout == 300
+    assert [p.name for p in mo_bbob_biobj(functions=[3, 20])] == [
+        "MO-bbob-biobj-f03",
+        "MO-bbob-biobj-f20",
+    ]
+    with pytest.raises(ValueError, match="function 56"):
+        mo_bbob_biobj(functions=[56])
+    with pytest.raises(ValueError, match="at least one"):
+        mo_bbob_biobj(functions=[])
 
 
 def test_coco_function_and_scoring():
