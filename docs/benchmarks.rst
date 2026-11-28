@@ -279,8 +279,8 @@ Ways to shorten a run:
 List of Benchmarks
 ------------------
 
-Multi-objective optimisation (ZDT, DTLZ, WFG)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Multi-objective optimisation (ZDT, DTLZ, WFG, COCO bbob-biobj)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The LLM designs a **multi-objective optimiser** for continuous problems with
 2 or 3 conflicting objectives, all minimised. Problems and their known Pareto
@@ -338,6 +338,12 @@ Both are installed in the evaluation environment.
        DTLZ7 (disconnected front) is a training function.
    * - ``mo_wfg`` (suite)
      - 2 objectives, 10 variables: design on WFG1-5, test on WFG6-9.
+   * - ``mo_bbob_biobj`` (suite)
+     - COCO bbob-biobj (2 objectives, ``dimension`` 5): one problem per
+       function, ``MO-bbob-biobj-f01`` to ``MO-bbob-biobj-f55``, each
+       designing on instances 1-5 of its function and testing on instances
+       6-10, one run per instance (``runs``). ``functions`` selects a
+       subset, e.g. ``[1, 20, 35]``.
 
 .. code-block:: yaml
 
@@ -372,6 +378,54 @@ NSGA-II reaches the front on ZDT, DTLZ2, DTLZ7 and WFG2-5, but not on the
 multimodal DTLZ1 and DTLZ3 (about -0.9), the biased DTLZ6 (-0.6) or WFG1,
 which leaves room for better algorithms. On the ``mo_dtlz`` test functions
 (DTLZ3-5) random search scores -0.14 and NSGA-II +0.32.
+
+COCO bbob-biobj
+"""""""""""""""
+
+The bi-objective BBOB suite of `COCO <https://coco-platform.org>`_
+(``bbob-biobj``, 55 functions that combine pairs of ten single-objective
+BBOB functions) can be used as training or test functions, by COCO id
+(``bbob-biobj_f01_i01_d05``) or as
+``{name: bbob-biobj, function: 1, instance: 1, dimension: 5}``, alone or
+mixed with pymoo functions. Functions 1-55, instances 1-10 and dimensions
+2, 3, 5, 10, 20 and 40 are available: those for which COCO publishes a
+reference hypervolume.
+
+- The functions have no known Pareto front. Objectives are normalised with
+  COCO's ideal point (the optima of the two single-objective functions) and
+  nadir point, and the reference point is the nadir point (1 in every
+  objective, as in COCO). IGD+ is not reported.
+- **Score on COCO's log scale.** At each checkpoint the value is
+  :math:`-\log_{10}(\max(\Delta, 10^{-5}))/5` for the gap
+  :math:`\Delta` between COCO's reference hypervolume of the instance and
+  the hypervolume reached, as COCO measures bi-objective performance: 0
+  for a hypervolume of 0, 0.2 more for each tenfold smaller gap, and 1 at
+  COCO's smallest target :math:`10^{-5}`. While no point is inside the
+  reference box, the value is :math:`-d/(1+d)`, as for the other functions.
+  The area is the mean over the checkpoints; the feedback also gives the
+  final gap and the normalised hypervolume.
+- The search space given to the candidate is :math:`[-5, 5]^n`, BBOB's
+  region of interest, as for BLADE's single-objective BBOB problems.
+- With the default budget (2000 × 5 evaluations, one run per instance),
+  random search (the example) scores +0.19 on average over the 55
+  problems (from -0.01 to +0.40 on the training instances) and pymoo's
+  NSGA-II (population 100) +0.38 (from +0.19 to +0.73), better than random
+  search on every function. The test instances give the same averages
+  (+0.19 and +0.38), which leaves room for better algorithms.
+- The package ``coco-experiment`` is added to the evaluation environment.
+  To run the problem in BLADE's own process (tests, ``mo_analysis``
+  re-runs with ``isolated=False``), install it with
+  ``uv sync --group multiobjective``.
+
+.. code-block:: yaml
+
+    problems:
+      - {suite: mo_bbob_biobj, params: {dimension: 10, functions: [1, 20, 35]}}
+      - type: multiobjective
+        name: mixed
+        params:
+          training_instances: [zdt1, bbob-biobj_f01_i01_d05, bbob-biobj_f20_i01_d05]
+          test_instances: [{name: bbob-biobj, function: 35, dimension: 5}]
 
 Analysis
 ^^^^^^^^

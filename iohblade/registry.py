@@ -103,6 +103,7 @@ class BuiltinSuite(StrEnum):
     MO_ZDT = "mo_zdt"
     MO_DTLZ = "mo_dtlz"
     MO_WFG = "mo_wfg"
+    MO_BBOB_BIOBJ = "mo_bbob_biobj"
     DEFAULT = "default"
     QUICK = "quick"
     FULL = "full"
@@ -715,6 +716,14 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         BuiltinSuite.MO_WFG,
         f"{_B}.multiobjective.mo_benchmark:mo_wfg",
         "Multi-objective WFG (2 objectives): design on WFG1-5, test on WFG6-9.",
+        None,
+    ),
+    (
+        ComponentKind.SUITE,
+        BuiltinSuite.MO_BBOB_BIOBJ,
+        f"{_B}.multiobjective.mo_benchmark:mo_bbob_biobj",
+        "Multi-objective COCO bbob-biobj (needs coco-experiment): one problem "
+        "per function (55), design on instances 1-5, test on 6-10.",
         None,
     ),
     (

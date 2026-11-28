@@ -48,6 +48,18 @@
   coordinates), and attainment surfaces and EAF differences (moocore, 2
   objectives). The web app shows them in a *Multi-objective analysis*
   section.
+- **COCO bbob-biobj and iohinspector export** (#257, phase 3). The
+  `multiobjective` problem also takes COCO's bi-objective BBOB functions
+  (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
+  with COCO's ideal and nadir points and scored on COCO's log scale: the
+  area under `-log10(gap) / 5`, for the gap to COCO's reference
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
+  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
+  only when COCO functions are used. `mo_analysis.export_iohinspector`
+  re-runs the best solutions with every improving evaluation recorded
+  (`record_trajectory`) and writes an iohinspector dataset (format v1, one
+  column per objective). New optional dependency group `multiobjective`
+  (`coco-experiment`, `iohinspector`).
 
 ## v1.2.2 (2026-11-26)
 

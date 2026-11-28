@@ -36,7 +36,10 @@ DEFAULT_SUITES = {
 
 # Multi-objective suites take budget_factor and runs (not use_best); a small budget
 # keeps the test fast.
-MO_SUITES = {"mo_quick", "mo_zdt", "mo_dtlz", "mo_wfg"}
+MO_SUITES = {"mo_quick", "mo_zdt", "mo_dtlz", "mo_wfg", "mo_bbob_biobj"}
+
+# Cases that need an optional package (skipped without it).
+NEEDS = {"suite:mo_bbob_biobj": "cocoex"}
 
 
 def _problem_instances():
@@ -116,6 +119,8 @@ def test_every_builtin_problem_is_covered():
 
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_example_in_prompt_evaluates(key):
+    if key in NEEDS:
+        pytest.importorskip(NEEDS[key])
     for problem in CASES[key]():
         match = CODE.search(problem.example_prompt or "")
         assert match, f"{problem.name}: no ```python block in example_prompt"
