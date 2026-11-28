@@ -406,6 +406,12 @@ reference hypervolume.
   final gap and the normalised hypervolume.
 - The search space given to the candidate is :math:`[-5, 5]^n`, BBOB's
   region of interest, as for BLADE's single-objective BBOB problems.
+- With the default budget (2000 × 5 evaluations, one run per instance),
+  random search (the example) scores +0.19 on average over the 55
+  problems (from -0.01 to +0.40 on the training instances) and pymoo's
+  NSGA-II (population 100) +0.38 (from +0.19 to +0.73), better than random
+  search on every function. The test instances give the same averages
+  (+0.19 and +0.38), which leaves room for better algorithms.
 - The package ``coco-experiment`` is added to the evaluation environment.
   To run the problem in BLADE's own process (tests, ``mo_analysis``
   re-runs with ``isolated=False``), install it with
