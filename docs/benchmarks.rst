@@ -386,16 +386,23 @@ reference hypervolume.
 
 - The functions have no known Pareto front. Objectives are normalised with
   COCO's ideal point (the optima of the two single-objective functions) and
-  nadir point, the reference point is the nadir point (1 in every
-  objective, as in COCO), and the hypervolume is divided by COCO's
-  reference hypervolume of the instance. IGD+ is not reported.
+  nadir point, and the reference point is the nadir point (1 in every
+  objective, as in COCO). IGD+ is not reported.
+- **Score on COCO's log scale.** At each checkpoint the value is
+  :math:`-\log_{10}(\max(\Delta, 10^{-5}))/5` for the gap
+  :math:`\Delta` between COCO's reference hypervolume of the instance and
+  the hypervolume reached, as COCO measures bi-objective performance: 0
+  for a hypervolume of 0, 0.2 more for each tenfold smaller gap, and 1 at
+  COCO's smallest target :math:`10^{-5}`. While no point is inside the
+  reference box, the value is :math:`-d/(1+d)`, as for the other functions.
+  The area is the mean over the checkpoints; the feedback also gives the
+  final gap and the normalised hypervolume.
 - The search space given to the candidate is :math:`[-5, 5]^n`, BBOB's
   region of interest, as for BLADE's single-objective BBOB problems.
 - With the default budget (2000 × 5 evaluations, training functions, 2
-  runs), random search (the example) scores +0.79 and pymoo's NSGA-II
-  (population 100) +0.94. Random points land inside COCO's reference box
-  far more often than on ZDT or DTLZ, so the scores are close to 1 and
-  closer together.
+  runs), random search (the example) scores +0.17 and pymoo's NSGA-II
+  (population 100) +0.35 (from +0.19 to +0.75 per function), which
+  leaves room for better algorithms.
 - The package ``coco-experiment`` is added to the evaluation environment.
   To run the problem in BLADE's own process (tests, ``mo_analysis``
   re-runs with ``isolated=False``), install it with

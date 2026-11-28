@@ -51,8 +51,9 @@
 - **COCO bbob-biobj and iohinspector export** (#257, phase 3). The
   `multiobjective` problem also takes COCO's bi-objective BBOB functions
   (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
-  with COCO's ideal and nadir points and scored against COCO's reference
-  hypervolumes; new suite `mo_bbob_biobj` (design on 10 functions, test on
+  with COCO's ideal and nadir points and scored on COCO's log scale: the
+  area under `-log10(gap) / 5`, for the gap to COCO's reference
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj` (design on 10 functions, test on
   the other 45). `coco-experiment` is added to the evaluation environment
   only when COCO functions are used. `mo_analysis.export_iohinspector`
   re-runs the best solutions with every improving evaluation recorded

@@ -27,9 +27,12 @@ indicators (hypervolume, IGD+) from `moocore
 functions come from `COCO <https://coco-platform.org>`_ (``bbob-biobj``,
 package ``coco-experiment``, only needed in the evaluation environment). They
 have no known Pareto front: they are normalised with COCO's ideal and nadir
-points, the reference point is the nadir point (1.0, as in COCO), and the
-hypervolume is divided by COCO's reference hypervolume of the instance
-(functions 1-55, instances 1-10). IGD+ is not available for them (NaN).
+points and the reference point is the nadir point (1.0, as in COCO). They
+are scored on COCO's log scale: a checkpoint's value is
+``-log10(max(gap, 1e-5)) / 5`` for the gap between COCO's reference
+hypervolume of the instance (functions 1-55, instances 1-10) and the
+hypervolume reached, so 0.2 per tenfold smaller gap and 1 at COCO's
+smallest target. IGD+ is not available for them (NaN).
 """
 
 from __future__ import annotations
@@ -73,6 +76,12 @@ COCO_DEPENDENCIES = [
     "coco-experiment>=2.7.3,<3; python_version >= '3.12'",
     "coco-experiment>=2.7.3,<2.8.3; python_version < '3.12'",
 ]
+
+#: Smallest gap to COCO's reference hypervolume that counts (COCO's
+#: smallest bi-objective target): on COCO functions a checkpoint scores
+#: ``-log10(max(gap, COCO_PRECISION)) / 5``, from 0 (a hypervolume of 0) to
+#: 1 (within 1e-5 of the reference hypervolume, or better), 0.2 per decade.
+COCO_PRECISION = 1e-5
 
 #: COCO's bbob-biobj functions with a reference hypervolume.
 COCO_FUNCTIONS = range(1, 56)
@@ -237,6 +246,9 @@ class Reference(NamedTuple):
     ``f' = (f - ideal) / (nadir - ideal)``; the hypervolume (reference point
     ``reference_point`` in every objective) is divided by ``hypervolume``.
     ``front`` is the normalised reference front (for IGD+), or None.
+    ``scale`` is how a checkpoint is scored once a point is inside the
+    reference box: ``"linear"`` (the normalised hypervolume) or ``"log"``
+    (COCO's: ``-log10(hypervolume - HV) / 5``, see :data:`COCO_PRECISION`).
     """
 
     ideal: np.ndarray
@@ -244,6 +256,7 @@ class Reference(NamedTuple):
     reference_point: float
     hypervolume: float
     front: np.ndarray | None
+    scale: str = "linear"
 
 
 def front_reference(front: np.ndarray) -> Reference:
@@ -327,7 +340,7 @@ def make_function(spec: dict):
     if is_coco(spec):
         function = _CocoFunction(spec)
         return function, Reference(
-            function.ideal, function.nadir, 1.0, function.hypervolume, None
+            function.ideal, function.nadir, 1.0, function.hypervolume, None, "log"
         )
     problem = _pymoo_problem(spec)
     return problem, front_reference(problem.pareto_front())
@@ -481,14 +494,18 @@ def anytime_hypervolume(
 
     Returns:
         dict: ``area`` (the score: the mean over the checkpoints of the
-        normalised hypervolume, or, while it is 0, of ``-d / (1 + d)`` for the
-        distance ``d`` to the reference box; in (-1, 1]), ``final_hv``
+        normalised hypervolume, or for ``reference.scale == "log"`` of
+        ``-log10(max(gap, 1e-5)) / 5`` with ``gap`` the reference
+        hypervolume minus the hypervolume; while the hypervolume is 0, of
+        ``-d / (1 + d)`` for the distance ``d`` to the reference box; in
+        (-1, 1]), ``gap`` (the final gap; log scale only), ``final_hv``
         (normalised hypervolume at the end), ``distance`` (distance of the
         closest final point to the reference box, 0 once inside),
         ``igd_plus`` (IGD+ of the final set to the reference front,
         normalised space; NaN without a front), ``n_nondominated``, ``curve``
         (``fraction`` of the budget, ``hv`` and ``igd_plus`` at each
-        checkpoint) and ``front`` (the final non-dominated points in the
+        checkpoint, and ``gap`` on the log scale) and ``front`` (the final
+        non-dominated points in the
         normalised space, at most :data:`MAX_FRONT_POINTS`).
     """
     import moocore
@@ -505,9 +522,10 @@ def anytime_hypervolume(
     n_obj = len(ideal)
     ref = np.full(n_obj, reference.reference_point)
     front_n = reference.front
+    log = reference.scale == "log"
     F = np.asarray(F, dtype=float).reshape(-1, n_obj)
     if len(F) == 0:
-        return {
+        empty = {
             "area": -1.0,
             "final_hv": 0.0,
             "distance": math.inf,
@@ -516,6 +534,10 @@ def anytime_hypervolume(
             "curve": {"fraction": [], "hv": [], "igd_plus": []},
             "front": [],
         }
+        if log:
+            empty["gap"] = reference.hypervolume
+            empty["curve"]["gap"] = []
+        return empty
     F_n = (F - ideal) / span
     # Distance of each point to the reference box [ideal, ref] (0 inside),
     # and the running minimum over the evaluations.
@@ -524,21 +546,29 @@ def anytime_hypervolume(
     steps = np.unique(
         np.ceil(np.arange(1, checkpoints + 1) * budget / checkpoints).astype(int)
     )
-    values, igds, hv = [], [], 0.0
+    values, hvs, gaps, igds, hv, gap = [], [], [], [], 0.0, 0.0
     for t in steps:
         n = min(t, len(F_n))
-        hv = min(
-            1.0, float(moocore.hypervolume(F_n[:n], ref=ref)) / reference.hypervolume
-        )
+        raw = float(moocore.hypervolume(F_n[:n], ref=ref))
+        hv = min(1.0, raw / reference.hypervolume)
+        gap = max(reference.hypervolume - raw, 0.0)
         d = float(closest[n - 1])
-        values.append(hv if hv > 0 else -d / (1.0 + d))
+        outside = -d / (1.0 + d)
+        hvs.append(hv if hv > 0 else outside)
+        gaps.append(gap)
+        if hv <= 0:
+            values.append(outside)
+        elif log:
+            values.append(min(1.0, -math.log10(max(gap, COCO_PRECISION)) / 5.0))
+        else:
+            values.append(hv)
         igds.append(
             float(moocore.igd_plus(moocore.filter_dominated(F_n[:n]), ref=front_n))
             if front_n is not None
             else math.nan
         )
     final = moocore.filter_dominated(F_n)
-    return {
+    result = {
         "area": float(np.mean(values)),
         "final_hv": hv,
         "distance": float(closest[-1]),
@@ -546,11 +576,15 @@ def anytime_hypervolume(
         "n_nondominated": int(len(final)),
         "curve": {
             "fraction": [float(t) / budget for t in steps],
-            "hv": values,
+            "hv": hvs,
             "igd_plus": igds,
         },
         "front": _thin(final, MAX_FRONT_POINTS).tolist(),
     }
+    if log:
+        result["gap"] = gap
+        result["curve"]["gap"] = gaps
+    return result
 
 
 def improving_evaluations(F: np.ndarray) -> np.ndarray:
@@ -705,9 +739,15 @@ class MultiObjectiveBenchmark(Problem):
             The code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations (the budget is proportional to `dim`).
             `func(x)` takes one point (a numpy array of length `dim`) and returns a numpy array with one value per objective; it also takes a batch of points (shape `(k, dim)`) and returns one row per point. Every point counts towards the budget, and func() can only be called as many times as the budget allows, not more.
             The search space is `func.bounds.lb` to `func.bounds.ub` (points are clipped to it), and `func.meta_data.n_objectives` is the number of objectives.
-            The goal is a good approximation of the whole Pareto front, found early: the score is the area under the hypervolume curve of all evaluated points over the budget (normalised, 1.0 is best; negative while no point is close enough to the Pareto front to add hypervolume).
+            The goal is a good approximation of the whole Pareto front, found early: the score is the area under the hypervolume curve of all evaluated points over the budget (normalised, 1.0 is best; negative while no point is close enough to the Pareto front to add hypervolume).{coco}
             """).format(
-            n_obj=_objective_counts(train + test), suites=_suites(train + test)
+            coco=(
+                " On COCO functions the hypervolume counts on a log scale, as in COCO: -log10(reference hypervolume - hypervolume) / 5, so each tenfold smaller gap to the best known front adds 0.2, up to 1.0 at a gap of 1e-5."
+                if any(map(is_coco, train + test))
+                else ""
+            ),
+            n_obj=_objective_counts(train + test),
+            suites=_suites(train + test),
         )
         self.example_prompt = (
             "\nAn example of such code (a simple random search), is as follows:\n"
@@ -793,6 +833,12 @@ class MultiObjectiveBenchmark(Problem):
                 f"{_label(spec)}: area {np.mean([r['area'] for r in rows]):.3f}, "
                 f"final HV {np.mean([r['final_hv'] for r in rows]):.3f}, "
                 + (
+                    "gap to COCO's reference hypervolume "
+                    f"{np.mean([r['gap'] for r in rows]):.2e}, "
+                    if all("gap" in r for r in rows)
+                    else ""
+                )
+                + (
                     f"IGD+ {np.mean([r['igd_plus'] for r in rows]):.4f}, "
                     if not any(math.isnan(r["igd_plus"]) for r in rows)
                     else ""
@@ -807,11 +853,19 @@ class MultiObjectiveBenchmark(Problem):
                 f"points, {np.mean([r['evaluations'] for r in rows]):.0f}/"
                 f"{rows[0]['budget']} evaluations"
             )
+        coco = any(map(is_coco, specs))
         feedback = (
             f"The algorithm {solution.name} scored {score:.3f} on the area under "
             "the normalised hypervolume curve (higher is better, 1.0 is the "
             "best; negative while no point reaches the reference box around "
-            "the Pareto front).\nPer function (mean over runs): "
+            "the Pareto front"
+            + (
+                "; on COCO functions the curve is -log10(gap)/5 for the gap to "
+                "COCO's reference hypervolume, 1.0 for a gap of 1e-5 or less"
+                if coco
+                else ""
+            )
+            + ").\nPer function (mean over runs): "
             + "; ".join(lines)
             + "."
         )
@@ -854,7 +908,13 @@ class MultiObjectiveBenchmark(Problem):
             "evaluator": inspect.getsource(anytime_hypervolume),
             "config": {
                 **self.to_dict(),
-                "score": "area under the normalised hypervolume curve",
+                "score": "area under the normalised hypervolume curve"
+                + (
+                    " (bbob-biobj: under -log10(gap to COCO's reference "
+                    "hypervolume) / 5)"
+                    if any(map(is_coco, self.training_instances + self.test_instances))
+                    else ""
+                ),
                 "reference_point": (
                     "1.0 (COCO's nadir point) for bbob-biobj, otherwise "
                     f"{REFERENCE_POINT}"

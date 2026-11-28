@@ -241,6 +241,8 @@ def test_coco_runs_in_the_analysis(tmp_path):
     _write_runs(log, problem, "RandomSearch", [(random_code, "RandomSearch")] * 2)
     log = ExperimentLogger(str(tmp_path / "coco"), read=True)
     assert mo.mo_summary(log, "COCO", "igd_plus").empty  # no reference front
+    assert len(mo.mo_summary(log, "COCO", "gap")) == 2
+    assert mo.plot_mo_anytime(log, "COCO", "gap").axes
     assert len(mo.mo_summary(log, "COCO", "area")) == 2
     assert mo.plot_mo_fronts(log, "COCO").axes
     assert mo.plot_mo_attainment(log, "COCO", "bbob-biobj_f01_i01_d02").axes

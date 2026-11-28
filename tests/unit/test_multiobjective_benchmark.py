@@ -379,6 +379,12 @@ def test_coco_function_and_scoring():
     (run,) = solution.metadata["performance_data"]
     assert run["budget"] == 100 and 0 < run["final_hv"] <= 1
     assert math.isnan(run["igd_plus"]) and "IGD+" not in solution.feedback
+    # COCO's log scale: the score follows the final gap to the reference HV.
+    assert run["gap"] > 0 and len(run["curve"]["gap"]) == 50
+    assert run["curve"]["hv"][-1] == pytest.approx(run["final_hv"])
+    assert run["area"] <= -math.log10(min(run["curve"]["gap"])) / 5 + 1e-12
+    assert "COCO's reference hypervolume" in solution.feedback
+    assert "log scale" in problem.task_prompt
     assert -1 < solution.fitness <= 1
 
 
@@ -444,3 +450,37 @@ def test_anytime_hypervolume_needs_a_reference_and_budget():
     front = _pymoo_problem(function_spec("zdt1")).pareto_front()
     with pytest.raises(ValueError, match="budget"):
         anytime_hypervolume(np.zeros((1, 2)), front)
+
+
+def test_log_scale_scores_the_gap_to_the_reference_hypervolume():
+    import moocore
+
+    from iohblade.benchmarks.multiobjective.mo_benchmark import front_reference
+
+    front = _pymoo_problem(function_spec("zdt1")).pareto_front()
+    reference = front_reference(front)._replace(scale="log")
+    # The whole reference front: no gap, score 1.
+    exact = anytime_hypervolume(
+        front, budget=len(front), checkpoints=1, reference=reference
+    )
+    assert exact["area"] == pytest.approx(1.0) and exact["gap"] < 1e-5
+    # A shifted front: -log10(gap) / 5 at every checkpoint.
+    shifted = front + 0.02
+    result = anytime_hypervolume(
+        shifted, budget=len(front), checkpoints=1, reference=reference
+    )
+    hv = moocore.hypervolume((shifted - reference.ideal), ref=np.full(2, 1.1))
+    gap = reference.hypervolume - hv
+    assert result["gap"] == pytest.approx(gap)
+    assert result["area"] == pytest.approx(-math.log10(gap) / 5)
+    assert result["curve"]["gap"] == [pytest.approx(gap)]
+    # On the linear scale: the normalised hypervolume.
+    linear = anytime_hypervolume(shifted, front, len(front), checkpoints=1)
+    assert "gap" not in linear and linear["area"] == pytest.approx(
+        hv / reference.hypervolume
+    )
+    # Outside the box it is the same negative distance as on the linear scale.
+    far = np.full((5, 2), 3.0)
+    assert anytime_hypervolume(far, budget=5, reference=reference)[
+        "area"
+    ] == pytest.approx(anytime_hypervolume(far, front, 5)["area"])

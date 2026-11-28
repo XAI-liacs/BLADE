@@ -9,8 +9,9 @@ of every BLADE run (``ExperimentLogger.get_data()``) and offers:
 * :func:`mo_runs`: one row per (method, BLADE run, function, evaluation run);
 * :func:`mo_summary` / :func:`mo_summary_table`: mean, standard deviation and
   significance per method and function, for the area under the hypervolume
-  curve, the final hypervolume or IGD+;
-* :func:`plot_mo_anytime`: hypervolume or IGD+ over the budget;
+  curve, the final hypervolume, IGD+ or (COCO) the gap to the reference
+  hypervolume;
+* :func:`plot_mo_anytime`: hypervolume, IGD+ or the gap over the budget;
 * :func:`plot_mo_fronts`: the methods' fronts against the reference front
   (2D, 3D, or parallel coordinates for more objectives);
 * :func:`plot_mo_attainment` and :func:`plot_mo_eaf_difference`: empirical
@@ -41,6 +42,7 @@ METRICS: dict[str, bool] = {
     "area": True,
     "final_hv": True,
     "igd_plus": False,
+    "gap": False,
     "n_nondominated": True,
 }
 
@@ -48,6 +50,7 @@ _LABELS = {
     "area": "area under HV curve",
     "final_hv": "final normalised HV",
     "igd_plus": "IGD+",
+    "gap": "gap to COCO's reference HV",
     "n_nondominated": "non-dominated points",
     "hv": "normalised hypervolume",
 }
@@ -296,14 +299,17 @@ def plot_mo_anytime(
         logger: The experiment logger.
         problem_name: The problem.
         indicator: ``"hv"`` (normalised hypervolume; negative while no point
-            reached the reference box) or ``"igd_plus"``.
+            reached the reference box), ``"igd_plus"`` or ``"gap"`` (the gap
+            to COCO's reference hypervolume, COCO functions only; log scale).
         functions: The functions to show (default: all).
 
     Returns:
         matplotlib.figure.Figure: The figure.
     """
-    if indicator not in ("hv", "igd_plus"):
-        raise ValueError(f"indicator must be 'hv' or 'igd_plus' (got {indicator!r}).")
+    if indicator not in ("hv", "igd_plus", "gap"):
+        raise ValueError(
+            f"indicator must be 'hv', 'igd_plus' or 'gap' (got {indicator!r})."
+        )
     runs = mo_runs(logger, problem_name)
     if runs.empty:
         raise ValueError(f"No multi-objective data for problem {problem_name!r}.")
