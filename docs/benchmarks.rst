@@ -330,7 +330,12 @@ Both are installed in the evaluation environment.
    * - ``mo_zdt`` (suite)
      - 2 objectives: design on ZDT1-3, test on ZDT4 and ZDT6.
    * - ``mo_dtlz`` (suite)
-     - 3 objectives: design on DTLZ1-4, test on DTLZ5-7.
+     - 3 objectives: design on DTLZ1, DTLZ2, DTLZ6 and DTLZ7, test on DTLZ3,
+       DTLZ4 and DTLZ5. Each test function has a training function with the
+       same kind of front: DTLZ1 / DTLZ3 (multimodal), DTLZ2 / DTLZ4
+       (concave; DTLZ4 with a biased density) and DTLZ6 / DTLZ5 (degenerate;
+       DTLZ6 biased). Each set has one multimodal and one biased function.
+       DTLZ7 (disconnected front) is a training function.
    * - ``mo_wfg`` (suite)
      - 2 objectives, 10 variables: design on WFG1-5, test on WFG6-9.
 
@@ -356,16 +361,17 @@ For reference, with the default budget (training functions, 3 runs):
      - ``mo_wfg``
    * - Random search (the example)
      - -0.41
-     - -0.31
+     - -0.40
      - +0.51
    * - pymoo NSGA-II (population 100)
      - +0.92
-     - +0.02
+     - +0.07
      - +0.79
 
-NSGA-II reaches the front on ZDT, DTLZ2 and DTLZ4, and on WFG2-5, but not on
-the multimodal DTLZ1 and DTLZ3 (about -0.9) or on WFG1, which leaves room for
-better algorithms.
+NSGA-II reaches the front on ZDT, DTLZ2, DTLZ7 and WFG2-5, but not on the
+multimodal DTLZ1 and DTLZ3 (about -0.9), the biased DTLZ6 (-0.6) or WFG1,
+which leaves room for better algorithms. On the ``mo_dtlz`` test functions
+(DTLZ3-5) random search scores -0.14 and NSGA-II +0.32.
 
 Analysis
 ^^^^^^^^

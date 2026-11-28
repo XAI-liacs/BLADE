@@ -556,12 +556,24 @@ def mo_zdt(budget_factor: int = BUDGET_FACTOR, runs: int = 3) -> list[Problem]:
     )
 
 
+#: :func:`mo_dtlz`'s split. The functions come in pairs with the same kind
+#: of front, one of each pair in each set: DTLZ1 / DTLZ3 (multimodal, a
+#: linear and a concave front), DTLZ2 / DTLZ4 (concave; DTLZ4 biases the
+#: density of solutions) and DTLZ6 / DTLZ5 (degenerate front; DTLZ6 is
+#: biased and harder). Each set has one multimodal and one biased function,
+#: so they are about equally hard. DTLZ7 (disconnected front) has no
+#: partner and is a training function, so designs see a disconnected front.
+DTLZ_TRAINING = (1, 2, 6, 7)
+DTLZ_TEST = (3, 4, 5)
+
+
 def mo_dtlz(
     budget_factor: int = BUDGET_FACTOR, runs: int = 3, n_obj: int = 3
 ) -> list[Problem]:
-    """DTLZ (3 objectives by default): design on DTLZ1-4, test on DTLZ5-7."""
-    train = [{"name": f"dtlz{i}", "n_obj": n_obj} for i in range(1, 5)]
-    test = [{"name": f"dtlz{i}", "n_obj": n_obj} for i in range(5, 8)]
+    """DTLZ (3 objectives by default): design on DTLZ1, 2, 6 and 7, test on
+    DTLZ3, 4 and 5 (see :data:`DTLZ_TRAINING`)."""
+    train = [{"name": f"dtlz{i}", "n_obj": n_obj} for i in DTLZ_TRAINING]
+    test = [{"name": f"dtlz{i}", "n_obj": n_obj} for i in DTLZ_TEST]
     return _suite(train, test, "MO-DTLZ", budget_factor, runs)
 
 
