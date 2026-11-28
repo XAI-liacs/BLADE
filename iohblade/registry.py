@@ -707,7 +707,8 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         ComponentKind.SUITE,
         BuiltinSuite.MO_DTLZ,
         f"{_B}.multiobjective.mo_benchmark:mo_dtlz",
-        "Multi-objective DTLZ (3 objectives): design on DTLZ1-4, test on DTLZ5-7.",
+        "Multi-objective DTLZ (3 objectives): design on DTLZ1, 2, 6, 7; test on "
+        "DTLZ3, 4, 5.",
         None,
     ),
     (

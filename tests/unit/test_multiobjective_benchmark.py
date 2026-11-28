@@ -243,7 +243,13 @@ def test_config_tags_dependencies_and_suites():
     ]
     (dtlz,) = sizes["mo_dtlz"]
     assert all(spec["n_obj"] == 3 for spec in dtlz.training_instances)
-    assert len(dtlz.test_instances) == 3
+    assert [s["name"] for s in dtlz.training_instances] == [
+        "dtlz1",
+        "dtlz2",
+        "dtlz6",
+        "dtlz7",
+    ]
+    assert [s["name"] for s in dtlz.test_instances] == ["dtlz3", "dtlz4", "dtlz5"]
 
 
 # ---------------------------------------------------------------- YAML
