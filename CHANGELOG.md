@@ -53,8 +53,8 @@
   (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
   with COCO's ideal and nadir points and scored on COCO's log scale: the
   area under `-log10(gap) / 5`, for the gap to COCO's reference
-  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj` (design on 10 functions, test on
-  the other 45). `coco-experiment` is added to the evaluation environment
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
+  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
   only when COCO functions are used. `mo_analysis.export_iohinspector`
   re-runs the best solutions with every improving evaluation recorded
   (`record_trajectory`) and writes an iohinspector dataset (format v1, one

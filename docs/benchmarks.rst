@@ -339,10 +339,11 @@ Both are installed in the evaluation environment.
    * - ``mo_wfg`` (suite)
      - 2 objectives, 10 variables: design on WFG1-5, test on WFG6-9.
    * - ``mo_bbob_biobj`` (suite)
-     - COCO bbob-biobj (2 objectives, ``dimension`` 5, ``instance`` 1):
-       design on 10 of the 55 functions (f1, f7, ..., f55, which combine
-       all ten single-objective BBOB functions), test on the other 45;
-       2 runs.
+     - COCO bbob-biobj (2 objectives, ``dimension`` 5): one problem per
+       function, ``MO-bbob-biobj-f01`` to ``MO-bbob-biobj-f55``, each
+       designing on instances 1-5 of its function and testing on instances
+       6-10, one run per instance (``runs``). ``functions`` selects a
+       subset, e.g. ``[1, 20, 35]``.
 
 .. code-block:: yaml
 
@@ -405,10 +406,6 @@ reference hypervolume.
   final gap and the normalised hypervolume.
 - The search space given to the candidate is :math:`[-5, 5]^n`, BBOB's
   region of interest, as for BLADE's single-objective BBOB problems.
-- With the default budget (2000 × 5 evaluations, training functions, 2
-  runs), random search (the example) scores +0.17 and pymoo's NSGA-II
-  (population 100) +0.35 (from +0.19 to +0.75 per function), which
-  leaves room for better algorithms.
 - The package ``coco-experiment`` is added to the evaluation environment.
   To run the problem in BLADE's own process (tests, ``mo_analysis``
   re-runs with ``isolated=False``), install it with
@@ -417,7 +414,7 @@ reference hypervolume.
 .. code-block:: yaml
 
     problems:
-      - {suite: mo_bbob_biobj, params: {dimension: 10}}
+      - {suite: mo_bbob_biobj, params: {dimension: 10, functions: [1, 20, 35]}}
       - type: multiobjective
         name: mixed
         params:
