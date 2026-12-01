@@ -316,7 +316,8 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 
         # Final validation
         instances = self.test_instances if test else self.training_instances
-        analyzer = (ioh_dir, algorithm_name) if test else None
+        # IOH analyzer logs of the test runs need a folder (ioh_dir).
+        analyzer = (ioh_dir, algorithm_name) if (test and ioh_dir) else None
         aucs = []
         for dim in self.dims:
             for idx in instances:

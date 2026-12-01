@@ -54,6 +54,13 @@
 
 ### Bug fixes
 
+- **Testing BBOB, MA-BBOB and photonics solutions without an `ioh_dir`
+  crashed** (`cannot create directories`): the test runs always wrote IOH
+  analyzer logs, to an empty folder name by default. They are now only
+  written when an `ioh_dir` is given; `BBOB_SBOX(full_ioh_log=True)` needs
+  one and says so. Photonics also crashed on `test()` with an `ioh_dir`
+  (`Analyzer.reset()` takes no problem in ioh 0.4); its analyzer now logs
+  one run per seed.
 - **LLaMEA-HPO never tuned anything.** LLaMEA asks for the configuration
   space only when it gets no output format prompt, and BLADE always passes
   the problem's. So with `variant: hpo` or `HPO: true` the LLM was never

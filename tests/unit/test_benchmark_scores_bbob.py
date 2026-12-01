@@ -319,6 +319,85 @@ def test_photonics_runs_are_seeded(photonics_module):
 
 
 # --------------------------------------------------------------------------
+# 3b. Testing works without an ioh_dir (no IOH analyzer logs then)
+# --------------------------------------------------------------------------
+
+
+def _sbox(**kwargs):
+    from iohblade.benchmarks.BBOB.bbob_sboxcost import BBOB_SBOX
+
+    return BBOB_SBOX(
+        dims=[2],
+        training_instances=[(1, 1)],
+        test_instances=[(1, 2)],
+        budget_factor=20,
+        **kwargs,
+    )
+
+
+def _mabbob():
+    from iohblade.benchmarks.BBOB.mabbob import MA_BBOB
+
+    return MA_BBOB(
+        training_instances=[0], test_instances=[1], dims=[2], budget_factor=20
+    )
+
+
+def _random_search():
+    return Solution(code=RANDOM_SEARCH, name="RandomSearch")
+
+
+def test_sbox_test_without_ioh_dir():
+    solution = _sbox().test(_random_search())
+    assert 0.0 <= solution.fitness <= 1.0
+
+
+def test_sbox_test_with_ioh_dir_writes_analyzer_logs(tmp_path):
+    _sbox(ioh_dir=str(tmp_path)).test(_random_search())
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_sbox_full_ioh_log_needs_an_ioh_dir(tmp_path):
+    with pytest.raises(ValueError, match="ioh_dir"):
+        _sbox(full_ioh_log=True)
+    problem = _sbox(full_ioh_log=True, ioh_dir=str(tmp_path))
+    problem.evaluate(_random_search())
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_mabbob_test_without_ioh_dir():
+    solution = _mabbob().test(_random_search())
+    assert 0.0 <= solution.fitness <= 1.0
+
+
+def test_mabbob_test_with_ioh_dir_writes_analyzer_logs(tmp_path):
+    _mabbob().test(_random_search(), ioh_dir=str(tmp_path))
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_photonics_test_without_ioh_dir(photonics_module):
+    problem = photonics_module.Photonics(
+        logger=None, problem_type="ellipsometry", budget_factor=2, seeds=1
+    )
+    solution = problem.test(_random_search())
+    assert math.isfinite(solution.fitness)
+
+
+def test_photonics_test_with_ioh_dir_writes_analyzer_logs(photonics_module, tmp_path):
+    import json
+
+    problem = photonics_module.Photonics(
+        logger=None, problem_type="ellipsometry", budget_factor=2, seeds=2
+    )
+    problem.test(_random_search(), ioh_dir=str(tmp_path))
+    logs = list(tmp_path.rglob("*.json"))
+    assert logs
+    meta = json.loads(logs[0].read_text())
+    runs = [run for scenario in meta["scenarios"] for run in scenario["runs"]]
+    assert len(runs) == 2  # one analyzer run per seed
+
+
+# --------------------------------------------------------------------------
 # 4. AutoML: binary AUC and failed splits
 # --------------------------------------------------------------------------
 

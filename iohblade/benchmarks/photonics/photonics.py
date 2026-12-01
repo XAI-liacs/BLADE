@@ -192,8 +192,9 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
             upper=auc_upper,
             triggers=[ioh_logger.trigger.ALWAYS],
         )
-        # add also a normal IOH logger if test = True and set the directory accordingly
-        if test:
+        # add also a normal IOH logger if test = True and a directory is given
+        l1 = None
+        if test and ioh_dir:
             l1 = ioh.logger.Analyzer(
                 root=ioh_dir,
                 folder_name=algorithm_name,
@@ -221,9 +222,10 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 
             aucs.append(correct_aoc(self.problem, l2, budget))
             l2.reset(self.problem)
-            if test:
-                l1.reset(self.problem)
+            # problem.reset() starts a new run in the attached IOH analyzer.
             self.problem.reset()
+        if l1 is not None:
+            l1.close()  # flush the analyzer's files
 
         auc_mean = np.mean(aucs)
         auc_std = np.std(aucs)
