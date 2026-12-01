@@ -56,6 +56,15 @@ def _problem_instances():
                 dims=[2], training_instances=[(1, 1)], test_instances=[(1, 2)]
             )
         ],
+        "bbob_pair": lambda: [
+            registry.resolve("problem", "bbob_pair")(
+                fid_a=1,
+                fid_b=15,
+                dims=[2],
+                training_iids_a=[1],
+                test_iids_a=[2],
+            )
+        ],
         "ma_bbob": lambda: [
             registry.resolve("problem", "ma_bbob")(
                 dims=[2], training_instances=[1], test_instances=[2]

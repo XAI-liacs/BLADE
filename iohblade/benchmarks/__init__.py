@@ -19,6 +19,10 @@ try:
     from .BBOB.mabbob import MA_BBOB
 except Exception:
     MA_BBOB = None
+try:
+    from .BBOB.bbob_pair import BBOB_Pair
+except Exception:
+    BBOB_Pair = None
 
 try:
     from .photonics.photonics import Photonics

@@ -205,7 +205,7 @@ others. It appends its BO requirement to the problem's task prompt and adds
 `scipy` and `scikit-learn` to that problem's evaluation environment. Without `name` the method
 is `LLaMEA-<VARIANT>`. `mo` (or `multi_objective: true`)
 only runs on multi-objective problems (tagged
-`ObjectiveType.MULTI_OBJECTIVE`, e.g. `toy_multiobjective`); objectives come
+`ObjectiveType.MULTI_OBJECTIVE`, e.g. `toy_multiobjective`, `bbob_pair`); objectives come
 from `multi_objective_keys` or the problem's `get_config()["config"]["keys"]`.
 The run keeps the Pareto front in `method.pareto_front` and returns the
 member with the best mean objective.

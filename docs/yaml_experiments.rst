@@ -370,7 +370,7 @@ parameter in ``params`` overrides the preset:
 * ``mo`` (or ``multi_objective: true`` with any variant) selects survivors by
   non-dominated sorting and crowding distance. It only runs on
   multi-objective problems (tagged ``ObjectiveType.MULTI_OBJECTIVE``, e.g.
-  ``toy_multiobjective``); ``iohblade validate`` refuses others. The
+  ``toy_multiobjective`` or ``bbob_pair``); ``iohblade validate`` refuses others. The
   objective names come from ``multi_objective_keys`` or, by default, from
   the problem (``get_config()["config"]["keys"]``). The run keeps the whole
   Pareto front in ``method.pareto_front`` and reports the front member with

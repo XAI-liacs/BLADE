@@ -4,6 +4,13 @@
 
 ### Changes
 
+- **`bbob_pair` problem** (`BBOB_Pair`): a bi-objective BBOB problem that
+  scores one optimiser on two functions (`fid_a`, `fid_b`), one objective
+  (mean AOCC) per function, for LLaMEA's multi-objective mode. Instances
+  1-10 for training and 11-20 for testing by default (disjoint instances
+  for an identity pair); runs are seeded per (function, instance,
+  dimension); the function names are hidden from the LLM unless
+  `reveal_functions=True`.
 - **LLaMEA variants** (#255). The `llamea` method takes `variant`, one of
   LLaMEA 1.6's ready-made configurations: `hpo` (LLaMEA-HPO, `HPO: true`,
   (5+5)), `bo` (LLaMEA-BO, (4+16), crossover 0.6) or `sage` (LLaMEA-SAGE,

@@ -51,6 +51,7 @@ class BuiltinProblem(StrEnum):
 
     BBOB_SBOX = "bbob_sbox"
     MA_BBOB = "ma_bbob"
+    BBOB_PAIR = "bbob_pair"
     AUTOML = "automl"
     KERNELTUNER = "kerneltuner"
     PHOTONICS = "photonics"
@@ -377,6 +378,13 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         BuiltinProblem.MA_BBOB,
         f"{_B}.BBOB.mabbob:MA_BBOB",
         "Many-affine BBOB (MA-BBOB) continuous optimisation.",
+        None,
+    ),
+    (
+        ComponentKind.PROBLEM,
+        BuiltinProblem.BBOB_PAIR,
+        f"{_B}.BBOB.bbob_pair:BBOB_Pair",
+        "Bi-objective BBOB: one optimiser scored on two functions.",
         None,
     ),
     (

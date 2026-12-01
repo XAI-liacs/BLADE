@@ -77,6 +77,27 @@ Return a ``Fitness`` object from ``evaluate()``:
             fitness = Fitness({"f1": -best_f1, "f2": -best_f2})
             return solution.set_scores(fitness=fitness, feedback="...")
 
+BBOB Pair Benchmark
+-------------------
+
+``BBOB_Pair`` (registry key ``bbob_pair``) scores one generated optimiser on
+two BBOB functions; each objective (``obj_a``, ``obj_b``) is the mean AOCC on
+the instances of one function. With ``LLaMEA(..., variant="mo")`` this gives
+a Pareto front of optimisers: specialists for either function and
+generalists in between.
+
+.. code-block:: python
+
+    from iohblade.benchmarks.BBOB.bbob_pair import BBOB_Pair
+
+    # Ellipsoid (f10) vs. Gallagher 101 peaks (f21) in 10-D; instances 1-10
+    # for training, 11-20 for testing.
+    problem = BBOB_Pair(fid_a=10, fid_b=21, dims=[10])
+
+The LLM is told that there are two families of functions, not which ones
+(``reveal_functions=True`` names them). All runs are seeded per (function,
+instance, dimension), so candidates are compared on common random numbers.
+
 Toy Benchmark
 -------------
 
