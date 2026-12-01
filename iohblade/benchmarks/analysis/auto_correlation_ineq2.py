@@ -63,6 +63,7 @@ class AutoCorrIneq2(AutoCorrBaseSpec, Problem):
             if self.require_non_negative and np.any(f < 0):
                 raise ValueError("C2 requires f ≥ 0")
 
+            f = self._rescaled(f)
             dx = self.dx
             # f is piecewise constant on bins of width dx, so g = f*f is
             # piecewise linear; g holds its values at the knots, and it is

@@ -349,3 +349,68 @@ class Solver:
 """
     result = _evaluate(problem, code, name="Solver")
     assert result.fitness == 0.0, result.feedback
+
+
+# ------------------------------------------------ floating-point exploits
+
+
+@pytest.mark.parametrize(
+    "problem_cls, n_bins",
+    [(AutoCorrIneq1, 600), (AutoCorrIneq2, 50), (AutoCorrIneq3, 400)],
+)
+@pytest.mark.parametrize("scale", [1e-162, 1e-300, 1e150])
+def test_auto_correlation_is_scale_invariant(problem_cls, n_bins, scale):
+    # Tiny values made f*f underflow: AC1 scored 1.0 (best known 1.5053).
+    f = np.exp(-np.linspace(-2, 2, n_bins) ** 2)
+    problem = problem_cls()
+    reference = _evaluate(problem, _returns(f"{f.tolist()!r}", init="pass"))
+    scaled = (f * scale).tolist()
+    result = _evaluate(problem_cls(), _returns(f"{scaled!r}", init="pass"))
+    assert not result.error, result.feedback
+    assert result.fitness == pytest.approx(reference.fitness, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    "problem_cls, n_bins, worst",
+    [
+        (AutoCorrIneq1, 600, math.inf),
+        (AutoCorrIneq2, 50, -math.inf),
+        (AutoCorrIneq3, 400, math.inf),
+    ],
+)
+def test_auto_correlation_rejects_zero_function(problem_cls, n_bins, worst):
+    result = _evaluate(problem_cls(), _returns(f"[0.0] * {n_bins}", init="pass"))
+    assert result.fitness == worst
+    assert "zero everywhere" in result.feedback
+
+
+def _eleven_overlapping(angle):
+    # 11 hexagons whose centres are only 0.5 apart: they overlap.
+    return [[0.5 * i, 0.0, angle] for i in range(11)]
+
+
+def test_hexagon_packing_rejects_huge_angles():
+    # At |angle| ~ 1e39 all six vertices rounded to one point, so
+    # overlapping hexagons passed (outer side 3.36 < best known 3.93).
+    problem = HexagonPacking(11)
+    config = _eleven_overlapping(-1.46025539e39)
+    result = _evaluate(problem, _returns(f"np.array({config!r})"))
+    assert result.fitness == math.inf
+    assert "overlap" in result.feedback
+
+
+def test_hexagon_packing_rejects_huge_coordinates():
+    problem = HexagonPacking(2)
+    config = [[1e17, 0.0, 0.0], [-1e17, 0.0, 0.0]]
+    result = _evaluate(problem, _returns(f"np.array({config!r})"))
+    assert result.fitness == math.inf
+    assert "not a unit hexagon" in result.feedback
+
+
+def test_hexagon_packing_invariant_to_translation_and_60_degree_turns():
+    problem = HexagonPacking(3)
+    reference = _evaluate(problem, _returns(f"np.array({THREE_IN_TRIANGLE!r})"))
+    moved = [[x + 12.5, y - 3.25, t + 7 * math.pi / 3] for x, y, t in THREE_IN_TRIANGLE]
+    result = _evaluate(HexagonPacking(3), _returns(f"np.array({moved!r})"))
+    assert not result.error, result.feedback
+    assert result.fitness == pytest.approx(reference.fitness, abs=1e-9)
