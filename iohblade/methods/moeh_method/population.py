@@ -1,9 +1,16 @@
 import numpy as np
-from codebleu.syntax_match import calc_syntax_match
+import tree_sitter_python
+from codebleu.syntax_match import corpus_syntax_match
 from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
+from tree_sitter import Language
 
 from iohblade.fitness import Fitness
 from iohblade.solution import Solution
+
+# The installed Python grammar. Without it, codebleu asks
+# tree-sitter-language-pack, which downloads the grammar at first use (and
+# fails without network access).
+_PYTHON = Language(tree_sitter_python.language())
 
 
 class Population:
@@ -38,8 +45,11 @@ class Population:
         for i in range(N):
             for j in range(N):
                 if i != j:
-                    S[i, j] = -calc_syntax_match(
-                        self._population[i].code, self._population[j].code, "python"
+                    S[i, j] = -corpus_syntax_match(
+                        [self._population[i].code],
+                        [self._population[j].code],
+                        "python",
+                        tree_sitter_language=_PYTHON,
                     )
 
                     if (

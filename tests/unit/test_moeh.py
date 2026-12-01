@@ -443,6 +443,24 @@ def test_population_matrix_returns_appropriate_array():
             assert expected[i][j] == cell
 
 
+def test_population_matrix_uses_the_installed_grammar(monkeypatch):
+    """No grammar download: tree-sitter-language-pack fetches grammars at
+    first use, which failed on CI runners without (working) network."""
+    import codebleu.syntax_match
+
+    def no_download(lang):
+        raise AssertionError("downloaded grammar requested")
+
+    monkeypatch.setattr(codebleu.syntax_match, "get_tree_sitter_language", no_download)
+    p = Population(2, True)
+    for code, f in [("ABC", 1), ("ACD", 2)]:
+        s = Solution(code)
+        s.set_scores(f, "test")
+        p.append(s)
+    m = p._get_delta_domination_matrix()
+    assert m.shape == (2, 2) and m[0, 1] < 0 and m[1, 0] == 0
+
+
 def test_parent_selection_gracefully_exits_selection_on_empty():
     p = Population(10, True)
     assert p.parent_selection(4) == []
