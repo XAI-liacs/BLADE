@@ -833,3 +833,79 @@ def test_ts_merges_taboo_features_after_10_non_improving(monkeypatch):
 
 
 # endregion
+
+
+class FlakyLLM(CodeLLM):
+    """CodeLLM whose calls with the given (1-based) numbers raise."""
+
+    def __init__(self, failing_calls):
+        super().__init__()
+        self.failing_calls = set(failing_calls)
+        self.attempts = 0
+
+    def sample_solution(self, messages, *args, **kwargs):
+        self.attempts += 1
+        if self.attempts in self.failing_calls:
+            raise NoCodeException
+        return super().sample_solution(messages, *args, **kwargs)
+
+
+class RecordingLogger:
+    def __init__(self):
+        self.logged = []
+
+    def log_individual(self, solution):
+        self.logged.append(solution)
+
+
+@pytest.mark.parametrize("method", ["vns", "ils", "ts"])
+def test_llm_failure_costs_one_evaluation_and_the_run_goes_on(method):
+    """Reference: a failed candidate (objective None) is rejected and the
+    search continues. Calls 2-6 are the 5 tries of the first step."""
+    problem = NewObjectProblem([1.0, 2.0, 3.0, 4.0, 5.0])
+    problem.logger = RecordingLogger()
+    llm = FlakyLLM(failing_calls=range(2, 7))
+    lhns = LHNS(problem, llm, method, budget=5, minimisation=False)
+    best = lhns.run()
+    assert problem.calls == 4  # initial + 3 steps; 1 step failed
+    failed = [s for s in problem.logger.logged if s.code == ""]
+    assert len(failed) == 1 and failed[0].fitness == float("-inf")
+    assert "LLM failure" in failed[0].feedback
+    assert best.fitness == 4.0  # the search went on after the failure
+
+
+def test_llm_failure_is_a_rejection_for_vns(monkeypatch):
+    problem = NewObjectProblem([10.0, -1e9])
+    llm = FlakyLLM(failing_calls=range(2, 7))
+    lhns = LHNS(problem, llm, "vns", budget=3, minimisation=False)
+    ratios = []
+    original = lhns.destroy_code
+
+    def recording(r, solution):
+        ratios.append(r)
+        return original(r, solution)
+
+    monkeypatch.setattr(lhns, "destroy_code", recording)
+    lhns.run()
+    # Failed step at r = 0.1 (rejected), then r = 0.2.
+    assert ratios == [0.1, 0.2]
+    assert lhns.current_solution.fitness == 10.0
+
+
+def test_failed_initial_generation_is_retried_within_budget():
+    problem = NewObjectProblem([1.0, 2.0])
+    llm = FlakyLLM(failing_calls=range(1, 6))  # the first i1 fails 5 times
+    lhns = LHNS(problem, llm, "vns", budget=3, minimisation=False)
+    best = lhns.run()
+    assert problem.calls == 2  # one evaluation went to the failed i1
+    assert best.fitness == 2.0
+
+
+def test_all_failing_llm_ends_after_budget():
+    problem = NewObjectProblem([1.0])
+    llm = FlakyLLM(failing_calls=range(1, 1000))
+    lhns = LHNS(problem, llm, "vns", budget=4, minimisation=False)
+    best = lhns.run()
+    assert problem.calls == 0
+    assert llm.attempts == 4 * 5
+    assert not best.fitness_is_valid()

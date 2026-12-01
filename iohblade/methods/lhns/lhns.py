@@ -213,6 +213,32 @@ class LHNS:
                     raise e
                 print("LHNS: Failed to communicate with LLM, retrying...")
 
+    def _record_failed_generation(
+        self, operator: str, parent: Solution | None, error: Exception
+    ) -> Solution:
+        """A candidate the LLM failed to generate, charged as one
+        evaluation: it gets the problem's failure fitness and is logged as
+        a failed candidate when the problem has a logger.
+
+        Args:
+            operator: The LHNS step (i1, vns, ils or ts).
+            parent: The solution the step started from, if any.
+            error: The LLM's error.
+
+        Returns:
+            The failed candidate.
+        """
+        message = f"LLM failure in LHNS step {operator}: {error!r}"
+        print(f"\t{message}")
+        failed = Solution(code="", operator=operator)
+        failed.parent_ids = [] if parent is None else [parent.id]
+        failed.set_scores(self.problem.failure_fitness(), message, message)
+        logger = getattr(self.problem, "logger", None)
+        if logger is not None:
+            logger.log_individual(failed)
+        self._log_best_solution(failed)
+        return failed
+
     def evaluate(self, solution: Solution) -> Solution:
         """
         Evaluates the solution with `problem()` function, and returns if it returns, else returns solution un-mutated.
@@ -397,36 +423,54 @@ class LHNS:
 
         Makes exactly `budget` evaluations: the initial solution plus
         `budget - 1` destroy-repair iterations.
+
+        When the LLM fails (5 tries in a row), the step costs one
+        evaluation and its candidate counts as failed: it is rejected and
+        the search continues, as in the reference (where a failed
+        candidate has objective None). A failed initial generation is
+        tried again.
         """
-        self.initialise()
-        current = self.evaluate(self.current_solution)
-        self.current_solution = current
+        used = 0
+        initial = None
+        while initial is None and used < self.budget:
+            used += 1
+            try:
+                self.initialise()
+            except Exception as error:
+                self._record_failed_generation("i1", None, error)
+                continue
+            initial = self.evaluate(self.current_solution)
+        if initial is None:
+            return self.best_solution
+        self.current_solution = initial
         self.ratio = self.ini_ratio
         self.stagnation_count = 0
-        # The initial evaluation above uses one unit of the budget.
-        for iteration_number in range(1, self.budget):
+        for iteration_number in range(used, self.budget):
             current = self.current_solution
             print(
                 f"Gen {iteration_number}: Current: ({current.id}, {current.fitness}, {current.feedback}); Best: ({self.best_solution.id}, {self.best_solution.fitness}, {self.best_solution.feedback}); r = {self.ratio}"
             )
             if self.method == "ts":
                 print(f"\tTT: {self.taboo_table.get_fitness_series()}")
-            match self.method:
-                case "vns":
-                    next = self.mutate_lhns_vns()
-                case "ils":
-                    next = self.mutate_lhns_ils()
-                case "ts":
-                    next = self.mutate_lhns_ts()
-                case _:
-                    raise ValueError(
-                        f"Expected method to be in ['vns', 'ils', 'ts'], got {self.method}"
-                    )
-            # Use the returned solution: an evaluation in a subprocess
-            # returns a new object and leaves `next` unevaluated.
-            next = self.evaluate(next)
-            if self.method == "ts":
-                self.taboo_table.update_taboo_search_table(current, next)
+            mutate = {
+                "vns": self.mutate_lhns_vns,
+                "ils": self.mutate_lhns_ils,
+                "ts": self.mutate_lhns_ts,
+            }.get(self.method)
+            if mutate is None:
+                raise ValueError(
+                    f"Expected method to be in ['vns', 'ils', 'ts'], got {self.method}"
+                )
+            try:
+                next = mutate()
+            except Exception as error:
+                next = self._record_failed_generation(self.method, current, error)
+            else:
+                # Use the returned solution: an evaluation in a subprocess
+                # returns a new object and leaves `next` unevaluated.
+                next = self.evaluate(next)
+                if self.method == "ts":
+                    self.taboo_table.update_taboo_search_table(current, next)
             accepted, improved = self.simulated_annealing(next, iteration_number)
             self.stagnation_count = 0 if improved else self.stagnation_count + 1
             if self.method == "vns":

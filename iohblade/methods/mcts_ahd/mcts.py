@@ -1,4 +1,5 @@
 import copy
+import functools
 import inspect
 import math
 import random
@@ -46,6 +47,8 @@ class MCTS:
         max_depth: int = 10,
         initial_node_count: int = 4,
         max_tries: int = 3,
+        elite_size: int = 10,
+        e1_max_parents: int = 5,
     ):
         """
         MCTS-AHD (https://arxiv.org/abs/2501.08603) for solving a given
@@ -62,6 +65,10 @@ class MCTS:
         - Progressive widening (Eq. 4): every node passed in the selection
           with `int(N ** alpha) > #children` gets a new child, by e1 at the
           root and e2 elsewhere.
+        - e1 draws one random node from the subtree of each root child,
+          then 2 to `e1_max_parents` of those (with replacement). e2 gets
+          the parent and one node of the elite set (the `elite_size` best
+          nodes with distinct fitness, rank-weighted), as in the reference.
         - Expansion of the selected node: e2 once, m1 and m2
           `expansion_factor` (k) times each, and s1 once (2k + 2 nodes; s1
           is skipped at depth 1, where the path holds a single algorithm).
@@ -86,7 +93,9 @@ class MCTS:
         `max_depth: int`: Depth limit of the selection (10).\\
         `initial_node_count: int`: Number of initial root children N_I (4).\\
         `max_tries: int`: Tries per operator application before it is given
-        up (3 in the reference).
+        up (3 in the reference).\\
+        `elite_size: int`: Size of the elite set E that e2 draws from (10).\\
+        `e1_max_parents: int`: Most algorithms in an e1 prompt (5).
 
         ## Budget:
         `run()` makes at most `budget` calls to `problem(...)`: no node is
@@ -112,7 +121,8 @@ class MCTS:
         self.q_min = None
         self.q_max = None
         self.rank_list = []
-        self.e2_candidates: list[MCTS_Node] = []
+        self.elite_size = elite_size
+        self.e1_max_parents = e1_max_parents
         self.max_children = max_children
         # Nodes whose generation failed (LLM error); not part of the tree.
         self.failed_generations = 0
@@ -126,9 +136,7 @@ class MCTS:
         else:
             self.root.fitness = float("inf")
 
-        self.best_solution: MCTS_Node = (
-            self.root
-        )  # Best solution node used as reference for e2 expansion.
+        self.best_solution: MCTS_Node = self.root  # Best solution found so far.
 
     # region Node Generators.
 
@@ -285,14 +293,17 @@ class MCTS:
 
     def _get_e1_nodes(self, as_child_of_node: MCTS_Node) -> list[MCTS_Node]:
         """
-        Return relevant nodes for e1 mutation, adheres to returning list[MCTS_Node]. The `for_node` must be a child of root node.
-        Returns the sibling of the `for_node`.
+        The algorithms of an e1 prompt (reference `expand` and
+        `get_offspring`): one random node from the subtree of each root
+        child (the child and its descendants), then `randint(2,
+        e1_max_parents)` of those, drawn with replacement (at most as many
+        as there are root children).
 
         ## Args:
             `as_child_of_node: MCTS_Node`: Always the root node.
 
         ## Returns:
-            `list[MCTS_Node]`: Children of the root node, which are going to be sibling to the node being generated.
+            `list[MCTS_Node]`: The algorithms to show in the prompt.
         ## Raises:
             ValueError: If `as_child_of_node != root`.
         """
@@ -300,32 +311,77 @@ class MCTS:
             raise ValueError(
                 "E1 Mutation is only applicable on depth = 1, i.e. for root node."
             )
-        return as_child_of_node.children
+        pool = [
+            random.choice(self._subtree(child)) for child in as_child_of_node.children
+        ]
+        if not pool:
+            return []
+        count = min(random.randint(2, max(2, self.e1_max_parents)), len(pool))
+        return random.choices(pool, k=count)
 
     def _get_e2_nodes(self, as_child_of_node: MCTS_Node) -> list[MCTS_Node]:
         """
-        Return relevant nodes for adding E2 mutation node as child to `as_child_of_node`, where `for_node` is a MCTS_Node with min depth = 1.
-        If there is no best solution yet (due to evaluation errors), reverts back to M1.
+        The algorithms of an e2 prompt for a child of `as_child_of_node`
+        (reference `get_offspring`): one node of the elite set other than
+        the parent, drawn with weight `1 / (rank + 1 + n)` (rank 0 = best),
+        followed by the parent. The prompt asks for an algorithm similar to
+        the last one (the parent) and inspired by the first.
 
         ## Args:
-        `as_child_of_node: MCTS_Node`: MCTS_Node in the tree at a minimum depth of 1.
+        `as_child_of_node: MCTS_Node`: The parent, a non-root node.
 
         ## Returns:
-        `[MCTS_Node]`: Relevant nodes for e2 mutation child if best_solution is exists: [as_child_of_node, best_solution], else returns [as_child_of_node].
+        `[MCTS_Node]`: `[elite, parent]`, or `[parent]` while the elite set
+        holds no other node.
 
         ## Raises:
-        `ValueError`: If `for_node` is below depth 2.
+        `ValueError`: If `as_child_of_node` is the root.
         """
         if as_child_of_node.is_root:
             raise ValueError("E2 cannot be used to generate child of root node.")
-        choice_pool = list(
-            set(
-                self.e2_candidates
-                + ([self.best_solution] if not self.best_solution.is_root else [])
-            )
-        )
-        relevant_nodes = random.sample(choice_pool, k=min(5, len(choice_pool)))
-        return relevant_nodes
+        others = [node for node in self.elite() if node is not as_child_of_node]
+        if not others:
+            return [as_child_of_node]
+        n = len(others)
+        weights = [1 / (rank + 1 + n) for rank in range(n)]
+        return random.choices(others, weights=weights, k=1) + [as_child_of_node]
+
+    def _subtree(self, node: MCTS_Node) -> list[MCTS_Node]:
+        """`node` and all its descendants."""
+        nodes, stack = [], [node]
+        while stack:
+            current = stack.pop()
+            nodes.append(current)
+            stack.extend(current.children)
+        return nodes
+
+    def elite(self) -> list[MCTS_Node]:
+        """The elite set E of the reference (`population_management`): the
+        `elite_size` best nodes of the tree with distinct fitness values,
+        best first. Failed candidates are not in the tree."""
+        minimisation = not self.maximisation
+
+        def compare(a: MCTS_Node, b: MCTS_Node) -> int:
+            if is_better(a.fitness, b.fitness, minimisation):
+                return -1
+            if is_better(b.fitness, a.fitness, minimisation):
+                return 1
+            return 0
+
+        nodes = [
+            node
+            for child in self.root.children
+            for node in self._subtree(child)
+            if node.fitness_is_valid()
+        ]
+        nodes.sort(key=functools.cmp_to_key(compare))
+        elite: list[MCTS_Node] = []
+        for node in nodes:
+            if all(node.fitness != other.fitness for other in elite):
+                elite.append(node)
+                if len(elite) == self.elite_size:
+                    break
+        return elite
 
     # endregion
 
@@ -572,8 +628,6 @@ class MCTS:
                     + best_child_Q * self.discount_factor
                 )
             parent.visit += 1
-            if node.depth in [1, 2]:
-                self.e2_candidates.append(node)
             parent = parent.parent
 
     # endregion
@@ -698,6 +752,8 @@ class MCTS_Method(Method):
         max_depth: int = 10,
         initial_node_count: int = 4,
         max_tries: int = 3,
+        elite_size: int = 10,
+        e1_max_parents: int = 5,
     ):
         """
         MCTS-AHD method wrapper for adding it to iohblade/methods; see
@@ -716,7 +772,9 @@ class MCTS_Method(Method):
         `expansion_factor: int` Number of m1 and m2 mutations allowed during the expansion phase.\\
         `max_depth: int`: Depth limit of the selection.\\
         `initial_node_count: int`: Number of initial root children N_I.\\
-        `max_tries: int`: Tries per operator application.
+        `max_tries: int`: Tries per operator application.\\
+        `elite_size: int`: Size of the elite set that e2 draws from.\\
+        `e1_max_parents: int`: Most algorithms in an e1 prompt.
         """
         super().__init__(llm, budget, name="MCTS_AHD")
         self.lambda_0 = lambda_0
@@ -727,6 +785,8 @@ class MCTS_Method(Method):
         self.max_depth = max_depth
         self.initial_node_count = initial_node_count
         self.max_tries = max_tries
+        self.elite_size = elite_size
+        self.e1_max_parents = e1_max_parents
         sig = inspect.signature(self.__init__)
         self.init_params = {
             k: getattr(self, k)
@@ -758,6 +818,8 @@ class MCTS_Method(Method):
             max_depth=self.max_depth,
             initial_node_count=self.initial_node_count,
             max_tries=self.max_tries,
+            elite_size=self.elite_size,
+            e1_max_parents=self.e1_max_parents,
         )
         try:
             return self.mcts_instance.run()

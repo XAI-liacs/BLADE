@@ -7,6 +7,7 @@ import pytest
 from iohblade.llm import LLM
 from iohblade.mcts_node import MCTS_Node
 from iohblade.methods.mcts_ahd.mcts import MCTS, safe_max, safe_min
+from iohblade.methods.mcts_ahd.prompts import MCTS_Prompts
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -361,82 +362,108 @@ def test_get_s1_nodes_returns_correct_trace():
     assert trace == [n1, n2, n3]
 
 
-def test_get_e1_node_returns_siblings():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    i1 = MCTS_Node(Solution(), "i1", 1)
-    e1 = MCTS_Node(Solution(), "e1", 1)
-    e11 = MCTS_Node(Solution(), "e1", 1)
-    e2 = MCTS_Node(Solution(), "e2", 2)
-    mcts_instance.root.add_child(i1)
-    mcts_instance.root.add_child(e1)
-    mcts_instance.root.add_child(e11)
-    e1.add_child(e2)
-
-    relevant_nodes = mcts_instance._get_e1_nodes(mcts_instance.root)
-    assert i1 in relevant_nodes
-    assert e1 in relevant_nodes
-    assert e11 in relevant_nodes
-    assert e2 not in relevant_nodes
+def _scored(approach, depth, fitness):
+    node = MCTS_Node(Solution(), approach, depth)
+    node.fitness = fitness
+    return node
 
 
-def test_get_e2_nodes_returns_random_sample_from_best_solutions(monkeypatch):
+def test_get_e1_nodes_draws_one_node_per_root_subtree(monkeypatch):
+    """Reference `expand`: one random node from each root child's
+    subtree, then randint(2, m) of those with replacement."""
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10)
+    i1 = _scored("i1", 1, 1.0)
+    e1 = _scored("e1", 1, 2.0)
+    e11 = _scored("e1", 1, 3.0)
+    deep = _scored("e2", 2, 4.0)
+    for child in (i1, e1, e11):
+        mcts_instance.root.add_child(child)
+    e1.add_child(deep)
 
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    n1 = MCTS_Node(Solution(), "i1", 1)
-
-    mcts_instance.root.add_child(n1)
-    assert mcts_instance._get_e2_nodes(as_child_of_node=n1) == []
-
-    # Add candidates progressively
-    f1 = MCTS_Node(Solution(), "e2", 2)
-    mcts_instance.e2_candidates.append(f1)
-    result = mcts_instance._get_e2_nodes(as_child_of_node=n1)
-    assert result == [f1]
-
-    f2 = MCTS_Node(Solution(), "s1", 2)
-    mcts_instance.e2_candidates.append(f2)
-    result = mcts_instance._get_e2_nodes(as_child_of_node=n1)
-    assert set(result) == {f1, f2}
-    assert len(result) == 2
-
-    f3 = MCTS_Node(Solution(), "m1", 3)
-    mcts_instance.e2_candidates.append(f3)
-    result = mcts_instance._get_e2_nodes(as_child_of_node=n1)
-    assert set(result) <= {f1, f2, f3}
-    assert 1 <= len(result) <= 3
-
-    f4 = MCTS_Node(Solution(), "m2", 4)
-    mcts_instance.e2_candidates.append(f4)
-    result = mcts_instance._get_e2_nodes(as_child_of_node=n1)
-    assert all(x in mcts_instance.e2_candidates for x in result)
-    assert len(result) <= 5  # sample up to 5
-
-    f5 = MCTS_Node(Solution(), "m2", 2)
-    mcts_instance.e2_candidates.append(f5)
-
-    mcts_instance.best_solution = f5
-    result = mcts_instance._get_e2_nodes(as_child_of_node=n1)
-
-    # Verify all results are from the deduplicated candidate pool
-    expected_pool = list(
-        dict.fromkeys(
-            mcts_instance.e2_candidates
-            + (
-                [mcts_instance.best_solution]
-                if not mcts_instance.best_solution.is_root
-                else []
-            )
-        )
+    # Pick the last node of each subtree; take the largest count.
+    monkeypatch.setattr(random, "choice", lambda seq: seq[-1])
+    monkeypatch.setattr(random, "randint", lambda a, b: b)
+    drawn = []
+    monkeypatch.setattr(
+        random, "choices", lambda pool, k: drawn.append((list(pool), k)) or pool[:k]
     )
+    result = mcts_instance._get_e1_nodes(mcts_instance.root)
+    pool, k = drawn[0]
+    assert pool == [i1, deep, e11]  # a descendant stands in for e1
+    assert k == 3  # min(randint(2, 5), number of root children)
+    assert result == [i1, deep, e11]
 
-    assert all(x in expected_pool for x in result)
-    assert len(result) <= min(5, len(expected_pool))
-    # Ensure no duplicate references
-    assert len(result) == len(set(map(id, result)))
+
+def test_get_e1_nodes_count_is_between_two_and_max(monkeypatch):
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10, e1_max_parents=4)
+    for f in range(8):
+        mcts_instance.root.add_child(_scored("e1", 1, float(f)))
+    for seed in range(30):
+        random.seed(seed)
+        nodes = mcts_instance._get_e1_nodes(mcts_instance.root)
+        assert 2 <= len(nodes) <= 4
+        assert all(n in mcts_instance.root.children for n in nodes)
+    # A single root child (initialisation): just that one.
+    single = MCTS(DummyLLM(), DummyProblem(), 10)
+    only = _scored("i1", 1, 1.0)
+    single.root.add_child(only)
+    assert single._get_e1_nodes(single.root) == [only]
+
+
+def test_elite_is_best_distinct_and_capped():
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10, elite_size=3)
+    a, b, c = _scored("i1", 1, 1.0), _scored("e1", 1, 5.0), _scored("m1", 2, 5.0)
+    d, bad = _scored("m2", 3, 3.0), _scored("m2", 2, float("-inf"))
+    e = _scored("s1", 2, 4.0)
+    mcts_instance.root.add_child(a)
+    mcts_instance.root.add_child(b)
+    b.add_child(c)
+    c.add_child(d)
+    a.add_child(bad)
+    a.add_child(e)
+    elite = mcts_instance.elite()
+    assert [n.fitness for n in elite] == [5.0, 4.0, 3.0]  # maximisation
+    assert bad not in elite
+    mcts_instance.maximisation = False
+    assert [n.fitness for n in mcts_instance.elite()] == [1.0, 3.0, 4.0]
+
+
+def test_get_e2_nodes_is_one_elite_then_the_parent(monkeypatch):
+    """Reference `get_offspring` (e2): one rank-weighted node of the elite
+    set other than the parent, followed by the parent."""
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10)
+    parent = _scored("i1", 1, 1.0)
+    mcts_instance.root.add_child(parent)
+    assert mcts_instance._get_e2_nodes(as_child_of_node=parent) == [parent]
+
+    best, second = _scored("e1", 1, 9.0), _scored("m1", 2, 7.0)
+    mcts_instance.root.add_child(best)
+    best.add_child(second)
+    seen = []
+
+    def fake_choices(pool, weights, k):
+        seen.append((list(pool), list(weights), k))
+        return [pool[0]]
+
+    monkeypatch.setattr(random, "choices", fake_choices)
+    result = mcts_instance._get_e2_nodes(as_child_of_node=parent)
+    pool, weights, k = seen[0]
+    assert pool == [best, second]  # the parent is left out of the pool
+    assert weights == pytest.approx([1 / 3, 1 / 4])  # 1 / (rank + 1 + n)
+    assert k == 1
+    assert result == [best, parent]
+
+
+def test_e2_prompt_names_the_parent_last():
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10)
+    parent, elite = _scored("i1", 1, 1.0), _scored("e1", 1, 2.0)
+    parent.code, elite.code = "PARENT_CODE", "ELITE_CODE"
+    mcts_instance.root.add_child(parent)
+    mcts_instance.root.add_child(elite)
+    nodes = mcts_instance._get_e2_nodes(as_child_of_node=parent)
+    prompt = MCTS_Prompts.get_prompt_e2("task", "", "", nodes)
+    assert prompt.index("ELITE_CODE") < prompt.index("PARENT_CODE")
+    assert "similar form to the No.2 algorithm" in prompt
 
 
 # region Test get node function raises appropriate errors:
@@ -632,36 +659,6 @@ def test_back_propagation_logs_rank_list_properly():
     assert len(mcts_instance.rank_list) == len(
         set([node.Q for node in mcts_instance.root.children if node.Q is not None])
     )
-
-
-def test_backpropagate_logs_e2_elements():
-    llm = DummyLLM()
-    problem = DummyProblem()
-
-    mcts_instance = MCTS(llm, problem, 100)
-    n1 = MCTS_Node(Solution(), "i1", 1)
-    n2 = MCTS_Node(Solution(), "e2", 2)
-    n3 = MCTS_Node(Solution(), "m1", 3)
-    n4 = MCTS_Node(Solution(), "m2", 4)
-
-    mcts_instance.root.add_child(n1)
-    n1.add_child(n2)
-    n2.add_child(n3)
-    n3.add_child(n4)
-
-    mcts_instance.simulate(n1)
-    mcts_instance.backpropogate(n1)
-    mcts_instance.simulate(n2)
-    mcts_instance.backpropogate(n2)
-    mcts_instance.simulate(n3)
-    mcts_instance.backpropogate(n3)
-    mcts_instance.simulate(n4)
-    mcts_instance.backpropogate(n4)
-
-    assert n1 in mcts_instance.e2_candidates
-    assert n2 in mcts_instance.e2_candidates
-    assert n3 not in mcts_instance.e2_candidates
-    assert n4 not in mcts_instance.e2_candidates
 
 
 # region Behaviour of the reference implementation.

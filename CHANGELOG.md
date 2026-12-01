@@ -90,11 +90,23 @@
   m2 x k, s1; s1 is skipped at depth 1).
 - **MCTS-AHD starts with 4 nodes** (one i1, three e1), as in the paper and
   the reference, instead of 3 (`initial_node_count`).
+- **MCTS-AHD: e1 and e2 prompts use the reference's algorithms.** e2 showed
+  up to 5 nodes sampled from depth 1-2 and the best solution, without the
+  parent; it now shows one node of the elite set (the `elite_size` = 10
+  best nodes with distinct fitness, rank-weighted) followed by the parent,
+  as its prompt text already assumed. e1 during progressive widening
+  showed all root children; it now draws one random node from each root
+  child's subtree, then 2 to `e1_max_parents` (5) of those.
 - **LHNS never moved away from its first solution.** It compared the
   candidate object it had sent to the evaluation, not the evaluated one
   that came back, so every candidate looked unevaluated and was rejected;
   all destroy-repair steps started from the initial code. It now uses the
   evaluated candidate.
+- **LHNS: one LLM failure ended the run.** After 5 failed tries the
+  error left the method. Such a step now uses one evaluation, is logged as
+  a failed candidate and is rejected (a non-improving step), and the
+  search continues, as in the reference. A failed initial generation is
+  tried again within the budget.
 - **LHNS: the temperature rose instead of cooling.** It was
   `cooling_rate * t / budget`; it is now `cooling_rate * (1 - (t - 1) /
   budget)`, as in the reference. A worse candidate is accepted with
