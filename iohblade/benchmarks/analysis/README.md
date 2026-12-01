@@ -65,9 +65,9 @@
 ### Analysis
 
 
-| Name| Description | Best Known |Alpha Evolve
-| :--- | :--- | :--- | :---
-| $1^{st}$ Autocorrelation Inequality | Tighten upper bound $C_1$ in \|\|f*f\|\|. Improving this constant sharpens energy bounds in additive combinatorics.| $C_1 \le 1.5098$ | $C_1 \le 1.5053$|
-| $2^{nd}$ Autocorrelation Inequality | Improve lower bound $C_2$ in $\|\|f * f\|\|_2^2 \le C_2$. Better $C_2$ narrows the gap in convolution inequalities.| $C_2 \ge 0.8892$ | $C_2 \ge  0.8962$|
-| $3^{nd}$ Autocorrelation Inequality | Tighten upper bound $C_3$ in $\|\max_t (f*f)(t)\| \le C_3 (\int f)^2$ for signed $f$ (absolute value outside the max). Refines extremal behaviour of auto‑convolutions.| $C_3 \le 1.4581$ | $C_3 \le 1.4557$|
+| Name| Description | Before AlphaEvolve |Alpha Evolve | Best known in BLADE (Dec 2026)
+| :--- | :--- | :--- | :--- | :---
+| $1^{st}$ Autocorrelation Inequality | Tighten upper bound $C_1$ in \|\|f*f\|\|. Improving this constant sharpens energy bounds in additive combinatorics.| $C_1 \le 1.5098$ | $C_1 \le 1.5053$| $C_1 \le 1.503953$ (600 bins; AlphaEvolve, arXiv:2511.02864)|
+| $2^{nd}$ Autocorrelation Inequality | Improve lower bound $C_2$ in $\|\|f * f\|\|_2^2 \le C_2$. Better $C_2$ narrows the gap in convolution inequalities.| $C_2 \ge 0.8892$ | $C_2 \ge 0.8962$| $C_2 \ge 0.961021$ (arXiv:2511.02864)|
+| $3^{nd}$ Autocorrelation Inequality | Tighten upper bound $C_3$ in $\|\max_t (f*f)(t)\| \le C_3 (\int f)^2$ for signed $f$ (absolute value outside the max). Refines extremal behaviour of auto‑convolutions.| $C_3 \le 1.4581$ | $C_3 \le 1.4557$| $C_3 \le 1.454038$ (400 bins; EinsteinArena, 2026)|
 ---

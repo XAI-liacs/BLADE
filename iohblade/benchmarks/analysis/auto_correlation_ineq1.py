@@ -16,12 +16,15 @@ class AutoCorrIneq1(AutoCorrBaseSpec, Problem):
         functionality.
         Optimisation:
             \[\min \max_t frac{(f*f)(t)}{(\int f)^2}\]
-        Best known auto-correlation 1 score by alpha evolve: is C₁ <= 1.5053 (prev 1.5098).
+        Best known score with 600 bins: C₁ <= 1.503953 (AlphaEvolve's
+        600-cell construction, arXiv:2511.02864 Fig. 3); first AlphaEvolve
+        result 1.5053, previously 1.5098. Constructions with more cells reach
+        1.50266 (Tao's optimizationproblems, constant 1a), not scorable here.
     """
 
     def __init__(
         self,
-        best_known: float = 1.5053,
+        best_known: float = 1.503953,
         best_solution: list[float] | None = None,
         eval_timeout: int = 600,
     ):

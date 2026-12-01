@@ -18,12 +18,16 @@ class AutoCorrIneq3(AutoCorrBaseSpec, Problem):
         The absolute value is taken *outside* the max, as in the AlphaEvolve
         paper (C3). Taking it inside, max_t |(f*f)(t)|, is the different
         constant C3'.
-        Best known auto-correlation 3 score by alpha evolve: is C_3 <= 1.4557 (prev 1.4581).
+        Best known score with 400 bins: C_3 <= 1.454038 (EinsteinArena,
+        Mar 2026, reproduced with this evaluator); AlphaEvolve 1.4557,
+        previously 1.4581. With more cells the same quantity reaches 1.4491
+        (EinsteinArena), not scorable here. Not Tao's constant 1d
+        (max_t |f*f|), a different constant.
     """
 
     def __init__(
         self,
-        best_known: float = 1.4557,
+        best_known: float = 1.454038,
         best_solution: list[float] | None = None,
         eval_timeout: int = 600,
     ):

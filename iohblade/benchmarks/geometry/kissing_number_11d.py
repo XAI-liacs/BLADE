@@ -19,7 +19,8 @@ class KissingNumber11D(Problem):
     Candidate returns an array C with shape (m, 11) of non-zero points.
     Feasible iff   min_{x != y} ||x - y|| >= max_x ||x||   and   0 \notin C.
     Score (to maximize) = m = |C|.
-    Best Known: 593.
+    Best Known: 604 (Bianchi, Kwon, Pappu and Zou, arXiv:2606.10402;
+    AlphaEvolve 593).
 
     Notes:
     - The AlphaEvolve lemma does not require integrality. It only needs the inequality
@@ -30,7 +31,7 @@ class KissingNumber11D(Problem):
     def __init__(
         self,
         tolerance: float = 0.0,
-        best_known: int = 593,
+        best_known: int = 604,
         best_solution: list[list[int]] | None = None,
         eval_timeout: int = 600,
     ):
