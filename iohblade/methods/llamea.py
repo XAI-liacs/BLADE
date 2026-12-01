@@ -35,6 +35,22 @@ BO_PROMPT = textwrap.dedent("""
     """)
 
 
+# LLaMEA adds its own request for a configuration space to the output format
+# only when it is given no format prompt; BLADE always passes the problem's,
+# so the request is added here. The format matches LLM.extract_configspace.
+HPO_FORMAT_PROMPT = textwrap.dedent("""
+    Also give the hyperparameters of the algorithm as a SMAC3 configuration
+    space (a Python dictionary): numeric ranges as (lower, upper) tuples and
+    options as lists. Each hyperparameter must be a keyword argument of
+    `__init__` with a default value; the tuned values are passed there.
+    Give the space after the code, in the format:
+    Space:
+    ```python
+    {"name_of_float_parameter": (0.1, 0.9), "name_of_int_parameter": (2, 20), "name_of_option": ["a", "b"]}
+    ```
+    """)
+
+
 def _tag_values(problem) -> set[str]:
     try:
         tags = problem.get_config().get("tags", [])
@@ -344,6 +360,9 @@ class LLaMEA(Method):
                 raise ValueError(reason)
             configure_bo([self], [problem])  # no-op if already prepared
             task_prompt = task_prompt.rstrip() + "\n" + BO_PROMPT
+        format_prompt = problem.format_prompt
+        if self.uses_hpo:
+            format_prompt = format_prompt.rstrip() + "\n" + HPO_FORMAT_PROMPT
         # The plain algorithm through the module-level name, so tests can patch it.
         algorithm = LLAMEA_Algorithm if self.variant == "llamea" else self._variant_cls
 
@@ -353,7 +372,7 @@ class LLaMEA(Method):
             role_prompt="You are an excellent Python programmer.",  # not needed, it is part of the task prompt.
             task_prompt=task_prompt,
             example_prompt=problem.example_prompt,
-            output_format_prompt=problem.format_prompt,
+            output_format_prompt=format_prompt,
             log=None,  # We do not use the LLaMEA native logger, we use the experiment logger instead which is attached on problem level.
             budget=self.budget,
             max_workers=1,  # We do not use parallelization, as it is not supported in combination with the BLADE parrallelization.

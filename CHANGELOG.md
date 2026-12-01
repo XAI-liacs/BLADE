@@ -54,6 +54,12 @@
 
 ### Bug fixes
 
+- **LLaMEA-HPO never tuned anything.** LLaMEA asks for the configuration
+  space only when it gets no output format prompt, and BLADE always passes
+  the problem's. So with `variant: hpo` or `HPO: true` the LLM was never
+  asked for a space, no solution had one, and SMAC never ran. The request
+  (`HPO_FORMAT_PROMPT`, in the format BLADE parses) is now added to the
+  problem's format prompt when the method uses HPO.
 - **Auto-correlation inequalities 1-3: tiny functions no longer score too
   well.** A function with values around 1e-162 made `f * f` underflow, and
   auto-correlation 1 scored 1.0 (best known 1.5053). The evaluators now

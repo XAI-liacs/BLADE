@@ -495,3 +495,96 @@ def test_plan_enables_hpo_for_check(tmp_path, automl_module):
     assert problem.hpo is True
     assert all(dep in problem.dependencies for dep in HPO_DEPENDENCIES)
     assert len(plan.notes) == 1 and plan.warnings == []
+
+
+# --------------------------------------------- LLaMEA asks for the space ---
+
+_HPO_ANSWER = """# Description: Random search with a step size.
+# Code:
+```python
+class Tunable:
+    def __init__(self, budget=10, dim=2, step=0.5, pool=4, mode="a"):
+        self.budget = budget
+
+    def __call__(self, func):
+        return 0.0, None
+```
+Space:
+```python
+{"step": (0.1, 0.9), "pool": (2, 20), "mode": ["a", "b"]}
+```
+"""
+
+
+class _SpaceLLM:
+    """An iohblade LLM answering with code and a configuration space."""
+
+    def __new__(cls):
+        from iohblade.llm import LLM
+
+        class SpaceLLM(LLM):
+            def __init__(self):
+                super().__init__("", "space", None)
+                self.prompts = []
+
+            def _query(self, session_messages, **kwargs):
+                self.prompts.append(session_messages[-1]["content"])
+                return _HPO_ANSWER
+
+            def get_config(self):
+                return {}
+
+        return SpaceLLM()
+
+
+class _RecordingTunableProblem(_TunableProblem):
+    def __init__(self):
+        super().__init__(name="t")
+        self.task_prompt = "Write an optimiser."
+        self.example_prompt = ""
+        self.format_prompt = "Give the code in a python block."
+        self.spaces = []
+
+    def __call__(self, solution, logger=None):
+        self.spaces.append(getattr(solution, "configspace", None))
+        solution.set_scores(1.0, "ok")
+        return solution
+
+
+@pytest.mark.parametrize("params", [{"variant": "hpo"}, {"HPO": True}])
+def test_llamea_hpo_asks_for_and_passes_on_the_configspace(params):
+    """LLaMEA adds its space request only without a format prompt; BLADE
+    passes the problem's, so without HPO_FORMAT_PROMPT the LLM was never
+    asked for a space and nothing was tuned."""
+    from iohblade.methods import LLaMEA
+    from iohblade.methods.llamea import HPO_FORMAT_PROMPT
+
+    llm = _SpaceLLM()
+    problem = _RecordingTunableProblem()
+    LLaMEA(llm, budget=2, n_parents=1, n_offspring=1, **params)(problem)
+    assert llm.prompts and all(HPO_FORMAT_PROMPT in p for p in llm.prompts)
+    assert all("Give the code in a python block." in p for p in llm.prompts)
+    spaces = [s for s in problem.spaces if s is not None]
+    assert len(spaces) == len(problem.spaces) == 2
+    assert set(spaces[0].keys()) == {"step", "pool", "mode"}
+
+
+def test_llamea_without_hpo_does_not_ask_for_a_space():
+    from iohblade.methods import LLaMEA
+    from iohblade.methods.llamea import HPO_FORMAT_PROMPT
+
+    llm = _SpaceLLM()
+    LLaMEA(llm, budget=1, n_parents=1, n_offspring=1)(_RecordingTunableProblem())
+    assert llm.prompts and HPO_FORMAT_PROMPT not in llm.prompts[0]
+
+
+def test_hpo_format_prompt_example_parses():
+    import re
+
+    from iohblade.llm import _DEFAULT_CS_PATTERN
+    from iohblade.methods.llamea import HPO_FORMAT_PROMPT
+
+    m = re.search(_DEFAULT_CS_PATTERN, HPO_FORMAT_PROMPT, re.DOTALL | re.IGNORECASE)
+    assert m is not None
+    space = ConfigurationSpace(eval(m.group(1), {"__builtins__": {}}))
+    assert len(list(space.keys())) == 3
