@@ -27,8 +27,8 @@ from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, aoc_logger
 
 #: Packages of the evaluation environment (numpy comes with BLADE). SciPy is
-#: included because generated optimisers often use it (``scipy.optimize``,
-#: ``scipy.stats``); the prompt says so.
+#: included because generated optimisers often use it; the code reaches it as
+#: ``scipy`` (e.g. ``scipy.optimize.minimize``), see the task prompt.
 DEPENDENCIES = ["pandas==2.2.3", "ioh==0.3.22", "scipy==1.17.1"]
 
 #: Objective names, in the order (function a, function b).
@@ -205,7 +205,7 @@ class BBOB_Pair(BBOB_SBOX):
                 "reports the score on each family separately."
             )
         self.task_prompt = textwrap.dedent(f"""
-You are a Python expert working on a new optimization algorithm. You can use numpy v2, scipy and the Python standard library.
+You are a Python expert working on a new optimization algorithm. You can use numpy v2 (as `np`) and scipy (as `scipy`, e.g. `scipy.optimize.minimize` or `scipy.stats`; do not use `from scipy... import ...`), besides `math`.
 Your task is to develop a novel heuristic optimization algorithm for continuous optimization problems.
 The optimization algorithm is evaluated on instances of noiseless {box} functions from two different families of functions (family A and family B), and is scored on each family separately. {families}
 Algorithms can be excellent on one family, on the other, or good on both; all of these trade-offs are of interest. Your task is to write the optimization algorithm in Python code.
@@ -241,12 +241,14 @@ The func() can only be called as many times as the budget allows, not more.
         code = solution.code
         algorithm_name = solution.name
         algorithm_id = solution.id
-        # One namespace: with separate globals and locals, names imported at
-        # the top of the code (e.g. ``from scipy.optimize import minimize``)
-        # would end up in the locals, invisible inside the class's methods.
-        namespace = {"np": np, "ioh": ioh, "math": math}
-        exec(code, namespace)
-        alg_cls = namespace[algorithm_name]
+        import scipy  # one of the defined packages (DEPENDENCIES)
+
+        # Separate globals and locals, as in BBOB_SBOX: only the defined
+        # packages in safe_globals are visible inside the algorithm's methods.
+        safe_globals = {"np": np, "ioh": ioh, "math": math, "scipy": scipy}
+        local_env = {}
+        exec(code, safe_globals, local_env)
+        alg_cls = local_env[algorithm_name]
 
         # Small test run to catch code errors early.
         try:

@@ -161,33 +161,51 @@ def test_to_dict_and_pickle_roundtrip():
     assert clone.get_prompt() == problem.get_prompt()
 
 
-def test_top_level_imports_are_visible_in_methods():
-    code = """
-import random
-from math import isfinite
+USES_SCIPY = """
+import numpy as np
+import scipy
 
-class UsesImports:
+class UsesScipy:
     def __init__(self, budget=100, dim=2):
         self.budget = budget
         self.dim = dim
 
     def __call__(self, func):
-        best = float("inf")
-        for _ in range(self.budget):
-            x = [random.uniform(-5, 5) for _ in range(self.dim)]
-            f = func(x)
-            if isfinite(f) and f < best:
-                best = f
-        return best, None
+        x0 = np.random.uniform(func.bounds.lb, func.bounds.ub)
+        res = scipy.optimize.minimize(
+            func, x0, method="Nelder-Mead", options={"maxfev": self.budget - 5}
+        )
+        return res.fun, res.x
 """
-    result = small_problem().evaluate(Solution(code=code, name="UsesImports"))
+
+
+def test_algorithms_can_use_scipy():
+    result = small_problem().evaluate(Solution(code=USES_SCIPY, name="UsesScipy"))
     assert result.fitness["obj_a"] > 0
+
+
+def test_other_top_level_imports_stay_invisible_in_methods():
+    # Separate namespaces (as BBOB_SBOX): only the defined packages work.
+    code = """
+import random
+
+class UsesRandom:
+    def __init__(self, budget=100, dim=2):
+        self.budget = budget
+        self.dim = dim
+
+    def __call__(self, func):
+        x = [random.uniform(-5, 5) for _ in range(self.dim)]
+        return func(x), x
+"""
+    with pytest.raises(NameError, match="random"):
+        small_problem().evaluate(Solution(code=code, name="UsesRandom"))
 
 
 def test_scipy_is_available_and_announced():
     problem = BBOB_Pair()
     assert any(d.startswith("scipy") for d in problem.dependencies)
-    assert "numpy v2, scipy" in problem.get_prompt()
+    assert "scipy.optimize.minimize" in problem.get_prompt()
 
 
 def test_registry_key():
