@@ -45,8 +45,10 @@ class Population:
         for i in range(N):
             for j in range(N):
                 if i != j:
+                    # One candidate (j) with one reference (i): a list of
+                    # reference lists, or codebleu iterates the characters.
                     S[i, j] = -corpus_syntax_match(
-                        [self._population[i].code],
+                        [[self._population[i].code]],
                         [self._population[j].code],
                         "python",
                         tree_sitter_language=_PYTHON,

@@ -111,6 +111,13 @@
   with `ini_ratio` and perturb after 10 iterations in a row without
   improvement (ILS asks to modify the best solution so far, TS merges in a
   tabu-table entry), instead of every 10th iteration.
+- **MoEH: code similarity compared characters, not programs.** The
+  code was passed to codebleu's syntax match as a bare string, where a list
+  of references is expected, so single characters were compared and the
+  similarity of real programs was about 0. Programs are now compared as a
+  whole, which changes MoEH's parent selection. The syntax match also uses
+  the installed `tree-sitter-python` grammar instead of downloading one at
+  first use (that failed without network access).
 
 ## v1.2.2 (2026-11-26)
 

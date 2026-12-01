@@ -461,6 +461,23 @@ def test_population_matrix_uses_the_installed_grammar(monkeypatch):
     assert m.shape == (2, 2) and m[0, 1] < 0 and m[1, 0] == 0
 
 
+def test_population_matrix_compares_whole_programs():
+    """codebleu wants a list of references per candidate; given a bare
+    string it compared single characters, so every pair scored about 0."""
+    p = Population(3, True)
+    same_shape_a = "def f(x):\n    y = x + 1\n    return y * 2\n"
+    same_shape_b = "def f(x):\n    y = x + 3\n    return y * 2\n"
+    other = "import numpy as np\n\nclass A:\n    def __call__(self, f):\n        return np.zeros(3)\n"
+    for code, f in [(same_shape_a, 1), (same_shape_b, 2), (other, 3)]:
+        s = Solution(code)
+        s.set_scores(f, "test")
+        p.append(s)
+    m = p._get_delta_domination_matrix()
+    assert m[0, 1] == -1.0  # same syntax tree
+    assert m[0, 2] == 0.0  # no shared subtree
+    assert m[1, 0] == 0.0  # dominated
+
+
 def test_parent_selection_gracefully_exits_selection_on_empty():
     p = Population(10, True)
     assert p.parent_selection(4) == []
