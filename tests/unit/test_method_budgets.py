@@ -152,16 +152,24 @@ def test_lhns_ts_sends_taboo_prompt(monkeypatch):
         lambda individual, destroyed_code, taboo_element: "TABOO PROMPT",
     )
 
-    new = lhns.mutate_lhns_ts(9)
+    lhns.stagnation_count = 10  # 10 iterations without improvement
+    new = lhns.mutate_lhns_ts()
 
     assert llm.prompts[-1] == "TABOO PROMPT"
     assert new is not current
 
 
-def test_lhns_ts_run_sends_taboo_prompt_once_every_10(monkeypatch):
-    problem = CountingProblem()
+def test_lhns_ts_run_sends_taboo_prompt_after_10_non_improving(monkeypatch):
+    # The first solution is the best: no iteration improves on it.
+    class Stagnating(CountingProblem):
+        def __call__(self, solution, logger=None):
+            self.calls += 1
+            fitness = 1.0 if self.calls == 1 else -1e9
+            return solution.set_scores(fitness, "ok")
+
+    problem = Stagnating()
     llm = FakeLLM()
-    lhns = LHNS(problem, llm, "ts", budget=10)
+    lhns = LHNS(problem, llm, "ts", budget=12)
     element = TabooElement("taboo desc", "taboo code", 0.5, ["feature"])
     monkeypatch.setattr(lhns.taboo_table, "get_distinct_entry", lambda s: element)
     monkeypatch.setattr(
@@ -170,9 +178,10 @@ def test_lhns_ts_run_sends_taboo_prompt_once_every_10(monkeypatch):
         lambda individual, destroyed_code, taboo_element: "TABOO PROMPT",
     )
     lhns.run()
-    # Iterations 1..9: iteration 9 is the taboo iteration.
+    # Iterations 1..10 do not improve: iteration 11 is the taboo iteration.
     assert llm.prompts.count("TABOO PROMPT") == 1
-    assert problem.calls == 10
+    assert llm.prompts.index("TABOO PROMPT") == 11
+    assert problem.calls == 12
 
 
 # endregion
@@ -196,18 +205,31 @@ def test_mcts_simulate_does_not_evaluate_beyond_budget():
     problem = CountingProblem()
     mcts = MCTS(FakeLLM(), problem, 2)
     mcts.initialise(3)
-    for child in mcts.root.children:
-        mcts.simulate(child)
     assert problem.calls == 2
+    assert len(mcts.root.children) == 2
     assert mcts.eval_remain == 0
 
 
-def test_mcts_expansion_respects_max_nodes():
-    mcts = MCTS(FakeLLM(), CountingProblem(), 100, expansion_factor=2)
+def test_mcts_expansion_stops_at_the_budget():
+    problem = CountingProblem()
+    mcts = MCTS(FakeLLM(), problem, 4, expansion_factor=2)
     mcts.initialise(1)
     child = mcts.root.children[0]
-    mcts.expansion(child, max_nodes=3)
-    assert [c.approach for c in child.children] == ["m1", "m2", "m1"]
+    mcts.expansion(child)
+    assert [c.approach for c in child.children] == ["e2", "m1", "m1"]
+    assert problem.calls == 4
+
+
+@pytest.mark.parametrize("budget", [7, 30])
+def test_mcts_llm_failures_count_against_the_budget(budget):
+    # Every node fails 5 tries once (calls 1-5), then the LLM works.
+    problem = CountingProblem(fail_every=4)
+    llm = FakeLLM(fail_first=5)
+    mcts = MCTS(llm, problem, budget)
+    mcts.run()
+    assert mcts.failed_generations == 1
+    assert problem.calls == budget - 1
+    assert mcts.eval_remain == 0
 
 
 # endregion

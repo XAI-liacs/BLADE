@@ -502,46 +502,6 @@ def test_simulated_annealing_picks_optimal_solution():
     assert old_id != lhns.current_solution.id
 
 
-def test_simulated_annealing_accepts_with_probability(monkeypatch):
-    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "ts", cooling_rate=2)
-    monkeypatch.setattr(lhns_module.random, "random", lambda: 0.1)
-    lhns.current_solution.set_scores(100)
-
-    next_solution = Solution()
-    next_solution.set_scores(98)
-    current_solution = lhns.current_solution
-
-    iteration = 50
-    temperature = lhns.alpha * iteration / lhns.budget
-    delta = abs(next_solution.fitness - lhns.current_solution.fitness)
-    p = math.e ** (-1 * delta / temperature)
-
-    lhns.simulated_annealing(next_solution, iteration_number=iteration)
-    if 0.1 <= p:
-        assert lhns.current_solution != current_solution
-    else:
-        assert lhns.current_solution == next_solution
-
-    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "ts", minimisation=True, cooling_rate=2)
-    monkeypatch.setattr(lhns_module.random, "random", lambda: 0.1)
-    lhns.current_solution.set_scores(80)
-
-    next_solution = Solution()
-    next_solution.set_scores(82)
-    current_solution = lhns.current_solution
-
-    iteration = 50
-    temperature = lhns.alpha * iteration / lhns.budget
-    delta = abs(next_solution.fitness - lhns.current_solution.fitness)
-    p = math.e ** (-1 * delta / temperature)
-
-    lhns.simulated_annealing(next_solution, iteration_number=iteration)
-    if 0.1 <= p:
-        assert lhns.current_solution != current_solution
-    else:
-        assert lhns.current_solution == next_solution
-
-
 def test_initialise_stops_execution_on_5x_failure(monkeypatch):
     def failure_of_a_sample_solution():
         raise TypeError
@@ -609,144 +569,204 @@ def test_evaluate_returns_unmutated_on_failure(monkeypatch):
     assert solution == new_solution
 
 
+# region Behaviour of the reference implementation.
+QUADRATIC = '''import math
+from numpy import sqrt
+
+class Roots:
+    """Roots of a quadratic."""
+
+    def __call__(self, a, b, c):
+        # the discriminant
+        determinant = (b ** 2) - 4*a*c
+        if determinant < 0:   
+            return []
+        return [(-b - math.sqrt(determinant)) / (2 * a)]
+'''
+
+
+class NewObjectProblem(DummyProblem):
+    """Returns a new evaluated object, like an evaluation in a subprocess,
+    with the fitness values from ``fitnesses`` in turn."""
+
+    def __init__(self, fitnesses):
+        super().__init__()
+        self.fitnesses = list(fitnesses)
+        self.calls = 0
+
+    def __call__(self, solution: Solution):
+        fitness = self.fitnesses[self.calls % len(self.fitnesses)]
+        self.calls += 1
+        evaluated = Solution(solution.code, solution.name, solution.description)
+        evaluated.id = solution.id
+        evaluated.set_scores(fitness, f"Fitness {fitness}")
+        return evaluated
+
+
+class CodeLLM(Dummy_LLM):
+    """Returns a new solution (with its own code) per call; records prompts."""
+
+    def __init__(self):
+        super().__init__()
+        self.prompts = []
+
+    def sample_solution(self, messages, *args, **kwargs):
+        self.prompts.append(messages[-1]["content"])
+        n = len(self.prompts)
+        return Solution(f"x = {n}\ny = x * 2\n", f"S{n}", f"desc {n}")
+
+
+def test_temperature_cools_linearly_to_zero():
+    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns", cooling_rate=0.1, budget=100)
+    temperatures = [lhns.temperature(t) for t in range(1, 100)]
+    assert temperatures[0] == pytest.approx(0.1)
+    assert all(a > b for a, b in zip(temperatures, temperatures[1:]))
+    assert temperatures[-1] == pytest.approx(0.1 * 2 / 100)
+    assert lhns.temperature(101) == 0
+
+
+@pytest.mark.parametrize("minimisation", [True, False])
+def test_simulated_annealing_uses_relative_worsening(monkeypatch, minimisation):
+    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns", minimisation=minimisation, budget=10)
+    current = Solution().set_scores(-200.0)
+    worse = Solution().set_scores(-198.0 if minimisation else -202.0)
+    lhns.current_solution = current
+    t = 3
+    delta = 2.0 / 200.0  # relative to |f_cur|, independent of the scale
+    p = math.exp(-delta / lhns.temperature(t))
+
+    monkeypatch.setattr(lhns_module.random, "random", lambda: p - 1e-9)
+    assert lhns.simulated_annealing(worse, t) == (True, False)
+    assert lhns.current_solution is worse
+
+    lhns.current_solution = current
+    monkeypatch.setattr(lhns_module.random, "random", lambda: p + 1e-9)
+    assert lhns.simulated_annealing(worse, t) == (False, False)
+    assert lhns.current_solution is current
+
+    better = Solution().set_scores(-300.0 if minimisation else -100.0)
+    assert lhns.simulated_annealing(better, t) == (True, True)
+    assert lhns.current_solution is better
+
+
+def test_vns_ratio_adapts_on_accept_and_reject():
+    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns", ini_ratio=0.1)
+    assert lhns.ratio == 0.1
+    for expected in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 0.1, 0.2]:
+        lhns.update_ratio(accepted=False)
+        assert lhns.ratio == expected
+    lhns.update_ratio(accepted=True)
+    assert lhns.ratio == 0.1
+
+
+def test_vns_run_uses_the_adaptive_ratio(monkeypatch):
+    # Fitness (maximisation): 10, then never better and too much worse to
+    # be accepted, then better: r = 0.1, 0.2, 0.3, back to 0.1.
+    problem = NewObjectProblem([10.0, -1e9, -1e9, 20.0, -1e9])
+    lhns = LHNS(problem, CodeLLM(), "vns", budget=6, minimisation=False)
+    ratios = []
+    original = lhns.destroy_code
+
+    def recording(r, solution):
+        ratios.append(r)
+        return original(r, solution)
+
+    monkeypatch.setattr(lhns, "destroy_code", recording)
+    lhns.run()
+    assert ratios == [0.1, 0.2, 0.3, 0.1, 0.2]
+
+
+def test_run_uses_the_evaluated_solution():
+    # Problems that evaluate in a subprocess return a new object; the
+    # current solution must move to the evaluated (better) candidate.
+    problem = NewObjectProblem([1.0, 2.0, 3.0, 4.0])
+    llm = CodeLLM()
+    lhns = LHNS(problem, llm, "vns", budget=4, minimisation=False)
+    best = lhns.run()
+    assert lhns.current_solution.fitness == 4.0
+    assert best.fitness == 4.0
+    # Each destroy-repair prompt starts from the previous candidate.
+    assert "desc 1" in llm.prompts[1] and "desc 3" in llm.prompts[3]
+
+
 def test_extract_executable_lines():
-
-    code = '''
-def get_roots_of_quadratic_with_parameters(a: float, b: float, c: float) -> list[float]:
-    """Given a, b, c for ax^2 + bx + c = 0, equation, returns the root of the solution:
-
-    ## Args:
-    `a: float`: Coefficient of x^2.
-    `b: float`: Coefficient of x.
-    `c: float`: Final Constant.
-
-    ## Returns:
-    `roots: [float]`: Returns a list of roots for the solution, may be of length 0, 1 or 2.
-    """
-
-    determinant = (b ** 2) - 4*a*c
-    if determinant < 0:
-        return []
-    elif determinant == 0:
-        return [-b/(2 * a)]
-    else:
-        return [(-b - (determinant) ** 0.5)/(2 * a), (-b + (determinant) ** 0.5)/(2 * a)]
-'''
     lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns")
-
-    data = lhns._extract_executable_lines_with_indices(code)
-
-    expected_data = [
-        (13, "    determinant = (b ** 2) - 4*a*c"),
-        (14, "    if determinant < 0:"),
-        (15, "        return []"),
-        (16, "    elif determinant == 0:"),
-        (17, "        return [-b/(2 * a)]"),
-        (18, "    else:"),
-        (
-            19,
-            "        return [(-b - (determinant) ** 0.5)/(2 * a), (-b + (determinant) ** 0.5)/(2 * a)]",
-        ),
-    ]
-
-    assert data == expected_data
+    data = lhns._extract_executable_lines_with_indices(QUADRATIC)
+    lines = QUADRATIC.split("\n")
+    # Content lines: not blank, def/class/import or comment lines.
+    assert [i for i, _ in data] == [4, 8, 9, 10, 11]
+    # Lines are returned as written (trailing whitespace included).
+    assert data[2] == (9, lines[9])
+    assert lines[9].endswith("   ")
 
 
-def test_get_destroyed_code_only_destroys_executable_non_defs():
-    code = '''
-def get_roots_of_quadratic_with_parameters(a: float, b: float, c: float) -> list[float]:
-    """Given a, b, c for ax^2 + bx + c = 0, equation, returns the root of the solution:
-
-    ## Args:
-    `a: float`: Coefficient of x^2.
-    `b: float`: Coefficient of x.
-    `c: float`: Final Constant.
-
-    ## Returns:
-    `roots: [float]`: Returns a list of roots for the solution, may be of length 0, 1 or 2.
-    """
-
-    determinant = (b ** 2) - 4*a*c
-    if determinant < 0:
-        return []
-    elif determinant == 0:
-        return [-b/(2 * a)]
-    else:
-        return [(-b - (determinant) ** 0.5)/(2 * a), (-b + (determinant) ** 0.5)/(2 * a)]
-'''
-
-    expected_output = '''
-def get_roots_of_quadratic_with_parameters(a: float, b: float, c: float) -> list[float]:
-    """Given a, b, c for ax^2 + bx + c = 0, equation, returns the root of the solution:
-
-    ## Args:
-    `a: float`: Coefficient of x^2.
-    `b: float`: Coefficient of x.
-    `c: float`: Final Constant.
-
-    ## Returns:
-    `roots: [float]`: Returns a list of roots for the solution, may be of length 0, 1 or 2.
-    """
-
-'''
-
+@pytest.mark.parametrize("r", [0.1, 0.3, 0.5, 1.0])
+def test_destroy_code_draws_ceil_r_n_lines(monkeypatch, r):
     lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns")
-    soln = Solution(code=code)
-    output = lhns.get_destroyed_code(1.0, soln)
-    print("----------------------------Acutal Output----------------------------")
-    for index, line in enumerate(output.split("\n")):
-        print(index + 1, ":", line, "|")
-    print("----------------------------Expected Output----------------------------")
-    for index, line in enumerate(expected_output.split("\n")):
-        print(index + 1, ":", line, "|")
-    assert expected_output == output
+    drawn = {}
+    original = lhns_module.random.choices
+
+    def recording(population, k):
+        drawn["k"], drawn["n"] = k, len(population)
+        return original(population, k=k)
+
+    monkeypatch.setattr(lhns_module.random, "choices", recording)
+    _, k = lhns.destroy_code(r, Solution(code=QUADRATIC))
+    assert drawn["n"] == 5
+    assert k == drawn["k"] == math.ceil(r * 5)
 
 
-def test_mutate_lhns_vns_calls_methods_properly(monkeypatch):
-
-    destruction_ratio = []
-    destroyed_code_arr = []
-    destruction_prompt = []
-
-    def fake_destroy_code(r, current):
-        destruction_ratio.append(r)
-        code = f"destroyed code r={r}"
-        destroyed_code_arr.append(code)
-        return code
-
-    def fake_destruction_prompt(
-        individual: Solution, destroyed_code: str, deleted_line_count: int
-    ) -> str:
-        proompt = f"destruction prompt with code {destroyed_code}."
-        destruction_prompt.append(proompt)
-        return proompt
-
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "vns", budget=10)
-    monkeypatch.setattr(lhns_instance, "get_destroyed_code", fake_destroy_code)
+def test_destroy_code_deletes_by_index_and_keeps_structure(monkeypatch):
+    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns")
+    # Draw every content line once (with replacement in general).
     monkeypatch.setattr(
-        lhns_instance.prompt_generator,
-        "get_prompt_destroy_repair",
-        fake_destruction_prompt,
+        lhns_module.random, "choices", lambda population, k: list(population)
     )
-    _ = lhns_instance.run()
-    # The initial solution uses one evaluation, so there are budget - 1
-    # destroy-repair iterations (issue #206).
-    assert len(destruction_ratio) == lhns_instance.budget - 1
-    for index in range(lhns_instance.budget - 1):
-        assert f"{destruction_ratio[index]:2}" == f"{0.1 * (1 + ((index + 1) % 10)):2}"
-        assert (
-            destroyed_code_arr[index]
-            == f"destroyed code r={0.1 * (1 + ((index + 1) % 10))}"
-        )
-        assert (
-            destruction_prompt[index]
-            == f"destruction prompt with code {destroyed_code_arr[index]}."
-        )
+    destroyed, k = lhns.destroy_code(1.0, Solution(code=QUADRATIC))
+    assert k == 5
+    remaining = destroyed.split("\n")
+    # The line with trailing whitespace is deleted too.
+    assert "        if determinant < 0:   " not in remaining
+    # def, class and import lines are kept; comments are always dropped.
+    for kept in [
+        "import math",
+        "from numpy import sqrt",
+        "class Roots:",
+        "    def __call__(self, a, b, c):",
+    ]:
+        assert kept in remaining
+    assert "        # the discriminant" not in remaining
+    assert not any(line.strip() and "=" in line for line in remaining)
 
 
-def test_lhns_vns_raises_after_5x_tries(monkeypatch):
+def test_destroy_code_draws_with_replacement():
+    random.seed(1)
+    lhns = LHNS(BBOB_SBOX(), Dummy_LLM(), "vns")
+    code = "\n".join(f"x{i} = {i}" for i in range(200))
+    destroyed, k = lhns.destroy_code(1.0, Solution(code=code))
+    assert k == 200
+    # About 1 - 1/e = 63% of the distinct lines are deleted, not all.
+    left = len([line for line in destroyed.split("\n") if line])
+    assert 40 < left < 110
+
+
+def test_mutate_lhns_vns_reports_drawn_count(monkeypatch):
+    lhns = LHNS(BBOB_SBOX(), CodeLLM(), "vns")
+    lhns.current_solution = Solution(code=QUADRATIC, description="roots")
+    lhns.ratio = 0.5
+    prompts = []
+    monkeypatch.setattr(
+        lhns.prompt_generator,
+        "get_prompt_destroy_repair",
+        lambda individual, code, count: prompts.append(count) or "P",
+    )
+    new = lhns.mutate_lhns_vns()
+    assert prompts == [3]  # ceil(0.5 * 5)
+    assert new.code.startswith("x = 1")
+
+
+@pytest.mark.parametrize("method", ["vns", "ils", "ts"])
+def test_mutations_raise_after_5x_tries(monkeypatch, method):
     counter = 0
 
     def fake_sample_solution(message):
@@ -754,195 +774,62 @@ def test_lhns_vns_raises_after_5x_tries(monkeypatch):
         counter += 1
         raise NoCodeException
 
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "vns", budget=10)
-    monkeypatch.setattr(lhns_instance.llm, "sample_solution", fake_sample_solution)
-
+    lhns = LHNS(DummyProblem(), Dummy_LLM(), method, budget=10)
+    lhns.current_solution = Solution(code=QUADRATIC)
+    monkeypatch.setattr(lhns.llm, "sample_solution", fake_sample_solution)
     with pytest.raises(NoCodeException):
-        lhns_instance.mutate_lhns_vns(4)
+        getattr(lhns, f"mutate_lhns_{method}")()
     assert counter == 5
 
 
-def test_mutate_lhns_ils_calls_methods_properly(monkeypatch):
-
-    destruction_ratio = []
-    destroyed_code_arr = []
-    destruction_prompt = []
-
-    def fake_destroy_code(r, current):
-        destruction_ratio.append(r)
-        code = f"destroyed code r={r}"
-        destroyed_code_arr.append(code)
-        return code
-
-    def fake_destruction_prompt(
-        individual: Solution, destroyed_code: str, deleted_line_count: int
-    ) -> str:
-        proompt = f"destruction prompt with code {destroyed_code}."
-        destruction_prompt.append(proompt)
-        return proompt
-
-    def fake_initialisation_prompt():
-        destruction_ratio.append(None)
-        destroyed_code_arr.append(None)
-        destruction_prompt.append("hi")
-        return "hi"
-
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "ils", budget=10)
-    monkeypatch.setattr(lhns_instance, "get_destroyed_code", fake_destroy_code)
+def _stagnating_run(method, monkeypatch, budget=25):
+    """Run where every candidate is much worse than the first solution,
+    so it is never accepted and never improves."""
+    problem = NewObjectProblem([100.0] + [-1e9] * (budget - 1))
+    llm = CodeLLM()
+    lhns = LHNS(problem, llm, method, budget=budget, minimisation=False)
+    ratios = []
+    original = lhns.destroy_code
     monkeypatch.setattr(
-        lhns_instance.prompt_generator,
-        "get_prompt_destroy_repair",
-        fake_destruction_prompt,
+        lhns, "destroy_code", lambda r, s: ratios.append(r) or original(r, s)
     )
+    return lhns, llm, ratios
+
+
+def test_ils_restarts_from_best_after_10_non_improving(monkeypatch):
+    lhns, llm, ratios = _stagnating_run("ils", monkeypatch)
+    o_index = []
     monkeypatch.setattr(
-        lhns_instance.prompt_generator, "get_prompt_i1", fake_initialisation_prompt
+        lhns.prompt_generator,
+        "get_prompt_o_index",
+        lambda individual: o_index.append(individual.fitness) or "O INDEX",
     )
-    _ = lhns_instance.run()
-
-    for index in range(lhns_instance.budget):
-        print(
-            f"{index}| {destruction_ratio[index]} | {destruction_prompt[index]} | {destroyed_code_arr[index]} | {destruction_ratio[index]}"
-        )
-        if destruction_ratio[index] is not None:
-            assert destroyed_code_arr[index] == "destroyed code r=0.5"
-            assert (
-                destruction_prompt[index]
-                == "destruction prompt with code destroyed code r=0.5."
-            )
-        else:
-            assert destroyed_code_arr[index] is None
-            assert destruction_prompt[index] == "hi"
+    lhns.run()
+    # Iterations 1-10 do not improve, so iteration 11 perturbs; the
+    # perturbation counts as the first of the next 10 (reference).
+    perturbed = [i + 1 for i, p in enumerate(llm.prompts[1:]) if p == "O INDEX"]
+    assert perturbed == [11, 21]
+    assert o_index == [100.0, 100.0]  # the best solution so far
+    # ILS destroys with the fixed initial ratio.
+    assert set(ratios) == {0.1}
 
 
-def test_lhns_ils_raises_after_5x_tries(monkeypatch):
-    counter = 0
-
-    def fake_sample_solution(message):
-        nonlocal counter
-        counter += 1
-        raise NoCodeException
-
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "ils", budget=10)
-    monkeypatch.setattr(lhns_instance.llm, "sample_solution", fake_sample_solution)
-
-    with pytest.raises(NoCodeException):
-        lhns_instance.mutate_lhns_ils(4)
-    assert counter == 5
-
-
-def test_taboo_search_calls_functions_appripriately(monkeypatch):
-    destruction_ratio = []
-    destroyed_code_arr = []  # No padding.
-    taboo_elements = []  # padding.
-    prompt = []  # No padding.
-
-    def fake_destroy_code(r, current):
-        destruction_ratio.append(r)
-        code = f"destroyed code r={r}"
-        return code
-
-    def fake_destruction_prompt(
-        individual: Solution, destroyed_code: str, deleted_line_count: int
-    ) -> str:
-        proompt = f"destruction prompt with code {destroyed_code}."
-        destroyed_code_arr.append(proompt)
-        taboo_elements.append(None)
-        prompt.append(proompt)
-        return proompt
-
-    def fake_taboo_prompt(
-        individual: Solution, destroyed_code: str, taboo_element
-    ) -> str:
-        proompt = (
-            f"taboo prompt with code {destroyed_code}. Taboo Element {taboo_element}"
-        )
-        destroyed_code_arr.append(destroyed_code)
-        taboo_elements.append(taboo_element)
-        prompt.append(proompt)
-        return proompt
-
-    def fake_get_distinct_entry(for_individual):
-        taboo_element = TabooElement(
-            "taboo desc", "taboo_element", random.random(), ["feature."]
-        )
-        return taboo_element
-
-    def fake_initialisation_prompt():
-        destruction_ratio.append(None)
-        destroyed_code_arr.append(None)
-        taboo_elements.append(None)
-        prompt.append("Init")
-        return "Init"
-
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "ts", budget=10)
-
+def test_ts_merges_taboo_features_after_10_non_improving(monkeypatch):
+    lhns, llm, ratios = _stagnating_run("ts", monkeypatch)
+    element = TabooElement("taboo desc", "other code", 0.5, ["feature"])
+    monkeypatch.setattr(lhns.taboo_table, "get_distinct_entry", lambda s: element)
+    codes = []
     monkeypatch.setattr(
-        lhns_instance.prompt_generator, "get_prompt_i1", fake_initialisation_prompt
+        lhns.prompt_generator,
+        "get_prompt_taboo_search",
+        lambda individual, code, taboo_element: codes.append(code) or "TABOO",
     )
-    monkeypatch.setattr(lhns_instance, "get_destroyed_code", fake_destroy_code)
-    monkeypatch.setattr(
-        lhns_instance.taboo_table, "get_distinct_entry", fake_get_distinct_entry
-    )
-    monkeypatch.setattr(
-        lhns_instance.prompt_generator, "get_prompt_taboo_search", fake_taboo_prompt
-    )
-    monkeypatch.setattr(
-        lhns_instance.prompt_generator,
-        "get_prompt_destroy_repair",
-        fake_destruction_prompt,
-    )
-
-    _ = lhns_instance.run()
-
-    print(
-        f"Length of destruction ratio={len(destruction_ratio)}, destroyed code={len(destroyed_code_arr)}, taboo elements={len(taboo_elements)}, prompt={len(prompt)}"
-    )
-
-    for index in range(lhns_instance.budget):
-        print(
-            f"{index}| {destruction_ratio[index]} | {prompt[index]} | {destroyed_code_arr[index]} | {taboo_elements[index]}"
-        )
-        if destruction_ratio[index] is not None:
-            # Every 10th iteration (index % 10 == 9) uses the taboo prompt.
-            expected = (
-                "destruction prompt with code destroyed code r=0.5."
-                if index % 10 != 9
-                else "taboo prompt with code destroyed code r=0.5."
-            )
-            assert prompt[index].startswith(expected)
-        else:
-            # Initialisation step
-            assert destroyed_code_arr[index] is None
-            assert prompt[index] == "Init"
+    lhns.run()
+    perturbed = [i + 1 for i, p in enumerate(llm.prompts[1:]) if p == "TABOO"]
+    assert perturbed == [11, 21]
+    # The current code is merged without destruction (reference p2).
+    assert codes[0] == lhns.current_solution.code
+    assert set(ratios) == {0.1}
 
 
-def test_lhns_ts_raises_after_5x_tries(monkeypatch):
-    counter = 0
-
-    def fake_sample_solution(message):
-        nonlocal counter
-        counter += 1
-        raise NoCodeException
-
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-    lhns_instance = LHNS(problem, llm, "ts", budget=10)
-    monkeypatch.setattr(lhns_instance.llm, "sample_solution", fake_sample_solution)
-
-    with pytest.raises(NoCodeException):
-        lhns_instance.mutate_lhns_ts(4)
-
-    assert counter == 5
-
-    counter = 0
-    with pytest.raises(NoCodeException):
-        lhns_instance.mutate_lhns_ts(9)
-    assert counter == 5
+# endregion

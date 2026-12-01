@@ -3,6 +3,7 @@ import inspect
 import math
 import random
 import traceback
+import warnings
 from typing import Any, Iterable, Optional
 
 from iohblade.fitness import is_better
@@ -40,42 +41,72 @@ class MCTS:
         lambda_0: float = 0.1,
         alpha: float = 0.5,
         maximisation: bool = True,
-        max_children: int = 10,
+        max_children: int | None = None,
         expansion_factor: int = 2,  # Referred to as k in (https://arxiv.org/pdf/2501.08603) algorithm 1.
+        max_depth: int = 10,
+        initial_node_count: int = 4,
+        max_tries: int = 3,
     ):
         """
-        MCTS method for solving a given `Problem` using LLMs.
+        MCTS-AHD (https://arxiv.org/abs/2501.08603) for solving a given
+        `Problem` using LLMs, following the reference implementation
+        (https://github.com/zz1358m/MCTS-AHD-master).
+
+        - Initialisation: `initial_node_count` (N_I = 4) valid root
+          children, one from i1 and the others from e1.
+        - Selection descends from the root to the child with the highest
+          UCT, `(Q - q_min) / (q_max - q_min) + lambda * sqrt(ln(N_parent
+          + 1) / N_child)`, with `lambda = lambda_0 * (1 - t / budget)`
+          after `t` evaluations (Eq. 7), while the node has children and
+          its depth is below `max_depth`.
+        - Progressive widening (Eq. 4): every node passed in the selection
+          with `int(N ** alpha) > #children` gets a new child, by e1 at the
+          root and e2 elsewhere.
+        - Expansion of the selected node: e2 once, m1 and m2
+          `expansion_factor` (k) times each, and s1 once (2k + 2 nodes; s1
+          is skipped at depth 1, where the path holds a single algorithm).
+          A node at the depth limit is expanded again even if it already
+          has children.
+        - Each new node is evaluated and back-propagated at once. A
+          candidate that fails (non-finite fitness, or an LLM error) is
+          discarded from the tree, as in the reference, and the operator is
+          retried up to `max_tries` times; every try costs one evaluation.
 
         ## Args:
         `llm:iohblade.LLM` Any LLM model from `iohblade.llm.py`.\\
         `problem: iohblade.Problem`: An iohblade problem instance with appropriate prompts, and evaluation function for solving the problem.\\
         `buget: int`: Number of evaluations allowed for the method.\\
-        `lambda_0: float`: A constant λ_0 used in UCT calculation.\\
-        `alpha: float`: Intended as the progressive-widening coefficient of
-        the paper. **Currently unused**: it is stored and logged, but
-        progressive widening is decided by `MCTS_Node.is_fully_expanded`
-        (`max_children` and the children's Q values), not by `alpha`.\\
+        `lambda_0: float`: The initial exploration constant λ_0 of the UCT (0.1).\\
+        `alpha: float`: Progressive-widening exponent α (0.5).\\
         `maximisation: bool`: The direction of optimisation, setting it to false will lead to arg max(f), else arg min(f).\\
-        `max_children: int`: A limit to maximum number of children any given node can have.\\
-        `expansion_factor: int` Number of m1 and m2 mutations allowed during the expansion phase.
+        `max_children: int | None`: Optional cap on the number of children
+        progressive widening may give a node; `None` (default, as in the
+        paper) means no cap.\\
+        `expansion_factor: int` Number of m1 and m2 mutations allowed during the expansion phase.\\
+        `max_depth: int`: Depth limit of the selection (10).\\
+        `initial_node_count: int`: Number of initial root children N_I (4).\\
+        `max_tries: int`: Tries per operator application before it is given
+        up (3 in the reference).
 
         ## Budget:
         `run()` makes at most `budget` calls to `problem(...)`: no node is
         generated (LLM call) or simulated once the remaining budget is used.
+        An LLM failure while generating a node also uses one evaluation
+        (it is logged as a failed candidate), so the search always ends.
         """
         self.llm = llm
         self.problem = problem
         self.maximisation = maximisation
         self.lambda_0 = lambda_0
-        # Not used by the search (see docstring); kept for configs and logs.
         self.alpha = alpha
         self.expansion_factor = expansion_factor
         self.eval_remain = budget
 
         self.budget = budget
 
-        # Prefedined parameters.
-        self.max_depth = 10
+        self.max_depth = max_depth
+        self.initial_node_count = initial_node_count
+        self.max_tries = max_tries
         self.epsilon = 1e-10
         self.discount_factor = 1
         self.q_min = None
@@ -83,10 +114,13 @@ class MCTS:
         self.rank_list = []
         self.e2_candidates: list[MCTS_Node] = []
         self.max_children = max_children
+        # Nodes whose generation failed (LLM error); not part of the tree.
+        self.failed_generations = 0
 
-        # Instantiate the root node, with empty solution.
+        # Instantiate the root node, with empty solution. The root starts
+        # with 0 visits (every other node with 1), as in the reference.
         solution = Solution()
-        self.root = MCTS_Node(solution, approach="root")
+        self.root = MCTS_Node(solution, approach="root", visit=0)
         if maximisation:
             self.root.fitness = float("-inf")
         else:
@@ -296,25 +330,105 @@ class MCTS:
     # endregion
 
     # region MCTS Methods.
-    def initialise(self, initial_node_count: int = 3):
+    def _relevant_nodes(self, approach: str, parent: MCTS_Node) -> list[MCTS_Node]:
+        """The nodes the prompt of `approach` needs for a child of `parent`."""
+        match approach:
+            case "i1":
+                return []
+            case "e1":
+                return self._get_e1_nodes(parent)
+            case "e2":
+                return self._get_e2_nodes(parent)
+            case "m1":
+                return self._get_m1_nodes(parent)
+            case "m2":
+                return self._get_m2_nodes(parent)
+            case "s1":
+                return self._get_s1_nodes(parent)
+        raise ValueError(f"Unknown approach {approach}.")
+
+    def _record_failed_generation(
+        self, approach: str, parent: MCTS_Node, error: Exception
+    ):
+        """Charge one evaluation for a node the LLM failed to generate.
+
+        The failure is logged as a failed candidate (worst fitness) when
+        the problem has a logger, so the log holds one entry per
+        evaluation of the budget.
         """
-        Initialises the algorithm, by appending predefined number of nodes to the root node.
-        Generate 1 i1 node, and n - 1 e1 node based on
+        self.eval_remain -= 1
+        self.failed_generations += 1
+        message = f"LLM failure while generating a {approach} node: {error!r}"
+        print(f"\t{message}")
+        failed = Solution(code="", operator=approach)
+        failed.parent_ids = [] if parent.is_root else [parent.id]
+        failed.set_scores(self.problem.failure_fitness(), message, message)
+        logger = getattr(self.problem, "logger", None)
+        if logger is not None:
+            logger.log_individual(failed)
+
+    def grow(
+        self, parent: MCTS_Node, approach: str, max_tries: int | None = None
+    ) -> MCTS_Node | None:
+        """Generate, evaluate and add one child of `parent` by `approach`.
+
+        As in the reference (`evolve_algorithm`), a candidate that fails is
+        discarded and the operator is tried again, at most `max_tries` times
+        (`self.max_tries` when None). Every try uses one evaluation, also
+        when the LLM fails to produce the node. A valid child is added to
+        the tree and back-propagated at once.
 
         ## Args:
-            `initial_node_count: int = 3` Number of initial nodes to be added to the tree.
+            `parent: MCTS_Node`: The node that gets the child.
+            `approach: str`: One of i1, e1, e2, m1, m2, s1.
+            `max_tries: int | None`: Maximum number of tries.
+
+        ## Returns:
+            `MCTS_Node | None`: The new child, or None when all tries failed
+            or the budget is used.
+        """
+        max_tries = self.max_tries if max_tries is None else max_tries
+        for _ in range(max_tries):
+            if self.eval_remain <= 0:
+                return None
+            relevant_nodes = self._relevant_nodes(approach, parent)
+            try:
+                node = self._get_new_node(
+                    approach, relevant_nodes, depth=parent.depth + 1
+                )
+            except Exception as e:
+                self._record_failed_generation(approach, parent, e)
+                continue
+            node.parent_ids = [] if parent.is_root else [parent.id]
+            node = self.simulate(node)
+            print(f"\t{approach} node {node.id}: fitness {node.fitness}")
+            if node.Q is None:
+                continue  # Failed candidate: not added to the tree.
+            parent.add_child(node)
+            self.backpropogate(node)
+            return node
+        return None
+
+    def initialise(self, initial_node_count: int | None = None):
+        """
+        Initialises the tree with `initial_node_count` valid root children:
+        the first from i1, the others from e1 on the children so far.
+
+        As in the reference (`get_algorithm`), a failed candidate is
+        replaced until the count is reached or the budget is used.
+
+        ## Args:
+            `initial_node_count: int | None` Number of initial nodes;
+            `self.initial_node_count` (4) when None.
 
         ## Returns:
             `None`: Inline algorithm, changes the data-structure, but returns nothing.
         """
-        if initial_node_count < 1:
-            return
-        initial_node = self._get_new_node("i1", [], depth=1)
-        self.root.add_child(initial_node)
-
-        for _ in range(1, initial_node_count):
-            node = self._get_new_node("e1", [initial_node], depth=1)
-            self.root.add_child(node)
+        if initial_node_count is None:
+            initial_node_count = self.initial_node_count
+        while len(self.root.children) < initial_node_count and self.eval_remain > 0:
+            approach = "e1" if self.root.children else "i1"
+            self.grow(self.root, approach, max_tries=1)
 
     def simulate(self, node: MCTS_Node):
         """
@@ -324,7 +438,7 @@ class MCTS:
         `node: MCTS_Node`: A node that is being simulated; to evaluate the performance.
 
         ## Returns:
-            `MCTS_Node`: Inline algorithm, changes the data-structure, but returns nothing.
+            `MCTS_Node`: The evaluated node; `Q` is None if it failed.
 
         """
         if self.eval_remain <= 0:
@@ -360,82 +474,77 @@ class MCTS:
             self.best_solution = new_node
         return new_node
 
-    def selection(
-        self, max_new_nodes: int | None = None
-    ) -> tuple[list[MCTS_Node], MCTS_Node]:
-        """
-        Iteratively pick fittest child from root node, to the leaf node, while adhering to progressive widening.
+    def needs_widening(self, node: MCTS_Node) -> bool:
+        """Progressive widening criterion (paper Eq. 4, reference code):
+        `int(N(node) ** alpha) > #children`, within `max_children` if set."""
+        if self.max_children is not None and len(node.children) >= self.max_children:
+            return False
+        return int(node.visit**self.alpha) > len(node.children)
 
-        ## Args:
-            `max_new_nodes: int | None`: At most this many progressive
-            widening nodes are generated (each one costs an evaluation);
-            `None` means no limit.
+    def selection(self) -> tuple[list[MCTS_Node], MCTS_Node]:
+        """
+        Descend from the root to the child with the highest UCT while the
+        node has children and its depth is below `max_depth`, widening
+        every node on the path that meets the progressive widening
+        criterion (e1 at the root, e2 elsewhere). As in the reference, the
+        child to descend to is chosen before the node is widened.
 
         ## Returns:
-        The function returns a tuple of [NCTS_Node], and NCTS_Node, which is to be interpreted as:\\
-            `expanded_node : [MCTS_Node]`: A list of nodes added to tree adhering to `Progressive Widening`.\\
-            `selected_node : MCTS_Node`: A leaf node that is selected for expansion.
+        The function returns a tuple of [MCTS_Node], and MCTS_Node, which is to be interpreted as:\\
+            `expanded_node : [MCTS_Node]`: The valid nodes added by progressive widening.\\
+            `selected_node : MCTS_Node`: The node selected for expansion.
         """
         current = self.root
         expanded_nodes = []
-        while not current.is_leaf:
-            # Expand node.
-            if (
-                max_new_nodes is None or len(expanded_nodes) < max_new_nodes
-            ) and not current.is_fully_expanded(
-                self.max_children, maximisation=self.maximisation
-            ):
-                if current.is_root:
-                    relevant_nodes = self._get_e1_nodes(current)
-                    node = self._get_new_node("e1", relevant_nodes, depth=1)
-                else:
-                    relevant_nodes = self._get_e2_nodes(current)
-                    node = self._get_new_node(
-                        "e2", relevant_nodes, depth=current.depth + 1
-                    )
-                current.add_child(node)
-                expanded_nodes.append(node)
-
-            # Find best child: uct() is higher-is-better in both directions.
+        while current.children and current.depth < self.max_depth:
+            # uct() is higher-is-better in both directions.
             best_child = max(current.children, key=self.uct)
-
+            if self.eval_remain > 0 and self.needs_widening(current):
+                approach = "e1" if current.is_root else "e2"
+                node = self.grow(current, approach)
+                if node is not None:
+                    expanded_nodes.append(node)
             current = best_child
         return expanded_nodes, current
 
-    def expansion(self, on_node: MCTS_Node, max_nodes: int | None = None):
+    def expansion(self, on_node: MCTS_Node) -> list[MCTS_Node]:
         """
-        Impelements the expansion phase of the MCTS_AHD. "Apply expansion e2, s1, m1 (k times), m2 (k times), a total of 2k+2 new nodes added.
-        Only implemented on leaf nodes, that is not root.
+        Expansion phase of MCTS-AHD: apply e2 once, m1 and m2 k times each
+        and s1 once (2k + 2 operators, in the reference's order). s1 is
+        skipped when the path from the root holds a single algorithm, as
+        in the reference. Each node is evaluated and back-propagated
+        before the next one is generated; the expansion stops when the
+        budget is used.
 
         ## Args:
-        `on_node: MCTS_Node`: A MCTS_Node instance that is a leaf node, (non root) on which expansion is to be performed.
-        `max_nodes: int | None`: Generate at most this many nodes (each one
-        costs an evaluation), in the order m1, m2 (k times), s1, e2; `None`
-        generates all 2k+2.
+        `on_node: MCTS_Node`: A non-root node to expand (a leaf, or a node
+        at the depth limit).
 
         ## Returns:
-        `None`: Inline implementation that updates underlying Data Structure. Nothing to return.
+        `list[MCTS_Node]`: The valid children added.
 
         ## Raises:
-        ValueError: if `on_node` is not leaf node or is a root node.
+        ValueError: if `on_node` is the root node.
         """
-        if (not on_node.is_leaf) or on_node.is_root:
-            print(f"self.is_root {on_node.is_root}, self.is_leaf {on_node.is_leaf}")
-            raise ValueError("Expansion only works on non-root leaf node.")
+        if on_node.is_root:
+            raise ValueError("Expansion does not work on the root node.")
 
-        approaches = ["m1", "m2"] * self.expansion_factor + ["s1", "e2"]
-        if max_nodes is not None:
-            approaches = approaches[: max(max_nodes, 0)]
-        node_getters = {
-            "m1": self._get_m1_nodes,
-            "m2": self._get_m2_nodes,
-            "s1": self._get_s1_nodes,
-            "e2": self._get_e2_nodes,
-        }
+        approaches = (
+            ["e2"]
+            + ["m1"] * self.expansion_factor
+            + ["m2"] * self.expansion_factor
+            + ["s1"]
+        )
+        added = []
         for approach in approaches:
-            relevant_nodes = node_getters[approach](on_node)
-            node = self._get_new_node(approach, relevant_nodes, on_node.depth + 1)
-            on_node.add_child(node)
+            if self.eval_remain <= 0:
+                break
+            if approach == "s1" and len(self._get_s1_nodes(on_node)) < 2:
+                continue
+            node = self.grow(on_node, approach)
+            if node is not None:
+                added.append(node)
+        return added
 
     def backpropogate(self, node: MCTS_Node):
         """
@@ -470,21 +579,27 @@ class MCTS:
     # endregion
     # region UCT
 
+    def exploration_constant(self) -> float:
+        """lambda = lambda_0 * (1 - t / budget) after t evaluations (Eq. 7):
+        decays linearly from lambda_0 to 0 over the budget."""
+        if self.budget <= 0:
+            return 0.0
+        return self.lambda_0 * max(self.eval_remain, 0) / self.budget
+
     def uct(self, node: MCTS_Node) -> float:
         """
-        Scores the provided node with a score, determining how likely it is to better optima on visiting current
-        node again.
+        UCT score of a node (paper Eq. 3/5 with Eq. 7):
+        `(Q - q_min) / (q_max - q_min) + lambda * sqrt(ln(N_parent + 1) / N_node)`.
+        For minimisation the normalised term is `(q_max - Q) / (q_max - q_min)`.
 
         ## Args:
-            `node: MCTS_Node`: A non-root node that needs to be scored.\\
-            `eval_remains: int`: Number of evaluation remaining for current optimisation process.
+            `node: MCTS_Node`: A non-root node that needs to be scored.
 
         ## Returns:
             `float`: The UCT score; higher is more promising in both
             optimisation directions (``-inf`` for nodes without a valid Q).
         """
         uct = 0
-        exploration_constant = self.lambda_0 * max(self.eval_remain, 0)
         if node.Q is None or self.q_max is None or self.q_min is None:
             # Unevaluated or failed nodes are the least attractive; the
             # selection always takes the highest UCT.
@@ -497,15 +612,12 @@ class MCTS:
             else:
                 uct = (self.q_max - node.Q) / (self.q_max - self.q_min)
         if node.parent:
-            return uct + (
-                exploration_constant
-                * (math.log(node.parent.visit + 1) ** 0.5)
-                / node.visit
+            return uct + self.exploration_constant() * math.sqrt(
+                math.log(node.parent.visit + 1) / max(node.visit, 1)
             )
         return 0
 
     # endregion
-
     # region Tree Printer.
     def print_tree(
         self,
@@ -534,23 +646,9 @@ class MCTS:
     def run(self):
         print("Started MCTS-AHD solver.")
 
-        # Never generate more initial nodes than can be evaluated.
-        self.initialise(min(3, self.eval_remain))
+        self.initialise()
 
         print(f"Initialised with {len(self.root.children)} nodes.")
-
-        for i, child in enumerate(self.root.children):
-            print(f"\tEvaluating {child.id} node.")
-
-            child = self.simulate(child)
-            child.parent = self.root
-            self.root.children[i] = child
-
-            print(f"\t\tFitness {child.fitness}")
-            print(f"\t\tFeedback {child.feedback}")
-
-        for child in self.root.children:
-            self.backpropogate(child)
 
         iteration = 1
         while self.eval_remain > 0:
@@ -559,61 +657,20 @@ class MCTS:
 
             print(f"Iteratrion # {iteration}.")
 
-            # Every generated node is evaluated once, so the number of new
-            # nodes is capped at the remaining budget.
-            progressive_widening_nodes, selected_node = self.selection(
-                max_new_nodes=self.eval_remain
-            )
-
+            progressive_widening_nodes, selected_node = self.selection()
             print(f"Selected Node: {selected_node}")
-
-            remaining = self.eval_remain - len(progressive_widening_nodes)
-            if remaining > 0:
-                self.expansion(selected_node, max_nodes=remaining)
-            expanded_nodes = selected_node.children
+            if self.eval_remain <= 0:
+                break
+            if selected_node.is_root:
+                # No valid root child yet (cannot happen after a complete
+                # initialisation): keep initialising.
+                self.initialise()
+                continue
+            expanded_nodes = self.expansion(selected_node)
 
             print(
-                f"Generating {len(progressive_widening_nodes)} progressive widening nodes, {len(expanded_nodes)} leaf nodes."
+                f"Added {len(progressive_widening_nodes)} progressive widening nodes, {len(expanded_nodes)} expansion nodes."
             )
-
-            node_lists = [progressive_widening_nodes, expanded_nodes]
-            for nodes in node_lists:
-                for i, node in enumerate(nodes):
-                    print(f"\tEvaluating {node.id} node.")
-
-                    new_node = self.simulate(node)
-
-                    # update the list we're iterating
-                    if new_node is not node:
-                        nodes[i] = new_node
-
-                        # keep parent pointers consistent too
-                        if node.parent is not None:
-                            p = node.parent
-                            try:
-                                idx = p.children.index(node)
-                            except ValueError:
-                                # in case it was already replaced earlier
-                                idx = (
-                                    p.children.index(nodes[i])
-                                    if nodes[i] in p.children
-                                    else None
-                                )
-
-                            if idx is not None:
-                                p.children[idx] = new_node
-                            new_node.parent = p
-
-                    print(f"\t\tFitness {nodes[i].fitness}.")
-                    print(f"\t\tFeedback {nodes[i].feedback}")
-
-            for node in (
-                expanded_nodes + progressive_widening_nodes
-            ):  # Make sure progressive widening nodes are handeled after expanded nodes.
-                print(f"\tBackpropogating from node #{node.id}.")
-
-                self.backpropogate(node)
-
             print(f"\tBudget remaining {self.eval_remain}.")
 
             iteration += 1
@@ -636,21 +693,30 @@ class MCTS_Method(Method):
         lambda_0: float = 0.1,
         alpha: float = 0.5,
         maximisation: bool = True,
-        max_children: int = 5,
+        max_children: int | None = None,
         expansion_factor: int = 2,
+        max_depth: int = 10,
+        initial_node_count: int = 4,
+        max_tries: int = 3,
     ):
         """
-        MCTS method wrapper for adding it to iohblade/methods.
+        MCTS-AHD method wrapper for adding it to iohblade/methods; see
+        `MCTS` for the search.
 
         ## Args:
         `llm:iohblade.LLM` Any LLM model from `iohblade.llm.py`.\\
         `buget: int`: Number of evaluations allowed for the method.\\
-        `lambda_0: float`: A constant λ_0 used in UCT calculation.\\
-        `alpha: float`: Intended progressive-widening coefficient; currently
-        unused (see `MCTS`), kept for configuration compatibility.\\
-        `maximisation: bool`: The direction of optimisation, setting it to false will lead to arg max(f), else arg min(f).\\
-        `max_children: int`: A limit to maximum number of children any given node can have.\\
-        `expansion_factor: int` Number of m1 and m2 mutations allowed during the expansion phase.
+        `lambda_0: float`: The initial exploration constant λ_0 of the UCT;
+        it decays linearly to 0 over the budget.\\
+        `alpha: float`: Progressive-widening exponent α.\\
+        `maximisation: bool`: The direction of optimisation; set from the
+        problem when the method runs.\\
+        `max_children: int | None`: Optional cap on progressive widening;
+        None (default) means no cap, as in the paper.\\
+        `expansion_factor: int` Number of m1 and m2 mutations allowed during the expansion phase.\\
+        `max_depth: int`: Depth limit of the selection.\\
+        `initial_node_count: int`: Number of initial root children N_I.\\
+        `max_tries: int`: Tries per operator application.
         """
         super().__init__(llm, budget, name="MCTS_AHD")
         self.lambda_0 = lambda_0
@@ -658,6 +724,9 @@ class MCTS_Method(Method):
         self.maximisation = maximisation
         self.max_children = max_children
         self.expansion_factor = expansion_factor
+        self.max_depth = max_depth
+        self.initial_node_count = initial_node_count
+        self.max_tries = max_tries
         sig = inspect.signature(self.__init__)
         self.init_params = {
             k: getattr(self, k)
@@ -686,12 +755,20 @@ class MCTS_Method(Method):
             self.maximisation,
             self.max_children,
             self.expansion_factor,
+            max_depth=self.max_depth,
+            initial_node_count=self.initial_node_count,
+            max_tries=self.max_tries,
         )
         try:
             return self.mcts_instance.run()
         except Exception as e:
-            print("Some error occured, best solution till now V")
-            print(traceback.print_exc(), e, "-----------", sep="\n")
+            # LLM failures are handled per node; anything else is a bug.
+            # Return the best so far, but do not end the run silently.
+            traceback.print_exc()
+            used = self.budget - self.mcts_instance.eval_remain
+            warnings.warn(
+                f"MCTS-AHD stopped after {used}/{self.budget} evaluations: {e!r}"
+            )
             return self.mcts_instance.best_solution
 
     def to_dict(self):
@@ -717,6 +794,9 @@ class MCTS_Method(Method):
             "alpha": self.alpha,
             "max_children": self.max_children,
             "expansion_factor": self.expansion_factor,
+            "max_depth": self.max_depth,
+            "initial_node_count": self.initial_node_count,
+            "max_tries": self.max_tries,
             "budget": self.budget,
             "minimisation": not self.maximisation,
         }

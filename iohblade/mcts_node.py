@@ -126,22 +126,3 @@ class MCTS_Node(Solution):
         if self.Q is None or other.Q is None:
             return False
         return self.Q < other.Q if maximisation else self.Q > other.Q
-
-    def is_fully_expanded(self, max_children: int, maximisation: bool = True) -> bool:
-        """
-        Check for completion of progressive Widening (Page 3: https://arxiv.org/pdf/2501.08603).
-
-        ## Args:
-        `max_children: int`: User defined upper limit of sub-tree width.
-        `maximisation: bool`: The optimisation direction.
-
-        ## Returns:
-        `bool`: Truth value of whether upper limit is reach or not.
-        """
-        return (
-            len(self.children) >= max_children
-            or any(
-                self.is_less_fit_than(child, maximisation) for child in self.children
-            )
-            or self.is_root
-        )

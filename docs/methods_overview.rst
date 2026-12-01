@@ -48,14 +48,17 @@ fairly.
        `paper <https://arxiv.org/abs/2509.19349>`__
    * - **LHNS**
      - ``lhns``
-     - LLM-driven heuristic neighbourhood search: destroy and repair parts
-       of the best code, accepted by simulated annealing.
+     - LLM-driven heuristic neighbourhood search: delete lines of the
+       current code and let the LLM repair it; simulated annealing
+       accepts the result. Variants ``vns`` (the share of deleted lines
+       grows while candidates are rejected), ``ils`` and ``ts``.
      - `code <https://github.com/Acquent0/LHNS>`__,
        `paper <https://ieeexplore.ieee.org/abstract/document/11043025>`__
    * - **MCTS-AHD**
      - ``mcts_ahd``
      - Monte Carlo tree search over algorithms, so that weaker branches
-       can still be explored.
+       can still be explored; progressive widening adds new branches as
+       nodes are visited more often.
      - `code <https://github.com/zz1358m/MCTS-AHD-master/tree/main>`__,
        `paper <https://arxiv.org/abs/2501.08603>`__
    * - **MoEH**

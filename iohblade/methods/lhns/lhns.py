@@ -1,6 +1,5 @@
 import math
 import random
-import re
 from typing import Any
 
 from iohblade.fitness import is_better
@@ -13,6 +12,10 @@ from iohblade.solution import Solution
 
 
 class LHNS:
+    #: Consecutive non-improving iterations after which ILS and TS perturb
+    #: (``ils_count >= 10`` in the reference implementation).
+    STAGNATION_LIMIT = 10
+
     def __init__(
         self,
         problem: Problem,
@@ -22,25 +25,52 @@ class LHNS:
         table_size: int = 10,
         budget=100,
         minimisation=False,
+        ini_ratio: float = 0.1,
     ):
-        """
-        LHNS is a single individual based optimisation method, that destroyes current iteration of code, by deleting number of certain lines of code
-        and uses LLMs to repair them. More info on (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11043025)
+        """LLM-driven heuristic neighbourhood search (LHNS).
 
-        ## Args:
-        `problem: iohblade.Problem` instance of a problem to be solved, with prompts and evaluate function as it's members.
-        `llm: iohblade.LLM`: A llm object to communicate with LLMs.
-        `method: str`: String literal in one of 'vns', 'ils' or 'ts'.
-        `cooling_rate: float`: Used to guide current solution update decision, higher cooling_rate leads to more random selection of next iteration earlier.
-        `table_size: int`: Max table size for storing taboo table elements.
-        `minimisation: bool`: Optimisation direction of the problem.
+        A single-solution method: it deletes lines of the current code
+        (destruction) and asks the LLM to repair it. A candidate replaces
+        the current solution by simulated annealing. Follows the reference
+        implementation (https://github.com/Acquent0/LHNS); paper:
+        https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11043025.
+
+        - Temperature: ``T = cooling_rate * (1 - (t - 1) / budget)`` at
+          iteration ``t``, so it cools linearly to almost 0.
+        - A worse candidate is accepted with probability
+          ``exp(-delta / T)``, where ``delta = |f_new - f_cur| /
+          (|f_cur| + 1e-10)`` is the relative worsening.
+        - Destruction: ``ceil(r * n)`` of the ``n`` content lines are
+          drawn with replacement and deleted; ``def`` and import lines
+          (and ``class`` lines) are kept and comment lines always removed.
+        - VNS: ``r`` starts at ``ini_ratio``, is reset to it when a
+          candidate is accepted and grows by 0.1 per rejection up to 1.0,
+          after which it starts again at ``ini_ratio``.
+        - ILS and TS destroy with ``r = ini_ratio``. After
+          ``STAGNATION_LIMIT`` (10) iterations in a row without improving
+          the current solution, ILS asks the LLM to modify the best
+          solution so far and TS merges in features of a tabu-table entry.
+
+        Args:
+            problem: The problem to solve, with its prompts and evaluation.
+            llm: The LLM that generates and repairs code.
+            method: One of ``"vns"``, ``"ils"`` or ``"ts"``.
+            cooling_rate: Initial temperature of the simulated annealing
+                (0.1 in the reference implementation).
+            table_size: Size of the tabu table (TS only).
+            budget: Number of evaluations: the initial solution plus
+                ``budget - 1`` iterations.
+            minimisation: Optimisation direction of the problem.
+            ini_ratio: Initial (and, for ILS and TS, fixed) destruction
+                ratio ``r`` (0.1 in the reference implementation).
+
+        Raises:
+            ValueError: If ``method`` is not one of the three variants.
         """
         self.problem: Problem = problem
         self.llm: LLM = llm
         self.table_size: int = table_size
-        try:
-            assert method in ["vns", "ils", "ts"]
-        except:
+        if method not in ["vns", "ils", "ts"]:
             raise ValueError(
                 f"Expected method parameter to be one of 'vns', 'ils', 'ts', got {method}"
             )
@@ -55,6 +85,11 @@ class LHNS:
         self.alpha = cooling_rate
         self.budget = budget
         self.minimisation = minimisation
+        self.ini_ratio = ini_ratio
+        # Destruction ratio r, adapted by VNS (fixed for ILS and TS).
+        self.ratio = ini_ratio
+        # Iterations in a row without improving the current solution.
+        self.stagnation_count = 0
 
         self.current_solution = Solution()
         self.best_solution = Solution()
@@ -68,50 +103,81 @@ class LHNS:
         ):
             self.best_solution = next
 
-    def simulated_annealing(self, next_solution: Solution, iteration_number: int):
+    def temperature(self, iteration_number: int) -> float:
+        """Temperature of the simulated annealing at an iteration.
+
+        ``T = cooling_rate * (1 - (t - 1) / budget)``: it starts at
+        ``cooling_rate`` and cools linearly towards 0, as in the reference
+        implementation.
+
+        Args:
+            iteration_number: The iteration ``t`` (1 for the first).
+
+        Returns:
+            The temperature, never below 0.
         """
-        Selects the replacement of `self.current_solution` with next solution with probability $P(r) = e^{-|f_1-f_2|/T$,
-        where $T = \alpha iteration_number/budget$.
+        return max(self.alpha * (1 - (iteration_number - 1) / self.budget), 0.0)
 
-        ## Args:
-        `next_solution: Solution`: Next repaired solution which is potentially going to replace the current individual.
-        `iteration_number: int`: Current iteration number.
+    def simulated_annealing(
+        self, next_solution: Solution, iteration_number: int
+    ) -> tuple[bool, bool]:
+        """Decide whether ``next_solution`` replaces the current solution.
 
-        ## Returns:
-        `None`: Will replace self.current_solution with aforementioned probability.
+        A better candidate is always accepted. A candidate that is not
+        better is accepted with probability ``exp(-delta / T)``, where
+        ``delta = |f_new - f_cur| / (|f_cur| + 1e-10)`` is the relative
+        worsening and ``T`` is :meth:`temperature`. A failed candidate
+        (non-finite fitness) is never accepted over a valid current
+        solution.
+
+        Args:
+            next_solution: The evaluated candidate.
+            iteration_number: The current iteration ``t`` (1 for the first).
+
+        Returns:
+            ``(accepted, improved)``: whether the candidate became the
+            current solution, and whether it was strictly better than it.
         """
         print("Simulated Annealing....")
-        if math.isnan(self.current_solution.fitness) or math.isinf(
-            self.current_solution.fitness
+        current = self.current_solution
+        current_valid = current.fitness_is_valid()
+        next_valid = next_solution.fitness_is_valid()
+        if not next_valid:
+            if not current_valid:
+                self.current_solution = random.choice([current, next_solution])
+                return self.current_solution is next_solution, False
+            return False, False
+        if not current_valid or is_better(
+            next_solution.fitness, current.fitness, self.minimisation
         ):
-            if math.isnan(next_solution.fitness) or math.isinf(next_solution.fitness):
-                self.current_solution = random.choice(
-                    [self.current_solution, next_solution]
-                )
-            else:
-                self.current_solution = next_solution
-            return
-        if math.isnan(next_solution.fitness) or math.isinf(next_solution.fitness):
-            return
+            self.current_solution = next_solution
+            return True, True
 
-        temperature = self.alpha * iteration_number / self.budget
+        temperature = self.temperature(iteration_number)
+        delta = abs(next_solution.fitness - current.fitness) / (
+            abs(current.fitness) + 1e-10
+        )
+        p = math.exp(-delta / temperature) if temperature > 0 else 0.0
+        if random.random() < p:
+            self.current_solution = next_solution
+            return True, False
+        return False, False
 
-        if self.minimisation:
-            if next_solution.fitness < self.current_solution.fitness:
-                self.current_solution = next_solution
-            else:
-                delta = abs(next_solution.fitness - self.current_solution.fitness)
-                p = math.e ** (-1 * delta / temperature)
-                if random.random() <= p:
-                    self.current_solution = next_solution
+    def update_ratio(self, accepted: bool):
+        """Adapt the VNS destruction ratio after an iteration.
+
+        Reset to ``ini_ratio`` on acceptance; otherwise grow by 0.1 up to
+        1.0, and start again from ``ini_ratio`` after 1.0.
+
+        Args:
+            accepted: Whether the iteration's candidate was accepted.
+        """
+        if accepted:
+            self.ratio = self.ini_ratio
+        elif self.ratio < 1.0:
+            self.ratio = round(self.ratio + 0.1, 1)
         else:
-            if next_solution.fitness > self.current_solution.fitness:
-                self.current_solution = next_solution
-            else:
-                delta = abs(next_solution.fitness - self.current_solution.fitness)
-                p = math.e ** (-1 * delta / temperature)
-                if random.random() <= p:
-                    self.current_solution = next_solution
+            self.ratio = self.ini_ratio
 
     def initialise(self):
         """
@@ -125,21 +191,35 @@ class LHNS:
         """
         print("Initialise....")
         initialisation_prompt = self.prompt_generator.get_prompt_i1()
-        solution = None
+        self.current_solution = self._sample(initialisation_prompt)
+
+    def _sample(self, prompt: str) -> Solution:
+        """Ask the LLM for a solution, trying up to 5 times.
+
+        Args:
+            prompt: The prompt to send.
+
+        Returns:
+            The solution the LLM generated.
+
+        Raises:
+            Exception: The LLM's error, if all 5 tries fail.
+        """
         for i in range(5):
             try:
-                solution = self.llm.sample_solution(
-                    [{"role": "user", "content": initialisation_prompt}]
-                )
-                self.current_solution = solution
-                break  # One successful (paid) LLM call is enough.
+                return self.llm.sample_solution([{"role": "user", "content": prompt}])
             except Exception as e:
                 if i == 4:
                     raise e
+                print("LHNS: Failed to communicate with LLM, retrying...")
 
     def evaluate(self, solution: Solution) -> Solution:
         """
         Evaluates the solution with `problem()` function, and returns if it returns, else returns solution un-mutated.
+
+        The problem may return another object than ``solution`` (it does
+        when the evaluation runs in a subprocess), so callers must use the
+        returned solution.
 
         ## Args:
         `solution: Solution`: A solution object that needs to be evaluated.
@@ -155,217 +235,161 @@ class LHNS:
             return evaluated_solution
         return solution
 
+    @staticmethod
+    def _is_kept_line(stripped: str) -> bool:
+        """Whether a (stripped) line is never deleted: blank, ``def`` or
+        import lines as in the reference, and ``class`` lines (BLADE's
+        problems ask for classes, the reference for a function)."""
+        return (
+            stripped == ""
+            or stripped.startswith(("def ", "async def ", "class "))
+            or stripped.startswith("import")
+            or (stripped.startswith("from ") and " import " in stripped)
+        )
+
     def _extract_executable_lines_with_indices(
         self, code: str
     ) -> list[tuple[int, str]]:
-        """
-        Return list of (line_number, line_text) for lines that are executable,
-        excluding class/def declarations, comments and blank lines.
+        """Return the content lines that destruction may delete.
 
-        ## Args;
+        As in the reference implementation (``delete_lines`` in
+        ``lhns_prompt.py``), every line that is not blank, not a
+        ``def``/import line and not a comment is a content line
+        (docstring lines included). ``class`` lines are kept as well.
+
+        ## Args:
         `code: str`: A python code string, that is going through destruction phase.
 
         ## Returns:
-        `(line_number, str)`: line_number is 0 indexed line number corresponding to the text, representing executable code.
+        `[(line_number, str)]`: 0-indexed line numbers and the lines as written.
         """
-        doc_pat = re.compile(r'(?s)(""".*?"""|\'\'\'.*?\'\'\')')
-
-        def _preserve_lines(m):
-            matched = m.group(0)
-            lines = matched.count("\n")
-            return "\n" * lines
-
-        code_preserve_lines = doc_pat.sub(_preserve_lines, code)
-
-        lines = code_preserve_lines.splitlines()
-
-        pattern = re.compile(r"^(?!\s*(?:class\s+\w+|def\s+\w+|#))\s*\S.*$")
-
         result = []
-        for i, line in enumerate(lines):
-            if pattern.match(line):
-                result.append((i, line.rstrip()))
+        for i, line in enumerate(code.split("\n")):
+            stripped = line.strip()
+            if self._is_kept_line(stripped) or stripped.startswith("#"):
+                continue
+            result.append((i, line))
         return result
 
-    def get_destroyed_code(self, r: float, solution: Solution) -> str:
-        """
-        Destroy repair mutation, takes `self.current_solution`, deletes `r * 100`% of the code. And uses LLM to repair that code\
-            fragment into a new code, from that destroyed code.
+    def destroy_code(self, r: float, solution: Solution) -> tuple[str, int]:
+        """Delete lines of ``solution.code`` (the destruction step).
+
+        As in the reference implementation: ``k = ceil(r * n)`` of the
+        ``n`` content lines are drawn with replacement (so ``r = 1.0``
+        deletes about 63% of distinct lines) and deleted by index, and all
+        comment lines are removed. ``def``, import and ``class`` lines are
+        kept.
+
         ## Args:
-            `r: float`: Ratio of executable lines that needs to be destroyed.
-            `solution: Solution`: An instance of the current_individual, that needs to be mutated.
+            `r: float`: Destruction ratio in (0, 1].
+            `solution: Solution`: The solution whose code is destroyed.
 
         ## Returns:
-            `code_fragment: str`: A destroyed code with r * number of executable lines in code, removed.
+            `(destroyed_code, k)`: The code without the deleted lines, and
+            the number ``k`` of drawn lines, reported to the LLM as the
+            number of removed lines (as the reference does).
         """
-        code = solution.code
-        code_lines = code.split("\n")
-        destructable_code = self._extract_executable_lines_with_indices(code)
-        delete_count = 0
-        # select deletable lines:
-        lines_to_delete = []
-        for _ in range(int(r * len(destructable_code))):
-            delete_line = random.choice(destructable_code)
-            lines_to_delete.append(delete_line)
-            destructable_code.remove(delete_line)
+        lines = solution.code.split("\n")
+        comment_lines = {
+            i for i, line in enumerate(lines) if line.strip().startswith("#")
+        }
+        content = [
+            i for i, _ in self._extract_executable_lines_with_indices(solution.code)
+        ]
+        k = min(math.ceil(r * len(content)), len(content))
+        deleted = set(random.choices(content, k=k)) if k > 0 else set()
+        to_delete = comment_lines | deleted
+        print(f"\t\tDeleted {len(deleted)} distinct lines (k = {k}).")
+        return (
+            "\n".join(line for i, line in enumerate(lines) if i not in to_delete),
+            k,
+        )
 
-        lines_to_delete.sort(key=lambda line_to_delete: line_to_delete[0], reverse=True)
-        # delete r * len(destructable_code) lines.
-        for lc, line_to_delete in lines_to_delete:
-            if code_lines[lc] == line_to_delete:
-                code_lines.pop(lc)
-                delete_count += 1
-        print(f"\t\tDeleted {delete_count} lines.")
-        return "\n".join(code_lines)
+    def get_destroyed_code(self, r: float, solution: Solution) -> str:
+        """Destroyed code only; see :meth:`destroy_code`."""
+        return self.destroy_code(r, solution)[0]
 
-    def mutate_lhns_vns(self, iteration_number: int) -> Solution:
-        """
-        Apply LHNS VNS from work (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11043025), the initial r value is not stated,
-        so it will be randomly generated.
+    def _strip_comment_lines(self, code: str) -> str:
+        """The code without its comment lines (TS perturbation, as the
+        reference's ``ts_merge_features``)."""
+        return "\n".join(
+            line for line in code.split("\n") if not line.strip().startswith("#")
+        )
 
-        ## Args:
-        `iteration_number: int`: Current iteration of the algorithm.
+    def _destroy_repair(self, r: float) -> Solution:
+        """Destroy ``r`` of the current code and ask the LLM to repair it."""
+        current = self.current_solution
+        destroyed_code, deleted_count = self.destroy_code(r, current)
+        prompt = self.prompt_generator.get_prompt_destroy_repair(
+            current, destroyed_code, deleted_count
+        )
+        return self._sample(prompt)
+
+    def _perturbation_due(self) -> bool:
+        """Whether ILS/TS perturb in this iteration; resets the counter."""
+        if self.stagnation_count >= self.STAGNATION_LIMIT:
+            self.stagnation_count = 0
+            return True
+        return False
+
+    def mutate_lhns_vns(self) -> Solution:
+        """One VNS step: destroy-repair with the adaptive ratio ``self.ratio``.
 
         ## Returns
-        `Solution`: An instance of solution generated from LHNS-VNS mapping onto the self.current_solution.
+        `Solution`: The repaired candidate.
 
         ## Raises:
-        If the LLM is not following the contract, or if you run out of tokens, the Errors are reaised respectively.
+        The LLM's error if it fails 5 times in a row.
         """
         print("VNS Mutations....")
-        current = self.current_solution
-        r = 0.1 * (1 + (iteration_number % 10))
+        return self._destroy_repair(self.ratio)
 
-        destroyed_code = self.get_destroyed_code(r, current)
-        destruction_count = len(current.code.split("\n")) - len(
-            destroyed_code.split("\n")
-        )
-        destruction_repair_prompt = self.prompt_generator.get_prompt_destroy_repair(
-            current, destroyed_code, destruction_count
-        )
+    def mutate_lhns_ils(self) -> Solution:
+        """One ILS step.
 
-        for i in range(5):
-            try:
-                new = self.llm.sample_solution(
-                    [{"role": "user", "content": destruction_repair_prompt}]
-                )
-                return new
-            except Exception as e:
-                if i == 4:
-                    raise e
-        return current
-
-    def mutate_lhns_ils(self, iteration_number: int) -> Solution:
-        """
-        Apply LHNS INS from work (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11043025), the value of r is set constant to
-        0.5, and this mutation eiter generarates a new code with 50% repaired code, or a complete new initialisation (rewrite of the code.)
-
-        ## Args:
-        `iteration_number: int`: Current iteration of the algorithm.
+        Normally destroy-repair of the current solution with
+        ``r = ini_ratio``. After ``STAGNATION_LIMIT`` non-improving
+        iterations in a row, the perturbation of the reference (``p1``):
+        the LLM is asked to modify the best solution found so far.
 
         ## Returns
-        `Solution`: An instance of solution generated from LHNS-ILS mapping onto the self.current_solution, provided LLM generated
-        a solution.
+        `Solution`: The new candidate.
 
         ## Raises:
-        If the LLM is not following the contract, or if you run out of tokens, the Errors are reaised respectively.
+        The LLM's error if it fails 5 times in a row.
         """
         print("ILS Mutation....")
-        if iteration_number % 10 == 9:
-            initialisation_prompt = self.prompt_generator.get_prompt_i1()
-            for i in range(5):
-                try:
-                    new = self.llm.sample_solution(
-                        [{"role": "user", "content": initialisation_prompt}]
-                    )
-                    return new
-                except Exception as e:
-                    if i == 4:
-                        raise e
-                    else:
-                        print(
-                            "mutate_lhns_ils: Failed to communicate with LLM, retrying..."
-                        )
-        else:
-            current = self.current_solution
-            destroyed_code = self.get_destroyed_code(0.5, current)
-            destruction_count = len(current.code.split("\n")) - len(
-                destroyed_code.split("\n")
-            )
-            ils_prompt = self.prompt_generator.get_prompt_destroy_repair(
-                current, destroyed_code, destruction_count
-            )
-            for i in range(5):
-                try:
-                    new = self.llm.sample_solution(
-                        [{"role": "user", "content": ils_prompt}]
-                    )
-                    return new
-                except Exception as e:
-                    if i == 4:
-                        raise e
-                    else:
-                        print(
-                            "mutate_lhns_ils: Failed to communicate with LLM, retrying..."
-                        )
-        return self.current_solution
+        if self._perturbation_due():
+            prompt = self.prompt_generator.get_prompt_o_index(self.best_solution)
+            return self._sample(prompt)
+        return self._destroy_repair(self.ratio)
 
-    def mutate_lhns_ts(self, iteration_number: int) -> Solution:
-        """
-        Apply LHNS TS from work (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11043025), the value of r is set constant to
-        0.5, if applying taboo search, (once every 10 iterations) else apply VNS mutation for rest of the cases.
-        ## Args:
-        `iteration_number: int`: Current iteration of the algorithm.
+    def mutate_lhns_ts(self) -> Solution:
+        """One TS step.
+
+        Normally destroy-repair of the current solution with
+        ``r = ini_ratio``. After ``STAGNATION_LIMIT`` non-improving
+        iterations in a row, the perturbation of the reference (``p2``):
+        the current code (without comments) and the features of a tabu-table
+        entry with other code are merged by the LLM. Without such an entry,
+        a destroy-repair step is made instead.
 
         ## Returns
-        `Optional[Solution]`: An instance of solution generated from LHNS-TS mapping onto the self.current_solution, provided LLM generated
-        a valid solution.
+        `Solution`: The new candidate.
+
+        ## Raises:
+        The LLM's error if it fails 5 times in a row.
         """
         print("TS Mutation....")
         current = self.current_solution
-        if iteration_number % 10 == 9:
-            destroyed_code = self.get_destroyed_code(0.5, current)
+        if self._perturbation_due():
             taboo_element = self.taboo_table.get_distinct_entry(current)
-            destruction_count = len(current.code.split("\n")) - len(
-                destroyed_code.split("\n")
-            )
             if taboo_element:
                 prompt = self.prompt_generator.get_prompt_taboo_search(
-                    current, destroyed_code, taboo_element
+                    current, self._strip_comment_lines(current.code), taboo_element
                 )
-            else:
-                prompt = self.prompt_generator.get_prompt_destroy_repair(
-                    current, destroyed_code, destruction_count
-                )
-            # Send whichever prompt was built (taboo or destroy-repair).
-            for i in range(5):
-                try:
-                    new = self.llm.sample_solution(
-                        [{"role": "user", "content": prompt}]
-                    )
-                    return new
-                except Exception as e:
-                    if i == 4:
-                        raise e
-        else:
-            current = self.current_solution
-            destroyed_code = self.get_destroyed_code(0.5, current)
-            destruction_count = len(current.code.split("\n")) - len(
-                destroyed_code.split("\n")
-            )
-            ils_prompt = self.prompt_generator.get_prompt_destroy_repair(
-                current, destroyed_code, destruction_count
-            )
-            for i in range(5):
-                try:
-                    new = self.llm.sample_solution(
-                        [{"role": "user", "content": ils_prompt}]
-                    )
-                    return new
-                except Exception as e:
-                    if i == 4:
-                        raise e
-        return current
+                return self._sample(prompt)
+        return self._destroy_repair(self.ratio)
 
     def run(self) -> Solution:
         """
@@ -377,30 +401,36 @@ class LHNS:
         self.initialise()
         current = self.evaluate(self.current_solution)
         self.current_solution = current
+        self.ratio = self.ini_ratio
+        self.stagnation_count = 0
         # The initial evaluation above uses one unit of the budget.
         for iteration_number in range(1, self.budget):
+            current = self.current_solution
             print(
-                f"Gen {iteration_number}: Current: ({current.id}, {current.fitness}, {current.feedback}); Best: ({self.best_solution.id}, {self.best_solution.fitness}, {self.best_solution.feedback})"
+                f"Gen {iteration_number}: Current: ({current.id}, {current.fitness}, {current.feedback}); Best: ({self.best_solution.id}, {self.best_solution.fitness}, {self.best_solution.feedback}); r = {self.ratio}"
             )
             if self.method == "ts":
                 print(f"\tTT: {self.taboo_table.get_fitness_series()}")
             match self.method:
                 case "vns":
-                    next = self.mutate_lhns_vns(iteration_number)
-                    self.evaluate(next)
+                    next = self.mutate_lhns_vns()
                 case "ils":
-                    next = self.mutate_lhns_ils(iteration_number)
-                    self.evaluate(next)
+                    next = self.mutate_lhns_ils()
                 case "ts":
-                    current = self.current_solution
-                    next = self.mutate_lhns_ts(iteration_number)
-                    self.evaluate(next)
-                    self.taboo_table.update_taboo_search_table(current, next)
+                    next = self.mutate_lhns_ts()
                 case _:
                     raise ValueError(
                         f"Expected method to be in ['vns', 'ils', 'ts'], got {self.method}"
                     )
-            self.simulated_annealing(next, iteration_number)
+            # Use the returned solution: an evaluation in a subprocess
+            # returns a new object and leaves `next` unevaluated.
+            next = self.evaluate(next)
+            if self.method == "ts":
+                self.taboo_table.update_taboo_search_table(current, next)
+            accepted, improved = self.simulated_annealing(next, iteration_number)
+            self.stagnation_count = 0 if improved else self.stagnation_count + 1
+            if self.method == "vns":
+                self.update_ratio(accepted)
         return self.best_solution
 
 
@@ -414,27 +444,33 @@ class LHNS_Method(Method):
         table_size: int = 10,
         name="LHNS",
         minimisation=True,
+        ini_ratio: float = 0.1,
     ):
         """
-        Initializes the LLaMEA algorithm within the benchmarking framework.
+        Initializes LHNS within the benchmarking framework.
 
         ## Args:
-            `problem: Problem`: The problem instance to optimize.
             `llm: LLM`: The LLM instance to use for solution generation.
             `budget: int`: The maximum number of evaluations.
-            `name: str`: The name of the method.
             `method: str` The method to be used in lhns, a string literal in ['vns', 'ils', 'ts']
+            `cooling_rate: float`: Initial temperature of the simulated
+            annealing; it cools linearly to 0 over the budget.
+            `table_size: int`: Size of the tabu table (TS only).
+            `name: str`: The name of the method.
             `minimisation: bool`: Objective direction, minimisation if true, maximisation if false.
+            `ini_ratio: float`: Initial destruction ratio (VNS adapts it;
+            ILS and TS keep it), 0.1 as in the reference implementation.
         """
         super().__init__(llm, budget, f"{name}:{method}")
         self.method = method
         self.minimisation = minimisation
         self.table_size = table_size
         self.cooling_rate = cooling_rate
+        self.ini_ratio = ini_ratio
 
     def __call__(self, problem: Problem):
         """
-        Executes the evolutionary search process via LLaMEA.
+        Executes the LHNS search on the problem.
 
         Returns:
             Solution: The best solution found.
@@ -452,6 +488,7 @@ class LHNS_Method(Method):
             table_size=self.table_size,
             budget=self.budget,
             minimisation=self.minimisation,
+            ini_ratio=self.ini_ratio,
         )
         return self.lhns_instance.run()
 
@@ -465,7 +502,13 @@ class LHNS_Method(Method):
         return {
             "method_name": self.name if self.name != None else "LHNS",
             "budget": self.budget,
-            "kwargs": {"method": self.method, "minimisation": self.minimisation},
+            "kwargs": {
+                "method": self.method,
+                "minimisation": self.minimisation,
+                "cooling_rate": self.cooling_rate,
+                "table_size": self.table_size,
+                "ini_ratio": self.ini_ratio,
+            },
         }
 
     def get_config(self) -> dict[str, Any]:
@@ -474,6 +517,7 @@ class LHNS_Method(Method):
             "taboo_table_size": self.table_size,
             "evaluation_budget": self.budget,
             "cooling_rate": self.cooling_rate,
+            "ini_ratio": self.ini_ratio,
         }
         return {
             "name": "LHNS",

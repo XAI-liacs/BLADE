@@ -59,6 +59,58 @@
   (OpenAI-compatible, DeepSeek, Gemini, Ollama; see
   `LLM.accepts_temperature`); other providers use their own setting, with
   a warning.
+- **MCTS-AHD: progressive widening never happened.** It was decided by a
+  helper (dead code in the reference implementation) that treated the root
+  and every expanded node as "fully expanded", so the root kept its
+  initial children for the whole run and `alpha` had no effect. Every node
+  on the selection path now gets a new child when `int(N ** alpha)` exceeds
+  its number of children (paper Eq. 4): by e1 at the root, by e2
+  elsewhere. The root starts with 0 visits, as in the reference.
+  `max_children` now defaults to no cap (it is an optional extra limit).
+- **MCTS-AHD: `max_depth` was not used.** The selection now stops at depth
+  10 (`max_depth`), and a node there is expanded again even if it has
+  children, as in the reference. This also bounds the s1 prompt, which
+  holds the whole path, to 10 algorithms.
+- **MCTS-AHD: wrong exploration term.** The exploration constant was
+  `lambda_0 * evaluations left` (about 20 at the start of a 200-evaluation
+  run, against an exploitation term in [0, 1]), and the bonus divided by
+  `N` instead of `sqrt(N)`. It is now `lambda_0 * (1 - t / budget)`
+  (paper Eq. 7), decaying from 0.1 to 0, with the bonus
+  `sqrt(ln(N_parent + 1) / N)`.
+- **MCTS-AHD: one LLM failure ended the run.** An LLM error while
+  generating a node (for example an empty answer to a too-long s1 prompt)
+  left the method and the run stopped early (two runs ended at 99 of 200
+  evaluations). Such a failure now uses one evaluation, is logged as a
+  failed candidate, and the search continues. Failed candidates are no
+  longer added to the tree: as in the reference, they are discarded and
+  the operator is tried again (at most 3 tries, each one evaluation).
+  Before, an all-failing run grew one ever-deeper chain of failed nodes.
+  Each node is now evaluated and back-propagated as soon as it is
+  generated, and expansion uses the reference's order (e2, m1 x k,
+  m2 x k, s1; s1 is skipped at depth 1).
+- **MCTS-AHD starts with 4 nodes** (one i1, three e1), as in the paper and
+  the reference, instead of 3 (`initial_node_count`).
+- **LHNS never moved away from its first solution.** It compared the
+  candidate object it had sent to the evaluation, not the evaluated one
+  that came back, so every candidate looked unevaluated and was rejected;
+  all destroy-repair steps started from the initial code. It now uses the
+  evaluated candidate.
+- **LHNS: the temperature rose instead of cooling.** It was
+  `cooling_rate * t / budget`; it is now `cooling_rate * (1 - (t - 1) /
+  budget)`, as in the reference. A worse candidate is accepted with
+  probability `exp(-delta / T)` with the relative worsening
+  `delta = |f_new - f_cur| / (|f_cur| + 1e-10)`, so acceptance no longer
+  depends on the scale of the fitness.
+- **LHNS: destruction did not follow the reference.** The VNS ratio cycled
+  with the iteration number (every 10th step deleted all code); it now
+  starts at `ini_ratio` (0.1), is reset on acceptance and grows by 0.1 per
+  rejection up to 1.0, then starts again. Lines are deleted by index, so
+  lines with trailing whitespace are deleted too (they never were).
+  `ceil(r * n)` lines are drawn with replacement, `def`, `class` and import
+  lines are kept and comment lines are always removed. ILS and TS destroy
+  with `ini_ratio` and perturb after 10 iterations in a row without
+  improvement (ILS asks to modify the best solution so far, TS merges in a
+  tabu-table entry), instead of every 10th iteration.
 
 ## v1.2.2 (2026-11-26)
 
