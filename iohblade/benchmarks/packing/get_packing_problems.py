@@ -46,12 +46,16 @@ best_hex_packing_12 = [
 best_hex_packing_11_outer_angle = 60.96370590710646
 best_hex_packing_12_outer_angle = 219.59113156095745
 
-# Outer hexagon side lengths reported in the notebook (B.7). The evaluator
-# computes the exact minimal enclosing hexagon of the given orientation, so
-# the converted seeds score slightly below these values (3.930075 for n=11,
-# 3.941896 for n=12).
-best_hex_packing_11_known = 3.930092
-best_hex_packing_12_known = 3.941912
+# Best known outer side lengths (December 2026).
+# n=11: AlphaEvolve's packing (notebook B.7 reports 3.930092; BLADE's exact
+#   minimal enclosing hexagon scores it 3.930075). Smaller values are
+#   reported (3.9245, Friedman's Packing Center and arXiv:2605.04850), but
+#   their published coordinates overlap under BLADE's check.
+# n=12: Berthold, Kamp et al. (arXiv:2605.04850, supplement
+#   github.com/DominikKamp/Packing, polygon/l6/m6/n12), verified with this
+#   evaluator; AlphaEvolve's packing (the seed below) scores 3.941896.
+best_hex_packing_11_known = 3.930075
+best_hex_packing_12_known = 3.9416420663
 
 
 def _notebook_hex_packing_to_evaluator(
@@ -261,13 +265,17 @@ def get_square_packing_problems(
         use_best = get_best
     if use_best:
         rp1 = UnitSquarePacking(
-            n_circles=26, best_known=2.635, best_solution=best_unit_square_packing_26
+            n_circles=26,
+            best_known=2.6359830849,
+            best_solution=best_unit_square_packing_26,
         )
         rp2 = UnitSquarePacking(
-            n_circles=32, best_known=2.937, best_solution=best_unit_square_packing_32
+            n_circles=32,
+            best_known=2.9395727266,
+            best_solution=best_unit_square_packing_32,
         )
     else:
-        rp1 = UnitSquarePacking(n_circles=26, best_known=2.635)
-        rp2 = UnitSquarePacking(n_circles=32, best_known=2.937)
+        rp1 = UnitSquarePacking(n_circles=26, best_known=2.6359830849)
+        rp2 = UnitSquarePacking(n_circles=32, best_known=2.9395727266)
 
     return with_eval_timeout([rp1, rp2], eval_timeout)

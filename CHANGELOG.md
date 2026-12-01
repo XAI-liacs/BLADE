@@ -30,6 +30,28 @@
   `method.pareto_front`; the run's result is the front member with the best
   mean objective.
 
+- **Best-known values updated to current records** (December 2026). The
+  AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several
+  have since been improved. Only records for exactly the quantity BLADE
+  evaluates (same bins, limits and definition), and that BLADE's own
+  evaluator reproduces, are used:
+  auto-correlation 1 1.5053 -> 1.503953 (600 bins), auto-correlation 2
+  0.8962 -> 0.961021, auto-correlation 3 1.4557 -> 1.454038 (400 bins),
+  Erdős minimum overlap 0.380924 -> 0.3808586, hexagon packing n=11
+  3.930092 -> 3.930075 (AlphaEvolve's packing scored exactly) and n=12
+  3.941912 -> 3.9416420663, rectangle packing 2.3658 -> 2.3658323759,
+  unit-square packing n=26 2.635 -> 2.6359830849 and n=32 2.937 ->
+  2.9395727266, Heilbronn convex region n=14 0.0278 -> 0.0278355805,
+  kissing number 11D 593 -> 604, min/max distance ratio 2D 12.889266112 ->
+  12.8892299077; Heilbronn triangle n=11 and convex region n=13 get full
+  precision (0.0365298899, 0.0309368890), so the seeds no longer look
+  better than the best known value. Unchanged: the uncertainty inequality
+  (the best value in BLADE's three-term Hermite family), sums vs
+  differences (better sets are far outside BLADE's size limits), hexagon
+  n=11 records whose coordinates overlap under BLADE's check, and
+  min/max distance 3D. The seeds (`use_best`) are still AlphaEvolve's
+  configurations.
+
 ### Bug fixes
 
 - **Auto-correlation inequalities 1-3: tiny functions no longer score too

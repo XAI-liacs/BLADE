@@ -23,7 +23,9 @@ class ErdosMinOverlap(Problem):
         * Bounds: f(x), g(x) ∈ [0,1] for all x ∈ [-1,1]
     Optimisation;
         * Minimise superposition of x in [-2, 2], over f(t)g(x+t).
-        * Alpha evolve: C_5 ≤ 0.380924 (previous best: 0.380927).
+        * Best known: C_5 ≤ 0.3808586 (EinsteinArena, Aug 2026, 3,584 cells;
+          independently replayed, Tao's optimizationproblems constant 1b).
+          AlphaEvolve 0.380924, previously 0.380927.
 
     A candidate returns the heights of a step function f on N equal bins of
     [-1, 1] (dx = 2/N). Any length 1 <= N <= ``max_bins`` is accepted;
@@ -36,7 +38,7 @@ class ErdosMinOverlap(Problem):
         task_name="erdos_min_overlap",
         n_bins: int = 800,
         tolerance=1e-6,
-        best_known=0.380924,
+        best_known=0.3808586,
         best_solution: list[float] | None = None,
         max_bins: int = 100_000,
         eval_timeout: int = 600,

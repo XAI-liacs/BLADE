@@ -20,8 +20,8 @@ class HeilbronnConvexRegion(GeometryBase, Problem):
     Input: n points. We use their convex hull as the region and rescale to area 1.
     Score = minimum triangle area after rescaling (maximize).
     Best Known:
-        * 0.0309 for n = 13
-        * 0.0278 for n = 14.
+        * 0.0309368890 for n = 13 (AlphaEvolve)
+        * 0.0278355805 for n = 14 (Together AI, Apr 2026; AlphaEvolve 0.02783557).
     """
 
     def __init__(

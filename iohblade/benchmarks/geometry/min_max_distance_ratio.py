@@ -13,7 +13,7 @@ class MinMaxMinDistanceRatio(Problem):
     """
     Minimize (max_pairwise_distance / min_pairwise_distance)^2 for n points in R^d.
     We operate on squared distances to match the paper's reporting; score = ratio^2.
-    Best Known Score is: 12.889266112 for 16 points in 2D and 4.165849767 for 14 points in 3D.
+    Best Known Score is: 12.8892299077 for 16 points in 2D (EinsteinArena, Mar 2026; AlphaEvolve 12.889266112) and 4.165849767 for 14 points in 3D.
     """
 
     def __init__(

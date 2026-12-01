@@ -100,17 +100,19 @@ def _assert_valid(result, expected):
 # ------------------------------------------------------ 1. auto-correlation
 
 
-def test_auto_correlation_1_seed_reaches_best_known():
+def test_auto_correlation_1_seed():
+    # The seed is AlphaEvolve's first construction; a better one is known.
     problem = get_analysis_problems(use_best=True)[0]
     result = _evaluate_seed(problem, "AutoCorrCandidate_1")
     _assert_valid(result, 1.505294)
-    assert result.fitness == pytest.approx(problem.best_known, abs=1e-4)
+    assert problem.best_known <= result.fitness
 
 
 def test_auto_correlation_2_seed_still_scores():
     problem = get_analysis_problems(use_best=True)[1]
     result = _evaluate_seed(problem, "AutoCorrCandidate_2")
     _assert_valid(result, 0.8962799)
+    assert result.fitness <= problem.best_known  # a better one is known
 
 
 def test_auto_correlation_seed_is_the_configuration_not_the_score():
@@ -144,18 +146,17 @@ def test_auto_correlation_1_exec_error_feedback_is_a_message():
 
 @pytest.mark.parametrize(
     "index, n_hex, expected, best_known",
-    [(0, 11, 3.930075, 3.930092), (1, 12, 3.941896, 3.941912)],
+    [(0, 11, 3.930075, 3.930075), (1, 12, 3.941896, 3.9416420663)],
 )
 def test_hexagon_packing_seeds(index, n_hex, expected, best_known):
     problem = get_hexagon_packing_problems(get_best=True)[index]
     assert problem.n_hex == n_hex
     assert problem.best_known == best_known
+    # The seeds are AlphaEvolve's packings; for n=12 a better one is known.
     result = _evaluate_seed(problem, "HexagonPackingCandidate")
     # evaluate() reports overlaps as an invalid (infinite) score.
     _assert_valid(result, expected)
-    # The evaluator computes the exact minimal outer hexagon, so the seed
-    # scores slightly below the notebook's reported side length.
-    assert expected <= result.fitness <= best_known
+    assert best_known <= result.fitness + 1e-6
 
 
 def test_hexagon_seeds_are_converted_to_radians():
@@ -220,7 +221,7 @@ def test_erdos_seed():
     problem = get_combinatorics_problems(use_best=True)[0]
     result = _evaluate_seed(problem, "ErdosCandidate")
     _assert_valid(result, 0.3809230)
-    assert result.fitness == pytest.approx(problem.best_known, abs=2e-6)
+    assert problem.best_known <= result.fitness  # a better one is known
 
 
 @pytest.mark.parametrize("n", [1, 7, 95, 800, 5000])
@@ -316,7 +317,7 @@ def test_auto_correlation_3_seed():
     problem = get_analysis_problems(use_best=True)[2]
     result = _evaluate_seed(problem, "AutoCorreCandidate_3")
     _assert_valid(result, 1.455643)
-    assert result.fitness == pytest.approx(problem.best_known, abs=1e-4)
+    assert problem.best_known <= result.fitness  # a better one is known
 
 
 def test_auto_correlation_3_takes_abs_outside_the_max():
@@ -335,12 +336,17 @@ def test_auto_correlation_3_takes_abs_outside_the_max():
 # ------------------------------------------------- 7. min/max distance
 
 
-@pytest.mark.parametrize("index, expected", [(0, 12.889266112), (1, 4.165849767)])
-def test_min_max_distance_seeds(index, expected):
+@pytest.mark.parametrize(
+    "index, expected, best_known",
+    [(0, 12.889266112, 12.8892299077), (1, 4.165849767, 4.165849767)],
+)
+def test_min_max_distance_seeds(index, expected, best_known):
+    # The seeds are AlphaEvolve's; in 2D a better configuration is known.
     problem = get_min_max_dist_ratio_problem(use_best=True)[index]
-    assert problem.best_known == pytest.approx(expected, rel=1e-9)
+    assert problem.best_known == pytest.approx(best_known, rel=1e-9)
     result = _evaluate_seed(problem, "MinMaxDistanceSolver")
     _assert_valid(result, expected)
+    assert problem.best_known <= result.fitness * (1 + 1e-9)
 
 
 def test_min_max_distance_guard_drops_wrong_length_seed():

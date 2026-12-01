@@ -262,19 +262,25 @@ def _evaluate_example(problem):
     return problem.evaluate(Solution(code=code, name=first_class_name(code)))
 
 
+# Seeds (AlphaEvolve's configurations) that are clearly below the best
+# known value, with the score they reach.
+_SEED_SCORES = {"kissing_number_11d": 593, "auto_corr_ineq_2": 0.8962799}
+
+
 @pytest.mark.parametrize(
     "index", range(17), ids=lambda i: f"math-{i}"  # 17 AlphaEvolve problems
 )
 def test_use_best_example_reaches_the_best_known_score(index):
-    """With use_best, the example returns the best known configuration
-    unchanged, so it scores the best known value (which is rounded to a few
-    digits for some problems)."""
+    """With use_best, the example returns the seed configuration unchanged,
+    so it scores the best known value (rounded to a few digits for some
+    problems), or the seed's own score where a better one is known."""
     problem = suites.alphaevolve_math(use_best=True)[index]
     result = _evaluate_example(problem)
     assert not result.error, f"{problem.name}: {result.error}"
+    expected = _SEED_SCORES.get(problem.name, problem.best_known)
     assert float(result.fitness) == pytest.approx(
-        float(problem.best_known), rel=2e-3
-    ), f"{problem.name}: {result.fitness} vs best known {problem.best_known}"
+        float(expected), rel=2e-3
+    ), f"{problem.name}: {result.fitness} vs expected {expected}"
 
 
 # endregion

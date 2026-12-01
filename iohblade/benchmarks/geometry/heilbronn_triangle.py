@@ -18,7 +18,7 @@ class HeilbronnTriangle(GeometryBase, Problem):
       - (triangle, points) with triangle shape (3,2), which we rescale to area 1, or
       - {'triangle': tri, 'points': pts}.
     Score = minimum triangle area among the n points (maximize).
-    Best Known = 0.0365 for n = 11
+    Best Known = 0.0365298899 for n = 11 (AlphaEvolve; unchanged as of Dec 2026)
     """
 
     def __init__(

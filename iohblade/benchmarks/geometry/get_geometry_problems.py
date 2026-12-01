@@ -7827,15 +7827,15 @@ def get_heilbronn_convex_region_problems(
     """
     if use_best:
         hcr1 = HeilbronnConvexRegion(
-            13, 0.0309, best_solution=best_solution_heilbronn_convex_region_13
+            13, 0.0309368890, best_solution=best_solution_heilbronn_convex_region_13
         )
         hcr2 = HeilbronnConvexRegion(
-            14, 0.0278, best_solution=best_solution_heilbronn_convex_region_14
+            14, 0.0278355805, best_solution=best_solution_heilbronn_convex_region_14
         )
         return with_eval_timeout([hcr1, hcr2], eval_timeout)
 
-    hcr1 = HeilbronnConvexRegion(13, 0.0309)
-    hcr2 = HeilbronnConvexRegion(14, 0.0278)
+    hcr1 = HeilbronnConvexRegion(13, 0.0309368890)
+    hcr2 = HeilbronnConvexRegion(14, 0.0278355805)
     return with_eval_timeout([hcr1, hcr2], eval_timeout)
 
 
@@ -7857,12 +7857,12 @@ def get_heilbronn_triangle_problems(
     if use_best:
         ht1 = HeilbronnTriangle(
             11,
-            0.0365,
+            0.0365298899,
             best_solution=best_solution_helibronn_tirangle_11,
             triangle_best_solution=best_triangle_helibronn_triangle_11,
         )
         return with_eval_timeout([ht1], eval_timeout)
-    ht1 = HeilbronnTriangle(11, 0.0365)
+    ht1 = HeilbronnTriangle(11, 0.0365298899)
     return with_eval_timeout([ht1], eval_timeout)
 
 
@@ -7905,7 +7905,7 @@ def get_min_max_dist_ratio_problem(
     """
     if use_best:
         min_max_2D = MinMaxMinDistanceRatio(
-            16, 2, 12.889266112, best_solution=best_min_max_min_distance_2D
+            16, 2, 12.8892299077, best_solution=best_min_max_min_distance_2D
         )
         min_max_3D = MinMaxMinDistanceRatio(
             14, 3, 4.165849767, best_solution=best_min_max_min_distance_3D
@@ -7913,7 +7913,7 @@ def get_min_max_dist_ratio_problem(
 
         return with_eval_timeout([min_max_2D, min_max_3D], eval_timeout)
 
-    min_max_2D = MinMaxMinDistanceRatio(16, 2, 12.889266112)
+    min_max_2D = MinMaxMinDistanceRatio(16, 2, 12.8892299077)
     min_max_3D = MinMaxMinDistanceRatio(14, 3, 4.165849767)
 
     return with_eval_timeout([min_max_2D, min_max_3D], eval_timeout)

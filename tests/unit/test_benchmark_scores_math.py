@@ -360,7 +360,7 @@ class Solver:
 )
 @pytest.mark.parametrize("scale", [1e-162, 1e-300, 1e150])
 def test_auto_correlation_is_scale_invariant(problem_cls, n_bins, scale):
-    # Tiny values made f*f underflow: AC1 scored 1.0 (best known 1.5053).
+    # Tiny values made f*f underflow: AC1 scored 1.0 (AlphaEvolve 1.5053).
     f = np.exp(-np.linspace(-2, 2, n_bins) ** 2)
     problem = problem_cls()
     reference = _evaluate(problem, _returns(f"{f.tolist()!r}", init="pass"))

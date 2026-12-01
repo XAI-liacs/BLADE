@@ -18,7 +18,7 @@ class RectanglePacking(PackingBase, Problem):
       - Fallback: circles only ⇒ evaluated in a square with width=height=P/4.
 
       - Score: Sum of radii of the internal circles.
-      -Best Score: 2.3658
+      - Best known: 2.3658323759 (EinsteinArena, Aug 2026; AlphaEvolve 2.3658).
     """
 
     def __init__(
@@ -26,7 +26,7 @@ class RectanglePacking(PackingBase, Problem):
         n_circles: int = 21,
         perimeter: float = 4.0,
         tolerance: float = 1e-12,
-        best_known=2.3658,
+        best_known=2.3658323759,
         best_solution: list[tuple[float, float, float]] | None = None,
         eval_timeout: int = 600,
     ):

@@ -5,7 +5,8 @@ from iohblade.benchmarks.suite_utils import with_eval_timeout
 # B.5 of the AlphaEvolve results notebook. The full step function is
 # symmetric; the notebook builds it as concatenate((seq[:-1], seq[::-1])),
 # i.e. 95 heights on [-1, 1] (the middle height appears once). See
-# ``best_solution`` below; it scores 0.3809230 (best known 0.380924).
+# ``best_solution`` below (AlphaEvolve's); it scores 0.3809230 (best known
+# 0.3808586, see ErdosMinOverlap).
 best_solution_half = [
     0.0,
     0.0,
