@@ -12,7 +12,7 @@ Usage (from the repository root)::
         --backend ollama --model qwen3.8:27b
 
     uv run python papers/mo-algorithm-discovery/run_pilot.py \
-        --backend vllm --model <served model name> \
+        --backend vllm --model qwen3.8-27b \
         --base-url http://localhost:8000/v1
 
 Results go to ``papers/mo-algorithm-discovery/results/pilot`` (restartable:
@@ -46,6 +46,7 @@ def make_llm(args):
         base_url=args.base_url,
         temperature=args.temperature,
         timeout=args.timeout,
+        extra_body={"chat_template_kwargs": {"enable_thinking": args.thinking}},
     )
 
 
@@ -57,6 +58,12 @@ def main():
     parser.add_argument("--base-url", default="http://localhost:8000/v1")
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--timeout", type=float, default=1800)
+    parser.add_argument(
+        "--thinking",
+        action="store_true",
+        help="vLLM: enable the model's thinking mode (off by default: with "
+        "Qwen3.8-27B on T4s a thinking answer took > 10 min)",
+    )
     parser.add_argument("--budget", type=int, default=200)
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--n-jobs", type=int, default=4)
@@ -92,7 +99,9 @@ def main():
         n_jobs=args.n_jobs,
     )
     print(f"Pilot: {len(PAIRS)} pairs x {args.runs} runs, budget {args.budget},")
-    print(f"{args.dim}-D, LLM {args.backend}:{args.model}, results in {out}")
+    thinking = f", thinking={args.thinking}" if args.backend == "vllm" else ""
+    print(f"{args.dim}-D, LLM {args.backend}:{args.model}{thinking}")
+    print(f"results in {out}")
     experiment()
 
 
