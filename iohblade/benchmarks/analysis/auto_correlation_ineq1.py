@@ -70,6 +70,7 @@ class AutoCorrIneq1(AutoCorrBaseSpec, Problem):
             if self.require_non_negative and np.any(f < 0):
                 raise ValueError("C1 requires f ≥ 0")
 
+            f = self._rescaled(f)
             dx = self.dx
             g = dx * np.convolve(f, f, mode="full")
             I = dx * float(np.sum(f))

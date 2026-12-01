@@ -76,6 +76,22 @@ class AutoCorrBaseSpec:
         self.dx = (2 * self.L) / self.n_bins  # Δx = 0.5 / N
         self.best_known = best_known
 
+    @staticmethod
+    def _rescaled(f: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Return ``f / max|f|``.
+
+        All three ratios are scale invariant, so this leaves the score of a
+        normal input unchanged. Without it, a function with tiny values
+        (around 1e-162) makes ``f * f`` underflow and scores far too well.
+
+        Raises:
+            ValueError: If ``f`` is zero everywhere.
+        """
+        peak = float(np.max(np.abs(f)))
+        if peak == 0.0:
+            raise ValueError("f must not be zero everywhere")
+        return f / peak
+
     def __repr__(self):
         return f"Auto-Correlation Base Class for {self.task_name}, with discretisation level of {self.n_bins}; require non-negative set to {self.require_non_negative}."
 

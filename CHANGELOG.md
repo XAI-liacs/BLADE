@@ -30,6 +30,21 @@
   `method.pareto_front`; the run's result is the front member with the best
   mean objective.
 
+### Bug fixes
+
+- **Auto-correlation inequalities 1-3: tiny functions no longer score too
+  well.** A function with values around 1e-162 made `f * f` underflow, and
+  auto-correlation 1 scored 1.0 (best known 1.5053). The evaluators now
+  divide `f` by `max|f|` first; the ratios are scale invariant, so normal
+  inputs score as before. A function that is zero everywhere is rejected.
+- **Hexagon packing: huge angles or coordinates no longer pass
+  overlapping hexagons.** At angles or coordinates around 1e17 and above,
+  all six vertices of a hexagon rounded to one point, so overlapping
+  hexagons passed (a packing of 11 scored 3.36, best known 3.93). The
+  evaluator now moves the centres around the origin, reduces the angles
+  modulo 60 degrees (the score is invariant to both), and rejects a
+  hexagon whose computed sides are not 1.
+
 ## v1.2.2 (2026-11-26)
 
 Changes since [v1.2.1](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.1).

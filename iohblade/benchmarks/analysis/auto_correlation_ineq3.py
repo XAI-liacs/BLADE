@@ -65,6 +65,7 @@ class AutoCorrIneq3(AutoCorrBaseSpec, Problem):
             if not np.all(np.isfinite(f)):
                 raise ValueError("f must contain only finite values (no nan/inf)")
 
+            f = self._rescaled(f)
             dx = self.dx
             g = dx * np.convolve(f, f, mode="full")
             I = dx * float(np.sum(f))

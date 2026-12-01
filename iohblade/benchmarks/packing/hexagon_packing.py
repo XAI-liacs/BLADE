@@ -152,10 +152,27 @@ class HexagonPacking(PackingBase, Problem):
             if not np.isfinite(A).all():
                 raise ValueError("non-finite values")
 
+            # The score is invariant under translation and under rotating a
+            # hexagon by a multiple of 60 degrees. Move the centres around
+            # the origin and reduce the angles first: at coordinates or
+            # angles around 1e17 the vertices round to the centre, so the
+            # hexagons collapse to points and overlapping ones pass.
+            A = A.copy()
+            A[:, :2] -= A[:, :2].mean(axis=0)
+            A[:, 2] = np.fmod(A[:, 2], math.pi / 3.0)
+
             polys = []
             for i in range(self.n_hex):
                 x, y, th = A[i]
-                polys.append(self._unit_hex_vertices((x, y), th))
+                poly = self._unit_hex_vertices((x, y), th)
+                sides = np.linalg.norm(np.roll(poly, -1, axis=0) - poly, axis=1)
+                if not np.allclose(sides, 1.0, rtol=0.0, atol=1e-9):
+                    raise ValueError(
+                        f"hexagon {i} at ({x:.6g}, {y:.6g}) is not a unit "
+                        "hexagon in floating point; use coordinates of "
+                        "moderate size"
+                    )
+                polys.append(poly)
 
             # Interiors must be disjoint
             for i in range(self.n_hex):
