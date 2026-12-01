@@ -161,5 +161,34 @@ def test_to_dict_and_pickle_roundtrip():
     assert clone.get_prompt() == problem.get_prompt()
 
 
+def test_top_level_imports_are_visible_in_methods():
+    code = """
+import random
+from math import isfinite
+
+class UsesImports:
+    def __init__(self, budget=100, dim=2):
+        self.budget = budget
+        self.dim = dim
+
+    def __call__(self, func):
+        best = float("inf")
+        for _ in range(self.budget):
+            x = [random.uniform(-5, 5) for _ in range(self.dim)]
+            f = func(x)
+            if isfinite(f) and f < best:
+                best = f
+        return best, None
+"""
+    result = small_problem().evaluate(Solution(code=code, name="UsesImports"))
+    assert result.fitness["obj_a"] > 0
+
+
+def test_scipy_is_available_and_announced():
+    problem = BBOB_Pair()
+    assert any(d.startswith("scipy") for d in problem.dependencies)
+    assert "numpy v2, scipy" in problem.get_prompt()
+
+
 def test_registry_key():
     assert registry.resolve("problem", "bbob_pair") is BBOB_Pair

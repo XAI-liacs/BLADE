@@ -26,6 +26,11 @@ from iohblade.fitness import Fitness
 from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, aoc_logger
 
+#: Packages of the evaluation environment (numpy comes with BLADE). SciPy is
+#: included because generated optimisers often use it (``scipy.optimize``,
+#: ``scipy.stats``); the prompt says so.
+DEPENDENCIES = ["pandas==2.2.3", "ioh==0.3.22", "scipy==1.17.1"]
+
 #: Objective names, in the order (function a, function b).
 OBJECTIVES = ("obj_a", "obj_b")
 
@@ -117,7 +122,9 @@ class BBOB_Pair(BBOB_SBOX):
         ioh_dir (str): Folder for IOH analyzer logs of the test runs (and
             of all runs with ``full_ioh_log``). Without it nothing is
             logged.
-        logger, full_ioh_log, dependencies, imports: As for
+        dependencies (list[str] | None): Packages of the evaluation
+            environment (default :data:`DEPENDENCIES`, which includes SciPy).
+        logger, full_ioh_log, imports: As for
             :class:`~iohblade.benchmarks.BBOB.bbob_sboxcost.BBOB_SBOX`.
     """
 
@@ -177,7 +184,7 @@ class BBOB_Pair(BBOB_SBOX):
             problem_type=problem_type,
             full_ioh_log=full_ioh_log,
             ioh_dir=ioh_dir,
-            dependencies=dependencies,
+            dependencies=list(DEPENDENCIES) if dependencies is None else dependencies,
             imports=imports,
         )
 
@@ -198,7 +205,7 @@ class BBOB_Pair(BBOB_SBOX):
                 "reports the score on each family separately."
             )
         self.task_prompt = textwrap.dedent(f"""
-You are a Python expert working on a new optimization algorithm. You can use numpy v2 and some other standard libraries.
+You are a Python expert working on a new optimization algorithm. You can use numpy v2, scipy and the Python standard library.
 Your task is to develop a novel heuristic optimization algorithm for continuous optimization problems.
 The optimization algorithm is evaluated on instances of noiseless {box} functions from two different families of functions (family A and family B), and is scored on each family separately. {families}
 Algorithms can be excellent on one family, on the other, or good on both; all of these trade-offs are of interest. Your task is to write the optimization algorithm in Python code.
@@ -234,10 +241,12 @@ The func() can only be called as many times as the budget allows, not more.
         code = solution.code
         algorithm_name = solution.name
         algorithm_id = solution.id
-        safe_globals = {"np": np, "ioh": ioh, "math": math}
-        local_env = {}
-        exec(code, safe_globals, local_env)
-        alg_cls = local_env[algorithm_name]
+        # One namespace: with separate globals and locals, names imported at
+        # the top of the code (e.g. ``from scipy.optimize import minimize``)
+        # would end up in the locals, invisible inside the class's methods.
+        namespace = {"np": np, "ioh": ioh, "math": math}
+        exec(code, namespace)
+        alg_cls = namespace[algorithm_name]
 
         # Small test run to catch code errors early.
         try:
