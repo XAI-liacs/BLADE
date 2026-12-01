@@ -146,9 +146,19 @@ def _func_desc(problem: Problem, class_name: str) -> str:
 
 
 class _BladeReEvoClient(BaseClient):
-    """Adapter that exposes the interface expected by ReEvo."""
+    """Adapter that exposes the interface expected by ReEvo.
 
-    def __init__(self, llm: LLM, temperature: float = 1.0) -> None:
+    ReEvo asks for its own temperatures: the LLM's temperature, plus 0.3 for
+    the initial population. The base is the BLADE LLM's own temperature
+    (1.0 if it has none), and a requested temperature reaches the provider
+    when it accepts one (:meth:`LLM.query_at_temperature`).
+    """
+
+    def __init__(self, llm: LLM, temperature: float | None = None) -> None:
+        if temperature is None:
+            temperature = getattr(llm, "temperature", None)
+        if not isinstance(temperature, (int, float)):
+            temperature = 1.0
         super().__init__(model=llm.model, temperature=temperature)
         self.llm = llm
 
@@ -157,7 +167,9 @@ class _BladeReEvoClient(BaseClient):
     ):
         responses = []
         for _ in range(n):
-            content = self.llm.query(messages)
+            # The base temperature is the LLM's own: no per-call override.
+            requested = None if temperature == self.temperature else temperature
+            content = self.llm.query_at_temperature(messages, requested)
             responses.append({"message": {"role": "assistant", "content": content}})
         return responses
 

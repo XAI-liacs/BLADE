@@ -44,6 +44,21 @@
   evaluator now moves the centres around the origin, reduces the angles
   modulo 60 degrees (the score is invariant to both), and rejects a
   hexagon whose computed sides are not 1.
+- **EoH follows the run seed.** EoH calls `random.seed(2024)` on Python's
+  global `random` when it starts, so its parent selection was the same for
+  every run seed, and with parallel runs it also reset the random state of
+  the other methods. BLADE now gives each EoH run its own random generator,
+  seeded from the run seed, and ignores EoH's reseed. The new `seed` option
+  fixes EoH's choices (`seed: 2024` reproduces EoH's own behaviour).
+- **ReEvo's initial population gets its higher temperature.** ReEvo asks
+  for the LLM's temperature + 0.3 for its initial population, but BLADE's
+  adapter ignored per-call temperatures. It now passes them on, and uses
+  the LLM's own temperature as ReEvo's base.
+- **Per-call temperatures:** `LLM.query_at_temperature(session,
+  temperature)` passes a temperature to providers that accept one
+  (OpenAI-compatible, DeepSeek, Gemini, Ollama; see
+  `LLM.accepts_temperature`); other providers use their own setting, with
+  a warning.
 
 ## v1.2.2 (2026-11-26)
 

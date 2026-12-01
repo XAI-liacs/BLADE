@@ -1,9 +1,11 @@
 import ast
 import contextlib
+import importlib
 import json
 import logging
 import math
 import os
+import random
 import re
 import tempfile
 import textwrap
@@ -101,6 +103,39 @@ class _BladePrompts:
 # patched once (_install_eoh_patches) and read the LLM and output folder of
 # the run in the current thread from here.
 _EOH_RUN = threading.local()
+
+
+class _RunRandom:
+    """Stand-in for the ``random`` module inside EoH.
+
+    EoH calls ``random.seed(2024)`` on the global ``random`` module when it
+    starts, so every run made the same parent choices whatever BLADE's run
+    seed, and with parallel runs it also reset the random state of the
+    other methods. EoH's modules get this object as their ``random``
+    instead: ``seed`` does nothing, and every other function uses the
+    current thread's run generator (``_EOH_RUN.rng``), which BLADE seeds
+    per run. Outside an EoH run it falls back to the ``random`` module.
+    """
+
+    def seed(self, *args, **kwargs) -> None:
+        """Ignore EoH's fixed reseed (the run generator is seeded by BLADE)."""
+
+    def __getattr__(self, name: str):
+        rng = getattr(_EOH_RUN, "rng", None)
+        return getattr(rng if rng is not None else random, name)
+
+
+_RUN_RANDOM = _RunRandom()
+# EoH modules that use ``random`` (the fixed reseed is in the first two).
+_EOH_RANDOM_MODULES = (
+    "eoh.eoh",
+    "eoh.methods.eoh.eoh",
+    "eoh.methods.selection.prob_rank",
+    "eoh.methods.selection.roulette_wheel",
+    "eoh.methods.selection.tournament",
+    "eoh.methods.selection.equal",
+    "eoh.methods.management.ls_sa",
+)
 
 _DESC_BRACES = re.compile(r"\{(.*?)\}", re.DOTALL)
 _DESC_LINE = re.compile(r"#\s*Description\s*:\s*(.*)", re.IGNORECASE)
@@ -251,6 +286,13 @@ def _install_eoh_patches() -> None:
             eoh_interface_EC.jsonlines = _JsonlinesToRunFolder(
                 eoh_interface_EC.jsonlines
             )
+        for module_name in _EOH_RANDOM_MODULES:
+            try:
+                module = importlib.import_module(module_name)
+            except ImportError:
+                continue
+            if getattr(module, "random", None) is random:
+                module.random = _RUN_RANDOM
 
 
 # Evaluations EoH makes, read from the installed ``eoh`` package
@@ -360,7 +402,19 @@ class EoH(Method):
             llm (LLM): The LLM instance to use for solution generation.
             budget (int): The maximum number of evaluations.
             name (str): The name of the method.
-            kwargs: Additional arguments for configuring EoH.
+            kwargs: Additional arguments for configuring EoH:
+
+                * ``pop_size`` (default 4): EoH's population size. EoH's
+                  library default is 5 and the paper used 10-20 with larger
+                  budgets; 4 leaves 12 generations of 4 operators x 4
+                  offspring after the 8 initial evaluations of a budget of
+                  200 (see ``_eoh_schedule``).
+                * ``timeout`` (default 600): EoH's own evaluation timeout in
+                  seconds; the problem's timeout applies as well.
+                * ``seed`` (default None): seed of EoH's random choices
+                  (parent selection). By default they follow BLADE's run
+                  seed; EoH itself always reseeds with 2024, which BLADE
+                  disables (use ``seed: 2024`` to reproduce that).
         """
         super().__init__(llm, budget, name)
         self.kwargs = kwargs
@@ -385,6 +439,12 @@ class EoH(Method):
             output_dir = self._output_dir(problem, stack)
             _EOH_RUN.llm = self.llm
             _EOH_RUN.output_dir = output_dir
+            # A random stream of its own per run: from the ``seed`` option,
+            # else drawn from the global generator BLADE seeded for this run.
+            seed = self.kwargs.get("seed")
+            _EOH_RUN.rng = random.Random(
+                random.getrandbits(64) if seed is None else seed
+            )
             stack.callback(_EOH_RUN.__dict__.clear)
             requested_pop_size = self.kwargs.get("pop_size", 4)
             paras = Paras()

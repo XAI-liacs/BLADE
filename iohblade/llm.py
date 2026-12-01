@@ -4,6 +4,7 @@ LLM modules to connect to different LLM providers. Also extracts code, name and 
 
 import copy
 import importlib
+import inspect
 import logging
 import random
 import re
@@ -364,6 +365,54 @@ class LLM(ABC):
 
         return message
 
+    def accepts_temperature(self) -> bool:
+        """Whether ``query`` can pass a per-call ``temperature`` to the provider.
+
+        True when the provider's ``_query`` takes a ``temperature`` argument
+        or arbitrary keyword arguments (OpenAI-compatible, DeepSeek, Gemini,
+        Ollama); for a ``Multi_LLM`` only when all its LLMs do.
+
+        Returns:
+            bool: True if a per-call temperature reaches the provider.
+        """
+        try:
+            params = inspect.signature(self._query).parameters.values()
+        except (TypeError, ValueError):
+            return False
+        return any(
+            p.name == "temperature" or p.kind is inspect.Parameter.VAR_KEYWORD
+            for p in params
+        )
+
+    def query_at_temperature(self, session: list, temperature: float | None):
+        """Query with a per-call sampling temperature, where supported.
+
+        Methods such as ReEvo and ShinkaEvolve ask for a different temperature
+        for some calls. The temperature is passed on when the provider accepts
+        it (see :meth:`accepts_temperature`); otherwise the LLM's own setting
+        is used and a warning is given once.
+
+        Args:
+            session: The messages to send.
+            temperature: The temperature for this call, or None for the
+                LLM's own setting.
+
+        Returns:
+            str: The text of the response.
+        """
+        if temperature is None or temperature == getattr(self, "temperature", None):
+            return self.query(session)
+        if not self.accepts_temperature():
+            if not getattr(self, "_warned_temperature", False):
+                self._warned_temperature = True
+                warnings.warn(
+                    f"{type(self).__name__} does not take a per-call "
+                    f"temperature; requested {temperature} is ignored.",
+                    stacklevel=2,
+                )
+            return self.query(session)
+        return self.query(session, temperature=temperature)
+
     def _log_call(self, session: list, message: str | None):
         """Log the prompt and the response of one call with tokens and cost.
 
@@ -612,6 +661,9 @@ class Multi_LLM(LLM):
             return llm._query(session_messages, **kwargs)
         finally:
             self.last_usage = getattr(llm, "last_usage", None)
+
+    def accepts_temperature(self) -> bool:
+        return all(llm.accepts_temperature() for llm in self.llms)
 
     def get_config(self) -> list[dict[str, Any]]:
         config_data = []
