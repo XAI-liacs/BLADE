@@ -4,6 +4,10 @@
 
 ### Changes
 
+- **LLM price table checked on 2026-12-03.** Claude Mythos 5.2, 5.1 and 5
+  added; Claude Fable 5.1 cache reads, GPT-5.6 Sol and Gemini 4 Carbon/Argon
+  repriced; retired `claude-sonnet-4-5`, `gemini-2.5-pro` and
+  `gemini-2.5-flash` removed (their calls now cost 0).
 - **LLaMEA variants** (#255). The `llamea` method takes `variant`, one of
   LLaMEA 1.6's ready-made configurations: `hpo` (LLaMEA-HPO, `HPO: true`,
   (5+5)), `bo` (LLaMEA-BO, (4+16), crossover 0.6) or `sage` (LLaMEA-SAGE,

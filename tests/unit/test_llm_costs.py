@@ -77,8 +77,8 @@ def test_price_table_is_dated_and_has_current_claude_models():
         ("claude-haiku-4-5@20251001", "claude-haiku-4-5"),
         ("claude-haiku-4-5-20251001", "claude-haiku-4-5"),
         ("anthropic.claude-opus-5-5", "claude-opus-5-5"),
-        ("anthropic.claude-sonnet-4-5-v1:0", "claude-sonnet-4-5"),
-        ("models/gemini-2.5-flash", "gemini-2.5-flash"),
+        ("anthropic.claude-sonnet-4-6-v1:0", "claude-sonnet-4-6"),
+        ("models/gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
     ],
 )
 def test_model_price_recognises_snapshots_and_prefixes(name, key):
@@ -197,7 +197,7 @@ def test_anthropic_usage():
 
 def test_gemini_usage_adds_thinking_tokens():
     response = SimpleNamespace(
-        model_version="gemini-2.5-flash",
+        model_version="gemini-3.5-flash-lite",
         usage_metadata=SimpleNamespace(
             prompt_token_count=1200,
             cached_content_token_count=200,
@@ -209,7 +209,7 @@ def test_gemini_usage_adds_thinking_tokens():
         input_tokens=1000,
         output_tokens=1000,
         cache_read_tokens=200,
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
     )
 
 
@@ -299,11 +299,11 @@ def test_claude_refusal_still_records_usage(mocker):
 
 
 def test_gemini_query_records_usage(mocker):
-    llm = Gemini_LLM(api_key="fake", model="gemini-2.5-flash")
+    llm = Gemini_LLM(api_key="fake", model="gemini-3.5-flash-lite")
     chat = mocker.MagicMock()
     chat.send_message.return_value = SimpleNamespace(
         text="OK",
-        model_version="gemini-2.5-flash",
+        model_version="gemini-3.5-flash-lite",
         usage_metadata=SimpleNamespace(
             prompt_token_count=10,
             cached_content_token_count=None,
