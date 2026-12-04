@@ -8,7 +8,7 @@ set -u
 F=${1:-f20}
 GPU=${2:-2}
 cd "$(dirname "$0")/../../../.."  # BLADE root
-export MI_CACHE=${MI_CACHE:-/local/steinnvan/cache}
+export MI_CACHE=${MI_CACHE:-$HOME/.cache/blade-mi}
 source experiments/mi/env.sh >/dev/null 2>&1
 export MLFLOW_DISABLE_AGENT_HINT=1 CUDA_VISIBLE_DEVICES=$GPU
 S=experiments/mi/exp05_steering/scripts

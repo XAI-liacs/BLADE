@@ -177,7 +177,7 @@ adaptive,312,adaptive-312,46,33245b42-afbf-4fdc-8911-20d3d77e58ef,f10a8f12-7807-
   File ""/tmp/blade_env_117s_mbg/3ce0fc546b144556b99634a647026fb4_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7471007554126035,0.7472093045285184,0.9892665474060823,0.9948516050878256,1.0,1.0
@@ -1068,7 +1068,7 @@ prompt_exploit,308,prompt_exploit-308,18,edb486bc-f9b3-4b1a-94e0-bdf731032f93,d1
   File ""/tmp/blade_env_117s_mbg/44c1583279af495a9e83a54a7968e4cf_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7211981029965606,0.7479008821446353,0.9877007174581482,0.9955160092482309,0.0,1.0
@@ -1803,7 +1803,7 @@ adaptive,313,adaptive-313,63,1ce9247a-4872-483b-88ea-9b1951caeeea,9cbd54b2-db3b-
   File ""/tmp/blade_env_7zye53pz/a5b5a687589242cebbd949640d29b8be_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 71, in __call__
   File ""/tmp/blade_env_7zye53pz/lib64/python3.12/site-packages/sklearn/neighbors/_regression.py"", line 248, in predict
@@ -2063,7 +2063,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_7zye53pz/c487511bf57c473a946bb52f9fb49ee1_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 87, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3271,7 +3271,7 @@ adaptive,310,adaptive-310,95,2c0ad929-6f1e-45e4-95ad-65f08ef92f9f,3095e836-e5fe-
   File ""/tmp/blade_env_y4syg3f2/1f38d7e3b3d8443fbc5551c8a5ac8bb2_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7191039893374226,0.7479504448056546,0.9878649981039059,0.9964411002084499,0.0,1.0
@@ -4221,7 +4221,7 @@ prompt_exploit,310,prompt_exploit-310,24,3bde5f93-7620-4d3c-840b-94149ea330b0,bb
   File ""/tmp/blade_env_y4syg3f2/99d7fa91928d418e80665a6730247ff0_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 59, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4907,7 +4907,7 @@ adaptive,315,adaptive-315,50,97c3effa-c798-496a-adb0-ac3140a3bf17,4f3cf4fd-9374-
   File ""/tmp/blade_env_1ffr1k17/ab24c40daccf495ba4bb914c40f7ed8e_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7472194770835443,0.7478205013703532,0.9893182532202325,0.9933736113817969,0.0,1.0
@@ -5398,10 +5398,10 @@ exploit,315,exploit-315,19,a912c708-e5be-4857-8615-aacc53d8e485,f21e579c-b70a-4d
   File ""/tmp/blade_env_1ffr1k17/000141c1447e4d23ba457f08663648ea_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 85, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 85, in evaluate
     algorithm(target)
   File ""<string>"", line 71, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 131, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 131, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -5553,7 +5553,7 @@ explore,311,explore-311,25,e83f1a4b-bd6d-457a-a1d0-0da367bb239d,b14e09aa-4069-43
   File ""/tmp/blade_env_1ffr1k17/5e567f7b067242df98b42d43bc435d80_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7473437262173612,0.7473437262173612,0.9881987577639751,0.9904513888888888,1.0,1.0
@@ -5956,7 +5956,7 @@ prompt_exploit,315,prompt_exploit-315,60,d29925cb-1b84-48ca-9ec3-b0b2bed82589,57
   File ""/tmp/blade_env_1ffr1k17/16206844bf234dbea573acd5c0212940_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 52, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

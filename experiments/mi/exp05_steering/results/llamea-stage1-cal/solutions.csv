@@ -715,10 +715,10 @@ adaptive_cal,303,adaptive_cal-303,33,1427e14d-636c-41bf-a8d8-1e08a67c141a,621f25
   File ""/tmp/blade_env_3lfi72sj/ee916910977a4853acba0e84637b361d_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 85, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 85, in evaluate
     algorithm(target)
   File ""<string>"", line 50, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 131, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 131, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

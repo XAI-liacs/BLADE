@@ -317,7 +317,7 @@ ValueError: all the input array dimensions except for the concatenation axis mus
   File ""/tmp/blade_env_6576cr2c/b97a7b9ff84e438b84663a2cbafe00cb_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 38, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

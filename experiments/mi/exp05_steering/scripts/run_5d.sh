@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../../../.."  # BLADE root
 source experiments/mi/env.sh >/dev/null 2>&1
 export MLFLOW_DISABLE_AGENT_HINT=1
 S=experiments/mi/exp05_steering/scripts
-LOGS=${MI_CACHE:-/local/steinnvan/cache}/logs
+LOGS=${MI_CACHE:-$HOME/.cache/blade-mi}/logs
 PY=".venv/bin/python -X faulthandler"
 
 for pid in "$@"; do

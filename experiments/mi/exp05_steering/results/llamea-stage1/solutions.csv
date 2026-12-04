@@ -144,7 +144,7 @@ adaptive,304,adaptive-304,17,47f3ae48-d050-41d9-b274-82574c395f3d,61b86881-1234-
   File ""/tmp/blade_env_aq5tobfj/319fa3ca1a564f8da0ad38354e697517_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7214702075282952,0.7478548108711336,0.9918827508455468,0.9938304248193196,1.0,1.0
@@ -880,7 +880,7 @@ adaptive,301,adaptive-301,86,f7ee8d20-e6a9-4590-951d-df8e040caa58,b7089d5c-e3db-
   File ""/tmp/blade_env__ppi039x/370dcfefc0c349a59fc3d2fef786f4d1_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 64, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1242,7 +1242,7 @@ prompt_exploit,305,prompt_exploit-305,48,318a08f6-f1ba-4b0f-9fe7-2c8d879d57a9,23
   File ""/tmp/blade_env__ppi039x/e175a7585fdd49588fbce858c3f78a71_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 22, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1791,7 +1791,7 @@ adaptive,306,adaptive-306,81,87d7e8b5-ecd4-4c6d-8fe0-b42efdfe84a2,19c7dc5b-d84d-
   File ""/tmp/blade_env_dj2n455a/8b978ea471e7426d8ba283a999186e9c_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 46, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 46, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7217372929027344,0.7479028888676404,0.9878672985781991,0.9954914337240758,0.0,1.0
@@ -2525,7 +2525,7 @@ adaptive,307,adaptive-307,50,5b318a82-f81e-4823-abd4-b640c6d45f15,34bfe831-613b-
   File ""/tmp/blade_env_1ct05y26/d67592299ab74118806e3f672e286323_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 82, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2936,7 +2936,7 @@ prompt_explore,303,prompt_explore-303,53,eb6bcd83-74b9-4d2c-89aa-e9ca2f368654,40
   File ""/tmp/blade_env_1ct05y26/3dc767ee7140427685b5074ce1affd79_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 54, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 54, in evaluate
     algorithm(problem)
   File ""<string>"", line 21, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

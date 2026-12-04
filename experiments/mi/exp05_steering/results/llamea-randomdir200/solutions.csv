@@ -379,10 +379,10 @@ randomdir,310,randomdir-310,89,8ed66f31-fcc4-434f-93f1-06c2548c14ff,9ff3ccfa-3dc
   File ""/tmp/blade_env_ugefr3i5/e06a07e9bf454945a1ceac85e9b32935_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 86, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 86, in evaluate
     algorithm(target)
   File ""<string>"", line 115, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 132, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 132, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1253,7 +1253,7 @@ randomdir,309,randomdir-309,130,04edc973-ad50-46d9-8d20-a6bc393a62db,5696098e-c8
   File ""/tmp/blade_env_fn7fhs22/18fcda9baf4542bcbb8288797deaba0a_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7213647098862574,0.7475829709768819,0.9906661009758168,0.9973278270375319,1.0,1.0

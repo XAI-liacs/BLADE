@@ -333,10 +333,10 @@ anneal,304,anneal-304,70,57ea1c00-916c-478b-ba87-fcdb3398f164,59e558cb-e195-4522
   File ""/tmp/blade_env_n_xrx8eu/663933736d4742688979db3288f02b54_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 86, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 86, in evaluate
     algorithm(target)
   File ""<string>"", line 99, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 132, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 132, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1123,7 +1123,7 @@ anneal,301,anneal-301,36,c11c657c-65b2-49d5-b39a-b46ab6a1f2ba,3a0fe890-76f5-493d
   File ""/tmp/blade_env_h_oescuk/269cac6e38d04bcdac4cba2d07daf11a_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 55, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 55, in evaluate
     algorithm(problem)
   File ""<string>"", line 33, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2070,7 +2070,7 @@ anneal,313,anneal-313,146,9181abfd-1ff1-4249-a196-4abf06a72a7c,157982df-fcf4-445
   File ""/tmp/blade_env_h_oescuk/544e42c234304251a7a615994476c3e4_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 55, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 55, in evaluate
     algorithm(problem)
   File ""<string>"", line 168, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2424,7 +2424,7 @@ anneal,302,anneal-302,188,7c973360-2985-422a-88e6-f453e180b913,1fdc9dd9-e599-468
   File ""/tmp/blade_env_dx80cpnq/6652518deffb425f855b39a93f58ce33_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 55, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 55, in evaluate
     algorithm(problem)
   File ""<string>"", line 57, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3482,7 +3482,7 @@ anneal,307,anneal-307,44,9e9edd55-83ff-4acf-8e61-f9f20545517b,b6281247-7f18-497a
   File ""/tmp/blade_env_apuv629c/9ad908c2d09a406cb9f58eaf14e57ea2_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     exec(code, safe_globals, local_env)
   File ""<string>"", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7216313044718697,0.7479086642283954,0.9903790087463556,0.9952994896588773,0.0,1.0

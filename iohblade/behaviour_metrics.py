@@ -14,8 +14,6 @@ Many metrics also accept optional keyword arguments such as `bounds`
 (the search space lower/upper bounds) or `radius`.
 
 All functions return a scalar float unless stated otherwise.
-
-Author: Niki van Stein (May 2025)
 """
 
 from __future__ import annotations

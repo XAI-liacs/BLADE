@@ -170,7 +170,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_58qa23yk/951d1ddcd11240c8a70c16b782d51635_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""BayesianReflectivityOptimizer"", line 58, in __call__
   File ""/tmp/blade_env_58qa23yk/lib64/python3.12/site-packages/scipy/optimize/_minimize.py"", line 784, in minimize
@@ -1512,10 +1512,10 @@ explore,403,explore-403,97,c39ede51-8f87-4646-9f75-45526a2038f1,0f5f2d65-a137-4e
   File ""/tmp/blade_env_58qa23yk/4cb20bb113a8469c922da2a827403779_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AdaptiveBraggOptimizer"", line 83, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1827,10 +1827,10 @@ randomdir,403,randomdir-403,85,2bbc1611-b96d-4b53-bc33-10dd680a59f7,9abc727c-9b4
   File ""/tmp/blade_env_58qa23yk/77d94d5abe4a459ca79f988f169928a7_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.644913596512675,0.7217401312220029,0.9931582654190563,0.9982741510980714,1.0,1.0
@@ -2134,10 +2134,10 @@ anneal,404,anneal-404,46,607ae970-540e-433b-8fb3-6124af7785d6,39f030ce-bafe-4aea
   File ""/tmp/blade_env_a8gfu77l/bd9b3a07a6e1431794c3b995243c2fc8_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumSimulatedAnnealingOptimizer"", line 62, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2552,10 +2552,10 @@ exploit,401,exploit-401,3,8df8cd4a-7189-494e-9027-0818f98165ec,,0,init,b_explora
   File ""/tmp/blade_env_a8gfu77l/d5cd58fbcc8249989ab50daca9d4979b_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.6427603321305606,,0.9974036622027876,,1.0,
@@ -2912,7 +2912,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_a8gfu77l/3a5bfd3b0964425a8846e08d29919139_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumHarmonicMirrorOptimization"", line 48, in __call__
   File ""QuantumHarmonicMirrorOptimization"", line 92, in _apply_quantum_refinement
@@ -2969,10 +2969,10 @@ explore,401,explore-401,2,40102ceb-eb7d-4a51-92d1-5f497167a406,,0,init,b_explora
   File ""/tmp/blade_env_a8gfu77l/673091d86b3541fba91dbb28eb1f5b7c_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7475229642980767,,0.9976230425055929,,1.0,
@@ -3002,10 +3002,10 @@ explore,401,explore-401,15,ce263afd-ce40-4958-aaf3-aad847bd94a1,40102ceb-eb7d-4a
   File ""/tmp/blade_env_a8gfu77l/51f14fa1ae2d4f87b43a5abb2ae10185_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.0,0.0,0.0,0.0,0.0,0.0
@@ -3236,7 +3236,7 @@ explore,404,explore-404,54,c4ca9d03-733d-4a3e-8362-af4d2f395f45,59b6c91f-d4fb-4a
   File ""/tmp/blade_env_a8gfu77l/3539b7d823204e2984d88d54148c54d1_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumReflectiveGeneticAlgorithm"", line 100, in __call__
   File ""/tmp/blade_env_a8gfu77l/lib64/python3.12/site-packages/numpy/__init__.py"", line 778, in __getattr__
@@ -3557,7 +3557,7 @@ randomdir,404,randomdir-404,32,89864d1f-6f6d-4a9d-b31b-8df617e42ce2,8ad5c5da-3ec
   File ""/tmp/blade_env_a8gfu77l/d93be8feaec34d189819c18b3ece079a_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""BraggMirrorOptimizer"", line 112, in __call__
   File ""/tmp/blade_env_a8gfu77l/lib64/python3.12/site-packages/sklearn/preprocessing/_data.py"", line 1157, in inverse_transform
@@ -3604,7 +3604,7 @@ randomdir,404,randomdir-404,58,adef3203-fdff-476f-a8bd-2b000ee4cfe1,60b3347e-fe6
   File ""/tmp/blade_env_a8gfu77l/f91b2daf3339401bb71fcc0ccbc31df6_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumBraggOptimizer"", line 75, in __call__
   File ""/tmp/blade_env_a8gfu77l/lib64/python3.12/site-packages/sklearn/decomposition/_base.py"", line 197, in inverse_transform
@@ -4378,10 +4378,10 @@ exploit,402,exploit-402,36,ee9b570e-cd38-4256-84a4-e4e9b3ad7f75,a625b8de-ef51-48
   File ""/tmp/blade_env_lonp2sho/879054ea3ac142f48d3ea285a94362bf_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.6431014140713776,0.64506629383067,0.9959877123691304,0.9968713335940556,1.0,1.0
@@ -4401,11 +4401,11 @@ exploit,402,exploit-402,46,c95f88b2-9ef5-4a12-b5ff-2037f53eefa9,a436f281-0af9-4e
   File ""/tmp/blade_env_lonp2sho/6e56246d0bd841f9acb6409f27c257fc_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumAdaptiveHarmonySearch"", line 44, in __call__
   File ""QuantumAdaptiveHarmonySearch"", line 130, in _track_best
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4468,10 +4468,10 @@ exploit,402,exploit-402,79,9ce90dc7-231e-41d3-a411-47797ff4cd9a,0e342d7d-f8f9-48
   File ""/tmp/blade_env_lonp2sho/4e3a436e191b4923ba743759d0907d07_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumGradientBraggOptimizer"", line 71, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4484,7 +4484,7 @@ exploit,402,exploit-402,81,dc62ff7c-f99d-4673-b510-0f662bad9b01,a436f281-0af9-4e
   File ""/tmp/blade_env_lonp2sho/faf3044496ce43d39470290575c007c0_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumSymmetryAnnealingOptimizer"", line 94, in __call__
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/sklearn/decomposition/_base.py"", line 197, in inverse_transform
@@ -4627,12 +4627,12 @@ exploit,405,exploit-405,38,0ba844d1-4c8c-4f87-b11e-b3865b025640,08934d2b-bdcb-43
   File ""/tmp/blade_env_lonp2sho/2bced9c89a7c43f79568e322f9f30eb5_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AdaptiveAntColonyOptimizer"", line 64, in __call__
   File ""AdaptiveAntColonyOptimizer"", line 97, in _construct_path
   File ""AdaptiveAntColonyOptimizer"", line 46, in _call_func
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4681,7 +4681,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/f2989b0e55544bba92756ad1a4800e78_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSymmetryDrivenRefinement"", line 77, in __call__
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_minimize.py"", line 1027, in minimize_scalar
@@ -4690,7 +4690,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_optimize.py"", line 2336, in _minimize_scalar_bounded
     fx = func(x, *args)
          ^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4710,7 +4710,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/b703c11f3981407bbe3063291d9f967d_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SymmetryDrivenHybridDE"", line 64, in __call__
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_minimize.py"", line 1027, in minimize_scalar
@@ -4719,7 +4719,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_optimize.py"", line 2336, in _minimize_scalar_bounded
     fx = func(x, *args)
          ^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4732,7 +4732,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/f76662e589df46d99912f7de25bbc0b8_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SymmetryDrivenHybridGA"", line 66, in __call__
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_minimize.py"", line 1027, in minimize_scalar
@@ -4741,7 +4741,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/lib64/python3.12/site-packages/scipy/optimize/_optimize.py"", line 2336, in _minimize_scalar_bounded
     fx = func(x, *args)
          ^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4781,10 +4781,10 @@ exploit,405,exploit-405,81,c61a8147-4571-45f7-be5e-b08f544251b0,487bc398-2bc2-47
   File ""/tmp/blade_env_lonp2sho/1a3a9524623c42f2a33a8ba065d2c375_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SymmetryBoostedReflectivityOpt"", line 73, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4798,7 +4798,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_lonp2sho/a8e9be5ded5a4c62bedf82bd06cd3333_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AdaptiveReflectivityDrivenMirrorOptimization"", line 139, in __call__
   File ""AdaptiveReflectivityDrivenMirrorOptimization"", line 119, in _hybrid_learning_update
@@ -5028,10 +5028,10 @@ explore,405,explore-405,12,d5a6a06e-726e-4d36-8415-81278f456fc5,55f2804c-6193-49
   File ""/tmp/blade_env_lonp2sho/78362fd184f14b01aecb01ec20dea1b8_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""TopologyParticleSwarmOptimizer"", line 26, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

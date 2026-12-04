@@ -737,7 +737,7 @@ e7dca9de36564be3ad4bd65c5d9e9696,scored,new,main-gemma-3-12b/shard-3/run-LLaMEA-
   File ""/tmp/blade_env_zkkqi9xv/eecd103cfee9467f9af5f543266eafba_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 51, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -793,7 +793,7 @@ ac6adca96266498a86268a61d21dec66,scored,simplify,main-gemma-3-12b/shard-1/run-LL
   File ""/tmp/blade_env_zkkqi9xv/77eb833a7b3e4eff926c984403a23f76_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 91, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -823,7 +823,7 @@ ac6adca96266498a86268a61d21dec66,scored,simplify,main-gemma-3-12b/shard-1/run-LL
   File ""/tmp/blade_env_zkkqi9xv/e60444b316054c6f8cd913b86c90af5a_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 76, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 76, in evaluate
     algorithm(f_new)
   File ""<string>"", line 72, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -837,7 +837,7 @@ ac6adca96266498a86268a61d21dec66,scored,simplify,main-gemma-3-12b/shard-1/run-LL
   File ""/tmp/blade_env_zkkqi9xv/7788ae763f00422b87960d2808a475d5_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 72, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1151,7 +1151,7 @@ On line: self.personal_best_positions[j] = np.copy(candidate_position)",,3.37244
   File ""/tmp/blade_env_zkkqi9xv/c6459756cc4d41dc96a06ed44406c9ec_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 59, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1164,7 +1164,7 @@ On line: if new_position[j] < func.bounds.lb:",,3.3629939556121826,False,,0.0,,0
   File ""/tmp/blade_env_zkkqi9xv/95a0c4385c87415e834bdff620c78fe9_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 50, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1175,7 +1175,7 @@ TypeError: __call__(): incompatible function arguments. The following argument t
   File ""/tmp/blade_env_zkkqi9xv/5a34fd84f0004bf8ac5ab83bc4c66358_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 58, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1188,7 +1188,7 @@ On line: self.personal_best_positions[0] = np.copy(self.positions)",,3.367024898
   File ""/tmp/blade_env_zkkqi9xv/d3cb520e3ae04307a7f6de00c1f300ba_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 54, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2374,7 +2374,7 @@ d53045eacbf8451f9a26597d20b5ae65,scored,simplify,main-gemma-3-12b/shard-3/run-LL
   File ""/tmp/blade_env_v3d4y_1j/7507730aac814e409cc843d8e4d1ea44_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 54, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2623,7 +2623,7 @@ f48cf8613c3a44129fdefaa31747e160,error,new,prescreen-gemma-3-12b/shard-3/run-LLa
   File ""/tmp/blade_env_v3d4y_1j/5c0fbe5799e942ad934fd353c3bffc6b_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 49, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2934,7 +2934,7 @@ On line: landscape_metric[i] += np.abs((f_plus - f_minus) / (2 * delta))",,3.486
   File ""/tmp/blade_env_nn8gxpid/a46cc38dcfed44a796c82d7050c34e94_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 78, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3051,7 +3051,7 @@ f3d8c7a5ad1141eeac3c1a49bfedc155,scored,refine,main-gemma-3-12b/shard-3/run-LLaM
   File ""/tmp/blade_env_hre1w5i2/0014c3e45e22411d8a7a9e6f4280b821_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 87, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3521,7 +3521,7 @@ deedda407a6f46d4a9f31f3152b1ef03,scored,new,main-gemma-3-12b/shard-3/run-LLaMEA-
   File ""/tmp/blade_env_hre1w5i2/30a7b1405ff940b2878d6f9f2b76abc9_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 52, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3700,7 +3700,7 @@ On line: particles[j, perturbed_dim] = np.clip(particles[j, perturbed_dim], func
   File ""/tmp/blade_env_hre1w5i2/f137cc6eb683484392cd441817dc97fe_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 84, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4027,7 +4027,7 @@ c1042b2b4b0a4abc993b17c85c89722b,error,new,prescreen-gemma-3-12b/shard-2/run-LLa
   File ""/tmp/blade_env_hre1w5i2/fc9f65b94bc8405e8c30e523806c33ee_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 51, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4078,7 +4078,7 @@ On line: improvement = current_best_value - previous_best_value",,3.561194896697
   File ""/tmp/blade_env_hre1w5i2/6bb306aecd734213b80b3b0c8743cc88_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 58, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4424,7 +4424,7 @@ a360e17a6b0b42488d052d52f636fb3e,scored,new,main-gemma-3-12b/shard-1/run-LLaMEA-
   File ""/tmp/blade_env_6v76z7g6/2f81dd1e712b40ca9b68fe8f0222b511_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 43, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4878,7 +4878,7 @@ ValueError: operands could not be broadcast together with shapes (3,) (2,) (2,) 
   File ""/tmp/blade_env_6v76z7g6/9b9e6824b4c249848e6a902ed8b83f1f_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 75, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6199,7 +6199,7 @@ On line: local_position[0] = pos",,3.3658671379089355,False,0.4920269263200832,0
   File ""/tmp/blade_env_i3r9t8md/bf42d909d67c4016891c3265c1fb9158_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 70, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6637,7 +6637,7 @@ fa23c5ef89bd4b86b9d8dd23d36f6839,scored,refine,main-gemma-3-12b/shard-3/run-LLaM
   File ""/tmp/blade_env_h49l0avx/708cbbe8c71d4177a8c513e5d4ee10c9_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 53, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6672,7 +6672,7 @@ fa23c5ef89bd4b86b9d8dd23d36f6839,scored,refine,main-gemma-3-12b/shard-3/run-LLaM
   File ""/tmp/blade_env_h49l0avx/94e8c06434294ff48141e0f3c8befa4e_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 58, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6923,7 +6923,7 @@ f9824cebf5fa4023b02321c2db8fc97b,scored,new,main-gemma-3-12b/shard-2/run-LLaMEA-
   File ""/tmp/blade_env_h49l0avx/9f630c65bb214e93bde874f6f9bd928b_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 47, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 47, in evaluate
     algorithm(problem)
   File ""<string>"", line 57, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:

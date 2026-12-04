@@ -395,11 +395,11 @@ adaptive,404,adaptive-404,34,9a7e3992-7ffb-42fa-9288-73375b658d5b,d1d44a6a-e94a-
   File ""/tmp/blade_env_p9ag5k82/4f44cfb1c74842408ca95aecc7e1767e_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SymmetryGuidedParticleSwarmOptimization"", line 63, in __call__
   File ""SymmetryGuidedParticleSwarmOptimization"", line 87, in local_search
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -987,11 +987,11 @@ prompt_explore,400,prompt_explore-400,10,0105c56c-879e-4561-8534-11b6cfe77861,1d
   File ""/tmp/blade_env_p9ag5k82/ca89098a6c3d4ab1bd088924d1e27b76_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AMER"", line 25, in __call__
   File ""AMER"", line 56, in _evaluate_region
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1121,10 +1121,10 @@ prompt_explore,402,prompt_explore-402,0,cf15e8c2-eff6-4100-8d7b-554e68c6b6c2,,0,
   File ""/tmp/blade_env_p9ag5k82/fd01972305234ea490e539d6f85ea364_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""PeriodicDifferentialEvolution"", line 21, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1171,10 +1171,10 @@ prompt_explore,402,prompt_explore-402,17,746a13a9-c003-49de-baf3-62a5e087e6d3,cf
   File ""/tmp/blade_env_p9ag5k82/a20843741f0648de8079c35f05204a17_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSymmetricDifferentialEvolutionWithAdaptivePeriodicityAndGlobalExploration"", line 28, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1186,10 +1186,10 @@ prompt_explore,402,prompt_explore-402,18,0451c3f3-6a33-492a-b71f-00d5a0821bac,cf
   File ""/tmp/blade_env_p9ag5k82/764a30d522c243dd9553d8ac6c9a60ac_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSymmetricDEWithAdaptivePeriodicityAndDynamicExploration"", line 26, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1205,10 +1205,10 @@ prompt_explore,402,prompt_explore-402,21,41d02372-0f62-4da4-b82b-cfd89d94278f,cf
   File ""/tmp/blade_env_p9ag5k82/ab250a7179e34bcdb7d2e47d8b0fc725_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SymmetricPeriodicDifferentialEvolution"", line 28, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1221,10 +1221,10 @@ prompt_explore,402,prompt_explore-402,23,82fe7568-6b8f-4555-87a4-a45a45e4cad0,cf
   File ""/tmp/blade_env_p9ag5k82/c1aaf7f0f7214eb192b6ba0e5d007b30_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AdaptiveSymmetricDifferentialEvolution"", line 22, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1239,10 +1239,10 @@ prompt_explore,402,prompt_explore-402,25,8527c9d9-e91f-4928-81f7-305dc37fabe4,cf
   File ""/tmp/blade_env_p9ag5k82/db0e7275ade3471c9a2c227e97216589_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSymmetricDEWithAdaptivePeriodicityAndExplorationBias"", line 31, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1257,10 +1257,10 @@ prompt_explore,402,prompt_explore-402,27,d44aa4c6-165b-4287-9031-4a6010bfdc59,cf
   File ""/tmp/blade_env_p9ag5k82/8e1c9830dd1c4074b1b30991758e7ad5_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSymmetricAntColonyOptimizationWithDynamicInformationSharingAndLayerwiseExploration"", line 30, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -1312,10 +1312,10 @@ prompt_explore,402,prompt_explore-402,54,de3a9a09-a75f-43d2-9930-721632a16235,29
   File ""/tmp/blade_env_p9ag5k82/3d6c7b49fc374ecd9f169cf10eecd4fe_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""QuantumInspiredMultiStrategyOptimization"", line 83, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2057,10 +2057,10 @@ prompt_exploit,401,prompt_exploit-401,17,2e491869-9182-4277-b41c-330d2fb31145,47
   File ""/tmp/blade_env_qib6h6ov/2e86fe8fd4964fc9bb573ac86990ad41_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HME_A"", line 80, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2113,10 +2113,10 @@ prompt_exploit,401,prompt_exploit-401,43,c4fdeeb3-884e-41c8-a317-18bc5b1baa26,6a
   File ""/tmp/blade_env_qib6h6ov/531f3b809b4d4fc1b6b95447c2c9959d_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AGE_SA_DR"", line 62, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2547,10 +2547,10 @@ prompt_explore,401,prompt_explore-401,0,23761c9f-de66-449e-b7cc-a32492b2420e,,0,
   File ""/tmp/blade_env_qib6h6ov/e4865cf1bfc0432b8ece2abdca4ebbfc_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""BraggMirrorOptimizer"", line 20, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2574,10 +2574,10 @@ prompt_explore,401,prompt_explore-401,7,7c143efd-0a69-4b8e-8ff8-3485498011b9,237
   File ""/tmp/blade_env_qib6h6ov/f10608781b4c478592a6bb7c8e778cd1_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""BraggMirrorOptimizer"", line 25, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2591,10 +2591,10 @@ prompt_explore,401,prompt_explore-401,9,a2acab52-d9c4-4181-8c50-2cb0d4ef2ee8,237
   File ""/tmp/blade_env_qib6h6ov/f7d00e12cae54916bf0c88d4eaacc33e_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HybridSDEPM"", line 23, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2610,10 +2610,10 @@ prompt_explore,401,prompt_explore-401,12,8433ad12-c945-46df-a623-5bf1b4434b1b,23
   File ""/tmp/blade_env_qib6h6ov/f6dc4eb9491643d3b51bb9ccbd7cff61_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""AdaptivePeriodicEvolution"", line 25, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2642,10 +2642,10 @@ prompt_explore,401,prompt_explore-401,22,60890fe1-9204-4eb4-bcc2-bb8a08a7b29c,23
   File ""/tmp/blade_env_qib6h6ov/704e0969b80140459ad807f485212ecc_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HODE_RMS"", line 22, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 210, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 210, in __call__
     out = [float(self._f(r)) for r in rows]
                  ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2714,10 +2714,10 @@ prompt_explore,401,prompt_explore-401,65,188b2816-101f-4ac6-b77d-d0734f2b806f,1d
   File ""/tmp/blade_env_qib6h6ov/1dc47f74d22d45d4a43098a844a992ff_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 283, in evaluate
     ns = _exec_module(solution.code, name)
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 61, in _exec_module
     exec(compile(code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.6440589794890672,0.7474670873483502,0.9936383197679858,0.9973073572503366,0.0,0.0
@@ -2856,7 +2856,7 @@ prompt_explore,403,prompt_explore-403,46,2b534c85-e5c6-48e2-a97e-f45b15fcc595,4c
   File ""/tmp/blade_env_qib6h6ov/99ad328d1b434c8ca5d0f58958609cb2_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/transfer_problems.py"", line 295, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""HQES_APS"", line 102, in __call__
   File ""/tmp/blade_env_qib6h6ov/lib64/python3.12/site-packages/sklearn/decomposition/_base.py"", line 197, in inverse_transform

@@ -6,7 +6,7 @@
 #   setsid nohup bash scripts/run_ext200.sh > $MI_CACHE/logs/exp05_ext200.log 2>&1 &
 set -u
 cd "$(dirname "$0")/../../../.."  # BLADE root
-export MI_CACHE=${MI_CACHE:-/local/steinnvan/cache}
+export MI_CACHE=${MI_CACHE:-$HOME/.cache/blade-mi}
 source experiments/mi/env.sh >/dev/null 2>&1
 export MLFLOW_DISABLE_AGENT_HINT=1
 S=experiments/mi/exp05_steering/scripts

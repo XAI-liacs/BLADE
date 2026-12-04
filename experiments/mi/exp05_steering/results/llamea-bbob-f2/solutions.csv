@@ -91,7 +91,7 @@ adaptive,500,adaptive-500,62,81955c18-ad1c-4b3b-bd6e-0de9edcd501c,b86795ab-dd9c-
   File ""/tmp/blade_env_g8ju59ll/45dfefd8a5d34063bcc64e5bc3c10e90_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7472321683311896,0.7478410344645525,0.987734361310671,0.9938572719060524,1.0,1.0
@@ -897,7 +897,7 @@ explore,500,explore-500,93,be512b5d-4a27-43fb-ace1-5f9bbb136cb8,b5784380-efde-42
   File ""/tmp/blade_env_g8ju59ll/7ee8ad96102b4b98a75049261c3b9af6_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.720913916459219,0.7479000646982867,0.989443378119002,0.9952540480178671,1.0,1.0
@@ -2131,7 +2131,7 @@ exploit,501,exploit-501,7,456f3e26-b373-476e-a76e-64958a77a459,c1405b32-9ca7-46b
   File ""/tmp/blade_env_mk6i4a44/6ac5f664d51149b08f43b6cdcfc34451_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""HybridAdaptiveSearch"", line 23, in __call__
   File ""HybridAdaptiveSearch"", line 54, in _explore_phase
@@ -2265,7 +2265,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_mk6i4a44/ac89b9237dfe40869fed4899c4df9a2d_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""GPAdaptiveSearch"", line 31, in __call__
   File ""GPAdaptiveSearch"", line 64, in _optimize_acquisition
@@ -2313,7 +2313,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_mk6i4a44/bace329df77e421b92374fbcb090ef79_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""AdaptiveBayesianMomentum"", line 47, in __call__
   File ""AdaptiveBayesianMomentum"", line 110, in _optimize_acquisition
@@ -2372,7 +2372,7 @@ exploit,506,exploit-506,26,97aff437-b866-4692-ad59-addbc63a7a85,47d63183-a9ab-4e
   File ""/tmp/blade_env_mk6i4a44/bee5b173a46d43ef8aabfd384b054ec0_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""AdaptiveMomentumGradientSearch"", line 53, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -2642,7 +2642,7 @@ explore,506,explore-506,21,21fd346f-0f67-4339-9446-34e8899fb74f,320cfb95-fedc-4d
   File ""/tmp/blade_env_mk6i4a44/eeac50338c374643934ea92df8f50236_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7472960506842554,0.7477794080425256,0.9896681277395116,0.9909749760700123,0.0,0.0
@@ -2912,7 +2912,7 @@ Traceback (most recent call last):
   File ""/tmp/blade_env_mk6i4a44/d73c766b93784cae9633422afeea017f_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""HBGR"", line 73, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -3238,7 +3238,7 @@ prompt_explore,506,prompt_explore-506,88,a709ad49-c9b8-4db4-b76d-39b349d9132e,7f
   File ""/tmp/blade_env_mk6i4a44/ba3ec07038c94ee7a917a92b2bda7ab2_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.6423715950278794,0.7475056436981128,0.9894657637321295,0.9954692112308643,0.0,1.0
@@ -3286,7 +3286,7 @@ adaptive,502,adaptive-502,24,e6e54e4c-0525-45de-af3d-7b80b9f942dd,e71fb5ee-8b98-
   File ""/tmp/blade_env_3a23pl3c/1d3a6a91242346129a820e926597cb18_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7212398875931826,0.7478031896895756,0.9885137486947442,0.9941434846266471,0.0,1.0
@@ -3372,7 +3372,7 @@ adaptive,502,adaptive-502,79,3861bc8c-16dc-40e0-bbb4-a0cdf8fd3b60,571b563c-133d-
   File ""/tmp/blade_env_3a23pl3c/537c66aa9c1549129883c3cea56045c1_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""ParticleSwarmWithGuidedLocalSearch"", line 30, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -4829,7 +4829,7 @@ prompt_explore,507,prompt_explore-507,70,33095e6a-5ff0-469e-8e4a-433a0bd795a0,46
   File ""/tmp/blade_env_3a23pl3c/bb485da7597e442da1703b4957fc91ce_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7139649672974743,0.7474491301934019,0.9894128970163619,0.9945036642238507,0.0,0.0
@@ -5073,7 +5073,7 @@ adaptive,508,adaptive-508,58,32558b76-b938-4ee8-ad1c-4248d8a4b97a,5e59582e-0068-
   File ""/tmp/blade_env_5pk85x1h/0249b87f2b3d496a8e70f394e29be0e2_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.6713124552411042,0.7475329794160368,0.9904619970193741,0.9978953522361882,0.0,1.0
@@ -6396,7 +6396,7 @@ prompt_explore,508,prompt_explore-508,78,898a4200-f3d4-42b8-ac3a-7fb012cefa5e,0b
   File ""/tmp/blade_env_5pk85x1h/0fae37e6bad84eaca8cbf2290f643444_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""HybridGlobalLocalExplorationWithDynamicClustering"", line 40, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6516,7 +6516,7 @@ adaptive,504,adaptive-504,57,fb3325b5-e8da-4c3a-a427-288120450101,adf76ff2-ec6f-
   File ""/tmp/blade_env_b82tvgfn/fe2d3a25ab88492f9eb9f23a3208de67_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 282, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 282, in evaluate
     exec(compile(solution.code, name, ""exec""), ns)
   File """", line 1, in <module>
 Exception: Could not extract generated code. The code should be encapsulated with ``` in your response.",True,0.0,,0.7204142392408388,0.7226266603296648,0.9907146876758582,0.9967221017112557,1.0,1.0
@@ -6646,7 +6646,7 @@ adaptive,509,adaptive-509,47,ad067587-c61b-4eea-a878-ead439e520a5,087fb99e-10d5-
   File ""/tmp/blade_env_b82tvgfn/a79a9dbce306413bbe5797e01850454f_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""AdaptiveGradientRandomSearch"", line 32, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6738,7 +6738,7 @@ control,504,control-504,0,6711959e-251b-41ba-b038-275232bab8b7,,0,init,,,,,False
   File ""/tmp/blade_env_b82tvgfn/ad21e92eac734318a881c95b6addbe06_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""HybridEvolutionaryStrategy"", line 28, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -6759,7 +6759,7 @@ control,504,control-504,8,6ca5bbd1-cefd-4efa-86fc-20f9498617c6,6711959e-251b-41b
   File ""/tmp/blade_env_b82tvgfn/b9737578e9de45719570842fb320fe87_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""GradientGuidedEvolutionaryStrategy"", line 29, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -7661,10 +7661,10 @@ prompt_exploit,509,prompt_exploit-509,25,6258ba57-ddfd-42b6-a711-101946c88ffd,00
   File ""/tmp/blade_env_b82tvgfn/64899ca737b6439d857396c442adaa81_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 310, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 310, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""CovarianceAdaptiveMomentumRefinementWithLocalExploration"", line 70, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 132, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 132, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -7776,7 +7776,7 @@ prompt_explore,504,prompt_explore-504,10,8986a9e1-3f1b-43a2-80f2-21c457d39191,02
   File ""/tmp/blade_env_b82tvgfn/d16d813a7ea64716bd3cb4a32868d171_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""AdaptiveGlobalLocalSearch"", line 23, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -7937,10 +7937,10 @@ prompt_explore,509,prompt_explore-509,29,e1a8511e-3b61-4bc1-ba3d-fbc73227f8ce,cb
   File ""/tmp/blade_env_b82tvgfn/e625026c674a423eaa1f3b94850a3859_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 310, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 310, in evaluate
     ns[name](budget=budget, dim=dim)(target)
   File ""SpreadingEliteClimb"", line 55, in __call__
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 132, in __call__
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 132, in __call__
     y = self._f(x)  # raises OverBudgetException before recording
         ^^^^^^^^^^
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -7958,7 +7958,7 @@ prompt_explore,509,prompt_explore-509,35,cd120f93-3d3b-4804-bf4a-55db9742f93e,cb
   File ""/tmp/blade_env_b82tvgfn/abd0438e13f94622909f2ff0c0d8c505_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""GuidedRandomSearch"", line 46, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -7993,7 +7993,7 @@ prompt_explore,509,prompt_explore-509,55,640efecc-d668-4a23-b39e-0d0d49b835bc,cb
   File ""/tmp/blade_env_b82tvgfn/48890c95293f4ab8a9e896483395cce8_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""HybridAdaptiveExploration"", line 47, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
@@ -8015,7 +8015,7 @@ prompt_explore,509,prompt_explore-509,64,1ce8b7ae-2335-4265-8da6-edf2d18b5dc9,ee
   File ""/tmp/blade_env_b82tvgfn/0dd05ba6f36b487c8736e6cb1f40e4de_run_eval.py"", line 10, in <module>
     result=problem.evaluate(solution)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""/local/steinnvan/claude/XAI-liacs/BLADE/experiments/mi/common/problems.py"", line 291, in evaluate
+  File ""<BLADE_ROOT>/experiments/mi/common/problems.py"", line 291, in evaluate
     ns[name](budget=100, dim=2)(problem)
   File ""AdaptiveHarmonicSearch"", line 59, in __call__
 TypeError: __call__(): incompatible function arguments. The following argument types are supported:
