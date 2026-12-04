@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard base experiment: every single-objective method on the
+# full benchmark suite with a local Qwen 3.8 27B (vLLM).
+#
+# The LLM is one vLLM server with two data-parallel
+# replicas of Qwen/Qwen3.8-27B-FP8, one on each of GPUs 2 and 3, behind a
+# single OpenAI-compatible endpoint on port 8435, with MTP speculative
+# decoding. Thinking is off: with thinking on, Qwen 3.8 writes ~22k tokens
+# per answer (vs ~3k), which makes the experiment ~7x slower.
+#
+#   uv run iohblade validate leaderboard/configs/leaderboard.yml
+#   uv run iohblade check    leaderboard/configs/leaderboard.yml
+#   uv run iohblade run      leaderboard/configs/leaderboard.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.8-27b
+  output_dir: results/leaderboard-qwen3.8-27b
+  runs: 5
+  budget: 200
+  n_jobs: 128
+  log_level: INFO
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+# All single-objective LLM-driven methods (MOEH is multi-objective and
+# left out), with their default settings unless noted.
+methods:
+  - type: llamea
+    name: "LLaMEA"
+    llm: qwen3.8-27b
+    params: {n_parents: 4, n_offspring: 12, elitism: true}
+  - type: random_search
+    name: "RandomSearch"
+    llm: qwen3.8-27b
+  - type: eoh
+    name: "EoH"
+    llm: qwen3.8-27b
+  - type: reevo
+    name: "ReEvo"
+    llm: qwen3.8-27b
+  - type: funsearch
+    name: "FunSearch"
+    llm: qwen3.8-27b
+  - type: lhns
+    name: "LHNS-VNS"
+    llm: qwen3.8-27b
+    params: {method: vns}
+  - type: mcts_ahd
+    name: "MCTS-AHD"
+    llm: qwen3.8-27b
+  - type: shinka_evolve
+    name: "ShinkaEvolve"
+    llm: qwen3.8-27b
+
+# The `default` suite (iohblade >= 1.2.1): the 5 BBOB function groups
+# (10-D), the 17 AlphaEvolve math problems and the 6 combinatorial problems
+# (28 problems).
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}

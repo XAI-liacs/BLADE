@@ -163,6 +163,14 @@ valid individuals with different scores (``Selection failed``) or no valid
 individual at all. These runs are kept as they ended, with their best score
 so far, and are marked on the problem pages; they are not rerun.
 
+Reproduce
+---------
+
+The experiment configurations, the fixed anchors and the script that builds
+the leaderboard from the raw results are in the repository's
+`leaderboard/ <https://github.com/XAI-liacs/BLADE/tree/main/leaderboard>`_
+folder; its README gives the build command.
+
 Downloads
 ---------
 

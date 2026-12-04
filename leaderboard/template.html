@@ -1,0 +1,680 @@
+<title>BLADE Leaderboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: a lab-notebook reference page. Header band with the run's
+   vital statistics, one tab row for the views, then wide tables and
+   charts in a single centred column (max 1180px). */
+:root {
+  --bg: #f6f6f3;
+  --surface: #fcfcfb;
+  --ink: #16181d;
+  --ink-2: #4b4f58;
+  --muted: #7c808a;
+  --rule: #e1e0d9;
+  --axis: #c3c2b7;
+  --accent: #23508f;
+  --accent-wash: #e6edf7;
+  --warn-bg: #fff4dc;
+  --warn-ink: #6b4a00;
+  --warn-edge: #e8b44a;
+  --bad: #b43030;
+  --code-bg: #f1f1ed;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --seq-0: #f0f4fa; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec;
+  --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #184f95; --seq-7: #0d366b;
+  --hl-kw: #8a3ab9; --hl-str: #1d7a3e; --hl-num: #a9500d; --hl-com: #7c808a;
+  --hl-fn: #23508f;
+  --si-0: #16181d; --si-1: #16181d; --si-2: #16181d; --si-3: #16181d;
+  --si-4: #ffffff; --si-5: #ffffff; --si-6: #ffffff; --si-7: #ffffff;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111214; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+    --muted: #8f8d86; --rule: #2c2c2a; --axis: #45453f; --accent: #8db4ec;
+    --accent-wash: #1d2a3d; --warn-bg: #2f2612; --warn-ink: #f3d28a;
+    --warn-edge: #a77a16; --bad: #ef7a7a; --code-bg: #151617;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+    --seq-0: #1c2230; --seq-1: #15335c; --seq-2: #184f95; --seq-3: #1c5cab;
+    --seq-4: #2a78d6; --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #cde2fb;
+    --hl-kw: #d19af5; --hl-str: #7fd19b; --hl-num: #f2a86b; --hl-com: #8f8d86;
+    --hl-fn: #8db4ec;
+    --si-0: #f0efec; --si-1: #f0efec; --si-2: #f0efec; --si-3: #f0efec;
+    --si-4: #ffffff; --si-5: #0b0b0b; --si-6: #0b0b0b; --si-7: #0b0b0b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111214; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+  --muted: #8f8d86; --rule: #2c2c2a; --axis: #45453f; --accent: #8db4ec;
+  --accent-wash: #1d2a3d; --warn-bg: #2f2612; --warn-ink: #f3d28a;
+  --warn-edge: #a77a16; --bad: #ef7a7a; --code-bg: #151617;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  --seq-0: #1c2230; --seq-1: #15335c; --seq-2: #184f95; --seq-3: #1c5cab;
+  --seq-4: #2a78d6; --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #cde2fb;
+  --hl-kw: #d19af5; --hl-str: #7fd19b; --hl-num: #f2a86b; --hl-com: #8f8d86;
+  --hl-fn: #8db4ec;
+  --si-0: #f0efec; --si-1: #f0efec; --si-2: #f0efec; --si-3: #f0efec;
+  --si-4: #ffffff; --si-5: #0b0b0b; --si-6: #0b0b0b; --si-7: #0b0b0b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.5;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top { border-bottom: 1px solid var(--rule); background: var(--surface); }
+header.top .wrap { padding-block: 28px 0; display: grid; gap: 14px; }
+.eyebrow {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+}
+h1 {
+  font-family: var(--font-display); font-weight: 600; font-size: 34px;
+  line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.01em;
+}
+h2 {
+  font-family: var(--font-display); font-weight: 600; font-size: 22px;
+  margin: 0; text-wrap: balance;
+}
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--ink-2); font-size: 14px; }
+.facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+nav.tabs a {
+  padding: 10px 14px; color: var(--ink-2); text-decoration: none;
+  border-bottom: 2px solid transparent; font-weight: 500; font-size: 14px;
+}
+nav.tabs a:hover { color: var(--ink); background: var(--accent-wash); }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+nav.tabs a:focus-visible, button:focus-visible, select:focus-visible,
+th button:focus-visible, .heat rect:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.picker { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; }
+label.field { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+select {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; max-width: 100%;
+}
+main .wrap { padding-block: 28px 56px; display: grid; gap: 32px; }
+section.block { display: grid; gap: 12px; min-width: 0; }
+.lede { color: var(--ink-2); max-width: 72ch; margin: 0; }
+.small { font-size: 13px; }
+.note {
+  background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-edge);
+  border-radius: 8px; padding: 10px 14px; font-size: 14px; max-width: 90ch;
+}
+.note b { font-weight: 600; }
+.note a { color: inherit; }
+.scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+th { font-weight: 500; color: var(--muted); font-size: 12px; vertical-align: bottom; background: var(--surface); }
+th.l, td.l { text-align: left; }
+th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; color: var(--ink-2); }
+th button:hover { color: var(--ink); }
+th button[aria-sort="ascending"]::after { content: "▲"; font-size: 9px; }
+th button[aria-sort="descending"]::after { content: "▼"; font-size: 9px; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--accent-wash); }
+td { font-variant-numeric: tabular-nums; }
+td.num-strong { font-weight: 600; }
+.sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+.method { font-weight: 600; color: var(--ink); text-decoration: none; }
+a.method:hover { text-decoration: underline; }
+.llm { color: var(--muted); font-size: 12px; }
+.ci-bar { display: inline-block; vertical-align: middle; margin-left: 8px; }
+.flag { color: var(--bad); font-weight: 600; }
+.pill {
+  display: inline-block; font-family: var(--font-body); font-size: 11px; padding: 1px 8px;
+  border-radius: 99px; border: 1px solid var(--warn-edge); background: var(--warn-bg);
+  color: var(--warn-ink); font-weight: 500; margin-left: 10px; vertical-align: 4px;
+}
+.pill.prov { border-color: var(--axis); background: var(--bg); color: var(--ink-2); }
+.chart { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; position: relative; display: grid; gap: 10px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text, .heat text { fill: var(--ink-2); font-family: var(--font-body); font-size: 11px; }
+.axis-line { stroke: var(--axis); }
+.grid-line { stroke: var(--rule); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+.legend button {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 4px; border-radius: 4px;
+}
+.legend button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+.legend button:focus-visible { outline: 2px solid var(--accent); }
+.tooltip {
+  position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 170px; z-index: 5;
+}
+.tooltip .row { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+.defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 28px; font-size: 14px; color: var(--ink-2); margin: 0; }
+.defs dt { color: var(--ink); font-weight: 600; }
+.defs dd { margin: 2px 0 0; }
+.anchor-row { display: flex; flex-wrap: wrap; gap: 10px 28px; font-size: 14px; }
+.anchor-row div { display: grid; }
+.anchor-row span:first-child { font-size: 12px; color: var(--muted); }
+.anchor-row span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+pre.code {
+  margin: 0; padding: 14px 16px; background: var(--code-bg); border: 1px solid var(--rule);
+  border-radius: 8px; overflow: auto; max-height: 560px; font-family: var(--font-mono);
+  font-size: 12.5px; line-height: 1.55; color: var(--ink); tab-size: 4;
+}
+.tok-kw { color: var(--hl-kw); } .tok-str { color: var(--hl-str); }
+.tok-num { color: var(--hl-num); } .tok-com { color: var(--hl-com); font-style: italic; }
+.tok-fn { color: var(--hl-fn); }
+.chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; font-family: var(--font-mono); }
+.chain span.step { border: 1px solid var(--rule); background: var(--surface); border-radius: 4px; padding: 2px 6px; font-variant-numeric: tabular-nums; }
+.chain .arrow { color: var(--muted); }
+.mcard { display: grid; gap: 10px; padding-block: 4px 8px; border-top: 1px solid var(--rule); padding-top: 22px; min-width: 0; }
+.mcard h2 { display: flex; align-items: center; gap: 10px; }
+.mcard .swatch { width: 14px; height: 14px; margin: 0; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 14px; color: var(--ink-2); max-width: 90ch; }
+.kv dt { color: var(--muted); font-size: 13px; }
+.kv dd { margin: 0; min-width: 0; }
+td.val { font-family: var(--font-mono); font-size: 12.5px; text-align: left; white-space: normal; min-width: 22ch; max-width: 46ch; overflow-wrap: anywhere; }
+td.pname { text-align: left; white-space: normal; max-width: 24ch; overflow-wrap: anywhere; }
+td.desc { text-align: left; white-space: normal; min-width: 30ch; color: var(--ink-2); }
+.src { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--axis); color: var(--ink-2); white-space: nowrap; }
+.src.yaml { border-color: var(--accent); color: var(--accent); }
+.src.blade { background: var(--accent-wash); border-color: transparent; color: var(--ink); }
+.method-index { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+@media (max-width: 640px) { .kv { grid-template-columns: 1fr; } }
+.best-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: end; }
+.best-head > div { min-width: 0; }
+.heat rect.cell { stroke: var(--surface); stroke-width: 2; cursor: pointer; }
+.heat rect.cell:hover { stroke: var(--ink); stroke-width: 1.5; }
+.heat text.v { font-size: 10px; font-variant-numeric: tabular-nums; }
+footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+footer .wrap { padding-block: 20px 32px; display: grid; gap: 6px; }
+a { color: var(--accent); }
+@media (max-width: 640px) {
+  h1 { font-size: 27px; }
+  th, td { padding: 7px 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav.tabs a, tbody tr { transition: background-color .12s; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">BLADE · benchmarking LLM-driven algorithm design</div>
+    <h1>BLADE Leaderboard</h1>
+    <div class="facts" id="facts"></div>
+    <div class="controls">
+      <nav class="tabs" id="tabs" aria-label="Views"></nav>
+      <div class="picker">
+        <label class="field" for="llm-select">LLM
+          <select id="llm-select"></select>
+        </label>
+        <label class="field" for="problem-select">Problem
+          <select id="problem-select"></select>
+        </label>
+      </div>
+    </div>
+  </div>
+</header>
+<main><div class="wrap" id="view"></div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>
+const DATA = /*__LEADERBOARD_DATA__*/null;
+
+const METHOD_ORDER = ["LLaMEA", "RandomSearch", "EoH", "ReEvo", "FunSearch",
+                      "LHNS-VNS", "MCTS-AHD", "ShinkaEvolve"];
+const PROBLEMS = Object.fromEntries(DATA.problems.map(p => [p.name, p]));
+const METHODS = DATA.methods;
+const LLMS = [...new Set(METHODS.map(m => m.llm))];
+const state = { llm: "all", sort: { key: "avg_rank", dir: 1 }, hidden: new Set() };
+
+// LLaMEA variants share LLaMEA's hue and differ by line dash / striped swatch
+// (8 categorical hues only; no generated 9th hue).
+const VARIANT_DASH = { "LLaMEA-5+5": "6 3", "LLaMEA-HPO": "1.5 3" };
+const dashOf = method => VARIANT_DASH[method] ? ` stroke-dasharray="${VARIANT_DASH[method]}"` : "";
+function swatchBg(method) {
+  if (!VARIANT_DASH[method]) return colorOf(method);
+  const w = method === "LLaMEA-HPO" ? "2px 4px" : "4px 6px";
+  const [a, b] = w.split(" ");
+  return `repeating-linear-gradient(90deg, ${colorOf(method)} 0 ${a}, transparent ${a} ${b})`;
+}
+function colorOf(method) {
+  if (VARIANT_DASH[method]) method = "LLaMEA";
+  let i = METHOD_ORDER.indexOf(method);
+  if (i < 0) i = METHOD_ORDER.length;
+  return `var(--s${(i % 8) + 1})`;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const slug = name => "p-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const SLUGS = Object.fromEntries(DATA.problems.map(p => [slug(p.name), p.name]));
+const isNum = x => typeof x === "number" && isFinite(x);
+const f3 = x => isNum(x) ? x.toFixed(3) : "–";
+function fRaw(x) {
+  if (!isNum(x)) return "–";
+  const a = Math.abs(x);
+  if (a !== 0 && (a < 1e-3 || a >= 1e6)) return x.toExponential(4);
+  return Number(x.toPrecision(6)).toString();
+}
+function fTok(x) {
+  if (!isNum(x)) return "–";
+  return x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : Math.round(x / 1e3) + "k";
+}
+const fPct = x => isNum(x) ? Math.round(x * 100) + "%" : "–";
+const methodsShown = () => METHODS.filter(m => state.llm === "all" || m.llm === state.llm);
+const cell = (key, prob) => DATA.cells[`${key}||${prob}`];
+const methodLabel = m => `<span class="swatch" style="background:${swatchBg(m.method)}"></span>` +
+  `<a class="method" href="#method-${slug(m.method).slice(2)}" title="Configuration of ${esc(m.method)}">${esc(m.method)}</a> <span class="llm">${esc(m.llm)}</span>`;
+
+/* ---------- header, tabs, pickers ---------- */
+function renderChrome(r) {
+  const runs = Object.values(DATA.cells).reduce((a, c) => a + c.runs, 0);  // runs shown (replaced runs not counted)
+  document.getElementById("facts").innerHTML = [
+    `<span>LLM <b>${esc(LLMS.join(", "))}</b></span>`,
+    `<span><b>${new Set(METHODS.map(m => m.method)).size}</b> methods</span>`,
+    `<span><b>${DATA.problems.length}</b> problems, suite <b>default</b></span>`,
+    `<span><b>5</b> seeds × budget <b>${DATA.budgets.at(-1)}</b></span>`,
+    `<span><b>${runs.toLocaleString("en")}</b> runs</span>`,
+  ].join("");
+  const tabs = [["overview", "Overview"], ...Object.entries(DATA.types).map(([k, v]) => [`type-${k}`, v]), ["methods", "Methods"]];
+  const cur = r.view === "problem" ? null : r.id;
+  document.getElementById("tabs").innerHTML = tabs.map(([id, name]) =>
+    `<a href="#${id}"${id === cur ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("") +
+    (r.view === "problem" ? `<a href="#${slug(r.problem)}" aria-current="page">${esc(r.problem)}</a>` : "");
+  const ls = document.getElementById("llm-select");
+  ls.innerHTML = `<option value="all">All LLMs</option>` + LLMS.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+  ls.value = state.llm;
+  const ps = document.getElementById("problem-select");
+  ps.innerHTML = `<option value="">Choose a problem…</option>` +
+    Object.entries(DATA.types).map(([t, tn]) => `<optgroup label="${esc(tn)}">` +
+      DATA.problems.filter(p => p.type === t).map(p =>
+        `<option value="${esc(p.name)}">${esc(p.name)}${p.status === "under_review" ? " (under review)" : ""}</option>`).join("") +
+      `</optgroup>`).join("");
+  ps.value = r.view === "problem" ? r.problem : "";
+}
+document.getElementById("llm-select").addEventListener("change", e => { state.llm = e.target.value; render(); });
+document.getElementById("problem-select").addEventListener("change", e => {
+  if (e.target.value) location.hash = slug(e.target.value);
+});
+
+/* ---------- aggregated views ---------- */
+const AGG_COLS = [
+  { key: "avg_rank", label: "Mean rank", sub: "on AUC@200", dir: 1 },
+  { key: "auc100", label: "AUC@100", sub: "95% CI", dir: -1, ci: true },
+  { key: "auc200", label: "AUC@200", sub: "95% CI", dir: -1, ci: true, bar: true },
+  { key: "norm_final100", label: "Best@100", sub: "normalized", dir: -1, ci: true },
+  { key: "norm_final200", label: "Best@200", sub: "normalized", dir: -1, ci: true },
+  { key: "valid_rate", label: "Valid code", sub: "of evaluations", dir: -1 },
+  { key: "tokens", label: "Tokens / run", sub: "in + out", dir: 1 },
+  { key: "auc200_per_mtok", label: "AUC / M tokens", sub: "AUC@200 per 10⁶", dir: -1 },
+  { key: "failed_runs", label: "Failed runs", sub: "ended early", dir: 1 },
+];
+function aggValue(r, key) {
+  if (key === "tokens") return r.tokens_in + r.tokens_out;
+  const v = r[key];
+  return v && typeof v === "object" ? v.mean : v;
+}
+function ciBar(v, max) {
+  const w = 90, h = 12, x = t => Math.max(4, Math.min(w - 4, t / max * w));
+  return `<svg class="ci-bar" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <line x1="0" x2="${w}" y1="6" y2="6" stroke="var(--rule)" stroke-width="2"/>
+    <line x1="${x(v.lo)}" x2="${x(v.hi)}" y1="6" y2="6" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="${x(v.mean)}" cy="6" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg>`;
+}
+function aggTable(scope) {
+  const agg = DATA.aggregates[scope];
+  const rows = methodsShown().filter(m => agg.methods[m.key]).map(m => ({ m, r: agg.methods[m.key] }));
+  const { key, dir } = state.sort;
+  rows.sort((a, b) => (aggValue(a.r, key) - aggValue(b.r, key)) * dir);
+  const maxAuc = Math.max(1, ...rows.map(x => x.r.auc200.hi));
+  const head = `<tr><th class="l">#</th><th class="l">Method</th>` + AGG_COLS.map(c =>
+    `<th><button type="button" data-sort="${c.key}" aria-sort="${key === c.key ? (dir === 1 ? "ascending" : "descending") : "none"}">${c.label}</button><span class="sub">${c.sub}</span></th>`).join("") + `</tr>`;
+  const body = rows.map(({ m, r }, i) => `<tr><td class="l">${i + 1}</td><td class="l">${methodLabel(m)}</td>` + AGG_COLS.map(c => {
+    if (c.key === "avg_rank") return `<td class="num-strong">${r.avg_rank.toFixed(2)}</td>`;
+    if (c.ci) {
+      const v = r[c.key];
+      return `<td${c.bar ? ' class="num-strong"' : ""}>${f3(v.mean)}${c.bar ? ciBar(v, maxAuc) : ""}<span class="sub">${f3(v.lo)}–${f3(v.hi)}</span></td>`;
+    }
+    if (c.key === "valid_rate") return `<td>${fPct(r.valid_rate)}</td>`;
+    if (c.key === "tokens") return `<td>${fTok(r.tokens_in + r.tokens_out)}<span class="sub">${fTok(r.tokens_in)} + ${fTok(r.tokens_out)}</span></td>`;
+    if (c.key === "auc200_per_mtok") return `<td>${isNum(r.auc200_per_mtok) ? r.auc200_per_mtok.toFixed(2) : "–"}</td>`;
+    if (c.key === "failed_runs") return `<td${r.failed_runs ? ' class="flag"' : ""}>${r.failed_runs} / ${r.runs}</td>`;
+    return `<td></td>`;
+  }).join("") + `</tr>`).join("");
+  return `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+function cdDiagram(scope) {
+  const agg = DATA.aggregates[scope];
+  const fr = agg.friedman;
+  if (!fr) return "";
+  const items = methodsShown().filter(m => agg.methods[m.key])
+    .map(m => ({ m, r: agg.methods[m.key].avg_rank })).sort((a, b) => a.r - b.r);
+  const k = fr.k, W = 760, padL = 170, padR = 170, axisY = 46;
+  const x = r => padL + (r - 1) / (k - 1) * (W - padL - padR);
+  // Cliques: maximal runs of consecutive methods within the critical difference.
+  const cliques = [];
+  for (let i = 0; i < items.length; i++) {
+    let j = i;
+    while (j + 1 < items.length && items[j + 1].r - items[i].r <= fr.cd) j++;
+    if (j > i && !cliques.some(c => c[0] <= i && c[1] >= j)) cliques.push([i, j]);
+  }
+  const half = Math.ceil(items.length / 2);
+  const top = axisY + 20 + cliques.length * 9;
+  const rowY = i => top + (i < half ? i : items.length - 1 - i) * 22;
+  const H = top + half * 22;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Critical difference diagram of mean ranks">`;
+  s += `<line class="axis-line" x1="${x(1)}" x2="${x(k)}" y1="${axisY}" y2="${axisY}"/>`;
+  for (let r = 1; r <= k; r++) {
+    s += `<line class="axis-line" x1="${x(r)}" x2="${x(r)}" y1="${axisY - 5}" y2="${axisY}"/>` +
+      `<text x="${x(r)}" y="${axisY - 9}" text-anchor="middle">${r}</text>`;
+  }
+  s += `<line x1="${x(1)}" x2="${x(1 + fr.cd)}" y1="16" y2="16" stroke="var(--ink)" stroke-width="2"/>` +
+    `<text x="${(x(1) + x(1 + fr.cd)) / 2}" y="10" text-anchor="middle" style="fill:var(--ink)">CD = ${fr.cd.toFixed(2)}</text>`;
+  cliques.forEach(([i, j], c) => {
+    const y = axisY + 10 + c * 9;
+    s += `<line x1="${x(items[i].r) - 4}" x2="${x(items[j].r) + 4}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+  });
+  items.forEach((it, i) => {
+    const y = rowY(i), left = i < half, xr = x(it.r);
+    const xe = left ? padL - 12 : W - padR + 12;
+    s += `<polyline points="${xr},${axisY} ${xr},${y} ${xe},${y}" fill="none" stroke="${colorOf(it.m.method)}" stroke-width="2"${dashOf(it.m.method)}/>`;
+    s += `<text x="${left ? xe - 6 : xe + 6}" y="${y + 4}" text-anchor="${left ? "end" : "start"}" style="fill:var(--ink)">${esc(it.m.method)} <tspan style="fill:var(--muted)">${it.r.toFixed(2)}</tspan></text>`;
+  });
+  s += `</svg>`;
+  const p = fr.p < 1e-6 ? "p < 10⁻⁶" : `p = ${fr.p.toPrecision(2)}`;
+  return `<div class="chart">${s}</div><p class="lede small">Friedman test over ${fr.n} problems: χ² = ${fr.chi2.toFixed(1)}, ${p}. Methods joined by a bar do not differ significantly (Nemenyi test, α = 0.05).${fr.n < 10 ? " With this few problems the test has little power." : ""}</p>`;
+}
+
+function heatmap(problemNames) {
+  const ms = methodsShown();
+  const cellW = 30, cellH = 26, padL = 120, padT = 150;
+  const W = padL + problemNames.length * cellW + 70, H = padT + ms.length * cellH + 6;
+  let s = `<svg class="heat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AUC at budget 200 per method and problem">`;
+  problemNames.forEach((p, j) => {
+    const cx = padL + j * cellW + cellW / 2, rev = PROBLEMS[p].status === "under_review";
+    s += `<text transform="translate(${cx + 3},${padT - 8}) rotate(-55)" style="fill:${rev ? "var(--muted)" : "var(--ink-2)"}">${esc(p)}${rev ? " †" : ""}</text>`;
+  });
+  ms.forEach((m, i) => {
+    const y = padT + i * cellH;
+    s += `<text x="${padL - 10}" y="${y + cellH / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(m.method)}</text>`;
+    problemNames.forEach((p, j) => {
+      const c = cell(m.key, p);
+      if (!c) return;
+      const v = c.auc200.mean, step = Math.max(0, Math.min(7, Math.floor(v * 8)));
+      const x = padL + j * cellW;
+      s += `<rect class="cell" tabindex="0" data-p="${esc(p)}" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="3" fill="var(--seq-${step})"><title>${esc(m.method)} · ${esc(p)}: AUC@200 ${f3(v)}${c.failed.length ? ` · ${c.failed.length} failed run(s)` : ""}</title></rect>`;
+      s += `<text class="v" x="${x + cellW / 2}" y="${y + cellH / 2 + 3.5}" text-anchor="middle" style="fill:var(--si-${step});pointer-events:none">${Math.round(v * 100)}</text>`;
+      if (c.failed.length) s += `<circle cx="${x + cellW - 5}" cy="${y + 5}" r="3" fill="var(--bad)" stroke="var(--surface)" stroke-width="1" pointer-events="none"/>`;
+    });
+  });
+  s += `</svg>`;
+  return s;
+}
+
+function renderAggregate(scope) {
+  const inScope = DATA.scopes[scope];
+  const all = scope === "all" ? DATA.problems.map(p => p.name) : DATA.problems.filter(p => p.type === scope).map(p => p.name);
+  const excluded = all.filter(p => !inScope.includes(p));
+  const title = scope === "all" ? "All problems" : DATA.types[scope];
+  const groups = [...new Set(all.map(p => PROBLEMS[p].group))];
+  let h = `<section class="block"><h2>${esc(title)}</h2>
+    <p class="lede">${inScope.length} problems in the ranking${scope === "all" ? "" : " (" + esc(groups.join(", ")) + ")"}. Scores are normalized per problem with fixed anchors: <b>0</b> is the example solution in the problem's prompt, <b>1</b> a fixed reference value: AlphaEvolve's 2025 result for the AlphaEvolve problems (later work has improved some of these), otherwise a proven optimum or the best value known when the leaderboard was set up. Scores above 1 beat the reference. Select a column heading to sort.</p>`;
+  if (excluded.length) h += `<div class="note"><b>Not in the ranking (evaluator under review):</b> ${excluded.map(p => `<a href="#${slug(p)}">${esc(p)}</a>`).join(", ")}. Their results are on the problem pages.</div>`;
+  h += aggTable(scope) + `</section>`;
+  h += `<section class="block"><h3>Mean rank and critical difference</h3>${cdDiagram(scope)}</section>`;
+  h += `<section class="block"><h3>AUC@200 per problem</h3><p class="lede small">Values ×100; darker is better. A red dot marks failed runs${excluded.length ? "; † marks a problem under review" : ""}. Select a cell to open that problem.</p><div class="scroll" style="padding:8px">${heatmap(all)}</div></section>`;
+  if (scope === "all") h += definitions();
+  return h;
+}
+
+function definitions() {
+  return `<section class="block"><h3>How the metrics are computed</h3><dl class="defs">
+  <div><dt>Normalized score</dt><dd>(f − example) / (reference − example), per problem, clipped below at 0. The reference is AlphaEvolve's 2025 result for the AlphaEvolve problems, otherwise a proven optimum or best known value. The anchors are fixed and listed on each problem page, so new entries never change existing scores.</dd></div>
+  <div><dt>AUC@B</dt><dd>Mean of a run's best-so-far normalized score over evaluations 1…B. Failed evaluations never improve it, and it is 0 before the first valid solution. A run that ended early keeps its last value.</dd></div>
+  <div><dt>Best@B</dt><dd>Best score within the first B evaluations: normalized in the aggregated views, in the problem's own units on the problem pages.</dd></div>
+  <div><dt>95% CI</dt><dd>Per problem: Student t over the 5 seeds. Aggregated: bootstrap (2000 resamples) of the seeds within each problem.</dd></div>
+  <div><dt>Mean rank</dt><dd>Methods ranked per problem on mean AUC@200, then averaged over problems. Friedman test with the Nemenyi critical difference (α = 0.05).</dd></div>
+  <div><dt>Valid code, tokens</dt><dd>Share of evaluations without an error or timeout. Prompt and response tokens as reported by the LLM server, per run of 200 evaluations.</dd></div>
+  </dl></section>`;
+}
+
+/* ---------- problem view ---------- */
+function problemTable(p) {
+  const prob = PROBLEMS[p];
+  const ms = methodsShown().filter(m => cell(m.key, p)).sort((a, b) => cell(a.key, p).rank - cell(b.key, p).rank);
+  const head = `<tr><th class="l">Rank</th><th class="l">Method</th><th>AUC@100<span class="sub">± 95% CI</span></th><th>AUC@200<span class="sub">± 95% CI</span></th><th>Best@100<span class="sub">${prob.minimise ? "lower is better" : "higher is better"}</span></th><th>Best@200<span class="sub">mean ± 95% CI</span></th><th>Valid code</th><th>Tokens / run<span class="sub">in + out</span></th><th>LLM calls</th><th>Failed runs</th></tr>`;
+  const ci = v => `${f3(v.mean)}<span class="sub">± ${isNum(v.ci) ? v.ci.toFixed(3) : "–"}</span>`;
+  const raw = v => `${fRaw(v.mean)}<span class="sub">± ${fRaw(v.ci)}${v.n < 5 ? ` · ${v.n}/5 with a valid solution` : ""}</span>`;
+  const body = ms.map(m => {
+    const c = cell(m.key, p);
+    const failed = c.failed.length ? `<span class="flag" title="${esc(c.failed.map(f => `seed ${f.seed}: ended after ${f.evaluations} evaluations (${f.error})`).join("\n"))}">${c.failed.length}</span><span class="sub">seed ${c.failed.map(f => f.seed).join(", ")}</span>` : "0";
+    return `<tr><td class="l">${c.rank % 1 ? c.rank.toFixed(1) : c.rank}</td><td class="l">${methodLabel(m)}</td><td>${ci(c.auc100)}</td><td class="num-strong">${ci(c.auc200)}</td><td>${raw(c.best100)}</td><td>${raw(c.best200)}</td><td>${fPct(c.valid_rate)}</td><td>${fTok(c.tokens_in + c.tokens_out)}<span class="sub">${fTok(c.tokens_in)} + ${fTok(c.tokens_out)}</span></td><td>${Math.round(c.llm_calls)}</td><td>${failed}</td></tr>`;
+  }).join("");
+  return `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+const LC = { W: 760, H: 330, L: 44, R: 16, T: 12, B: 36 };
+function lineChart(p) {
+  const ms = methodsShown().filter(m => cell(m.key, p));
+  const { W, H, L, R, T, B } = LC, n = DATA.budgets.at(-1);
+  let ymax = 1;
+  ms.forEach(m => { ymax = Math.max(ymax, ...cell(m.key, p).curve.q75); });
+  const step = ymax > 1.5 ? 0.5 : 0.25;
+  ymax = Math.ceil(ymax / step - 1e-9) * step;
+  const x = i => L + i / (n - 1) * (W - L - R);
+  const y = v => T + (1 - v / ymax) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Best-so-far normalized score per evaluation">`;
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    s += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  }
+  [1, 50, 100, 150, 200].forEach(e => { s += `<text x="${x(e - 1)}" y="${H - B + 18}" text-anchor="middle">${e}</text>`; });
+  s += `<line class="axis-line" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<line x1="${x(99)}" x2="${x(99)}" y1="${T}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 4"/><text x="${x(99) + 5}" y="${T + 10}" style="fill:var(--muted)">budget 100</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" style="fill:var(--muted)">evaluations</text>`;
+  const shown = ms.filter(m => !state.hidden.has(m.key));
+  shown.forEach(m => {
+    const c = cell(m.key, p).curve;
+    const band = c.q75.map((v, i) => `${x(i)},${y(v)}`).join(" ") + " " + c.q25.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ");
+    s += `<polygon class="band" data-k="${esc(m.key)}" points="${band}" fill="${colorOf(m.method)}" opacity="0"/>`;
+  });
+  shown.forEach(m => {
+    const c = cell(m.key, p).curve;
+    s += `<polyline class="line" data-k="${esc(m.key)}" points="${c.median.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${colorOf(m.method)}" stroke-width="2"${dashOf(m.method)} stroke-linejoin="round"/>`;
+  });
+  s += `<line class="xhair" x1="0" x2="0" y1="${T}" y2="${y(0)}" stroke="var(--axis)" visibility="hidden"/>`;
+  s += `<rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${y(0) - T}" fill="transparent"/></svg>`;
+  const legend = `<div class="legend" role="group" aria-label="Show or hide methods">` + ms.map(m =>
+    `<button type="button" data-k="${esc(m.key)}" aria-pressed="${!state.hidden.has(m.key)}"><span class="swatch" style="background:${swatchBg(m.method)};margin:0"></span>${esc(m.method)}</button>`).join("") + `</div>`;
+  return `<div class="chart" id="conv">${legend}${s}<div class="tooltip" hidden></div></div>
+  <p class="lede small">Median best-so-far normalized score over the 5 seeds (0 = prompt example, 1 = reference value). Point at a line, or a legend entry, to see its interquartile range; select a legend entry to show or hide a method.</p>`;
+}
+
+function wireLineChart(p) {
+  const root = document.getElementById("conv");
+  if (!root) return;
+  const svg = root.querySelector("svg"), tip = root.querySelector(".tooltip");
+  const hit = root.querySelector(".hit"), xh = root.querySelector(".xhair");
+  const n = DATA.budgets.at(-1), { W, L, R } = LC;
+  const shown = methodsShown().filter(m => cell(m.key, p) && !state.hidden.has(m.key));
+  const bands = [...root.querySelectorAll("polygon.band")];
+  const showBand = k => bands.forEach(b => { b.style.opacity = b.dataset.k === k ? 0.18 : 0; });
+  root.querySelectorAll(".legend button").forEach(b => {
+    b.addEventListener("click", () => {
+      state.hidden.has(b.dataset.k) ? state.hidden.delete(b.dataset.k) : state.hidden.add(b.dataset.k);
+      render();
+    });
+    b.addEventListener("pointerenter", () => showBand(b.dataset.k));
+    b.addEventListener("pointerleave", () => showBand(null));
+  });
+  const lines = [...root.querySelectorAll("polyline.line")].map(l => ({
+    k: l.dataset.k, pts: l.getAttribute("points").split(" ").map(s => +s.split(",")[1]) }));
+  hit.addEventListener("pointermove", ev => {
+    const box = svg.getBoundingClientRect(), scale = W / box.width;
+    const vx = (ev.clientX - box.left) * scale, vy = (ev.clientY - box.top) * scale;
+    const i = Math.max(0, Math.min(n - 1, Math.round((vx - L) / (W - L - R) * (n - 1))));
+    const xv = L + i / (n - 1) * (W - L - R);
+    xh.setAttribute("x1", xv); xh.setAttribute("x2", xv); xh.setAttribute("visibility", "visible");
+    let near = null, bd = 30;
+    lines.forEach(l => { const d = Math.abs(l.pts[i] - vy); if (d < bd) { bd = d; near = l.k; } });
+    showBand(near);
+    const rows = shown.map(m => ({ m, v: cell(m.key, p).curve.median[i] })).sort((a, b) => b.v - a.v);
+    tip.innerHTML = `<div style="font-weight:600;margin-bottom:4px">Evaluation ${i + 1}</div>` + rows.map(r =>
+      `<div class="row"${r.m.key === near ? ' style="font-weight:600"' : ""}><span><span class="swatch" style="background:${swatchBg(r.m.method)}"></span>${esc(r.m.method)}</span><span>${f3(r.v)}</span></div>`).join("");
+    tip.hidden = false;
+    const rb = root.getBoundingClientRect();
+    let left = ev.clientX - rb.left + 16;
+    if (left + tip.offsetWidth > rb.width - 8) left = ev.clientX - rb.left - tip.offsetWidth - 16;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, ev.clientY - rb.top - tip.offsetHeight / 2) + "px";
+  });
+  hit.addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); showBand(null); });
+}
+
+function highlight(code) {
+  const KW = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield self".split(" "));
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d+\.?\d*(?:e[-+]?\d+)?)\b|\b([A-Za-z_]\w*)\b(\s*\()?/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    if (m[1]) out += `<span class="tok-com">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="tok-str">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="tok-num">${esc(m[3])}</span>`;
+    else if (KW.has(m[4])) out += `<span class="tok-kw">${esc(m[4])}</span>${esc(m[5] || "")}`;
+    else if (m[5]) out += `<span class="tok-fn">${esc(m[4])}</span>${esc(m[5])}`;
+    else out += esc(m[0]);
+    last = re.lastIndex;
+  }
+  return out + esc(code.slice(last));
+}
+
+function bestSolution(p, chosen) {
+  const prob = PROBLEMS[p];
+  const ms = methodsShown().filter(m => cell(m.key, p)?.best_solution);
+  if (!ms.length) return "";
+  const better = (a, b) => prob.minimise ? a < b : a > b;
+  let top = ms[0];
+  ms.forEach(m => { if (better(cell(m.key, p).best_solution.fitness, cell(top.key, p).best_solution.fitness)) top = m; });
+  const sel = ms.find(m => m.key === chosen) || top;
+  const b = cell(sel.key, p).best_solution;
+  const chain = b.chain.length > 1
+    ? `<div class="chain" aria-label="Line of ancestors">${b.chain.slice().reverse().map(s =>
+        `<span class="step" title="${esc(s.name)}${s.operator && s.operator !== "None" ? " · " + esc(s.operator) : ""}">#${s.eval} · ${fRaw(s.fitness)}</span>`).join('<span class="arrow">→</span>')}</div>`
+    : `<p class="lede small">No recorded ancestors: ${esc(sel.method)} ${b.chain.length ? "generated this solution without a logged parent" : "did not log parent links"}.</p>`;
+  return `<section class="block"><div class="best-head"><div><h3>Best algorithm found</h3>
+    <p class="lede small">${sel.key === top.key ? "Best of all methods: " : ""}<b>${esc(b.name)}</b> by ${esc(sel.method)}, seed ${b.seed}, evaluation ${b.eval}, score <b>${fRaw(b.fitness)}</b>.</p></div>
+    <label class="field" for="best-select">Method<select id="best-select">${ms.map(m => `<option value="${esc(m.key)}"${m.key === sel.key ? " selected" : ""}>${esc(m.method)}${m.key === top.key ? " (best)" : ""}: ${fRaw(cell(m.key, p).best_solution.fitness)}</option>`).join("")}</select></label></div>
+    ${b.description && b.description !== "No description provided." ? `<p class="lede">${esc(b.description)}</p>` : ""}
+    <div><h3 class="small" style="color:var(--muted);font-weight:500;margin-bottom:6px">Line of ancestors (evaluation · score)</h3>${chain}</div>
+    <pre class="code"><code>${highlight(b.code || "")}</code></pre></section>`;
+}
+
+function renderProblem(p, chosen) {
+  const prob = PROBLEMS[p];
+  let h = `<section class="block"><div class="eyebrow">${esc(DATA.types[prob.type])} · ${esc(prob.group)}</div>
+    <h2>${esc(p)}${prob.status === "under_review" ? '<span class="pill">under review</span>' : ""}${prob.provisional ? '<span class="pill prov">provisional anchor</span>' : ""}</h2>
+    <div class="anchor-row">
+      <div><span>Direction</span><span>${prob.minimise ? "minimise" : "maximise"}</span></div>
+      <div><span>0 = prompt example</span><span>${fRaw(prob.lower)}</span></div>
+      <div><span>1 = reference</span><span>${fRaw(prob.upper)}</span></div>
+      <div style="max-width:62ch"><span>Source of the reference value</span><span style="font-family:var(--font-body)">${esc(prob.upper_source)}</span></div>
+    </div>`;
+  if (prob.status === "under_review") h += `<div class="note"><b>Evaluator under review.</b> ${esc(prob.note)} This problem is not in the aggregated rankings.</div>`;
+  else if (prob.note) h += `<div class="note">${esc(prob.note)}</div>`;
+  if (prob.highlight) h += `<div class="note"><b>Worth knowing.</b> ${esc(prob.highlight)}</div>`;
+  h += problemTable(p) + `</section>`;
+  h += `<section class="block"><h3>Convergence</h3>${lineChart(p)}</section>`;
+  h += bestSolution(p, chosen);
+  return h;
+}
+
+/* ---------- methods view ---------- */
+function fVal(v) {
+  if (v === null || v === undefined) return "None";
+  if (typeof v === "string") return v.length > 160 ? esc(v.slice(0, 160)) + "…" : esc(v);
+  const j = JSON.stringify(v);
+  return esc(j.length > 160 ? j.slice(0, 160) + "…" : j);
+}
+function srcPill(src) {
+  const s = String(src || "");
+  const cls = /yaml/i.test(s) ? "yaml" : /set by blade/i.test(s) ? "blade" : "";
+  return `<span class="src ${cls}">${esc(s)}</span>`;
+}
+function renderMethods() {
+  const info = DATA.method_info || {};
+  const names = [...new Set(METHODS.map(m => m.method))];
+  let h = `<section class="block"><h2>Method configurations</h2>
+    <p class="lede">Every method ran with its default settings unless the experiment's YAML file says otherwise. Below is the complete effective configuration of each method as it ran: values from the YAML file, values BLADE sets for every problem (prompts, budget, direction), and the defaults of the method's own implementation. All methods used the same LLM, ${esc(LLMS.join(", "))} (temperature 1.0, thinking off), and a budget of ${DATA.budgets.at(-1)} evaluated candidates per run.</p>
+    <div class="method-index">${names.map(n => `<a href="#method-${slug(n).slice(2)}">${esc(n)}</a>`).join("")}</div>
+    <p class="lede small">Source: <span class="src yaml">yaml</span> set in the experiment file · <span class="src blade">set by BLADE</span> chosen by BLADE's wrapper for every problem · <span class="src">default</span> the wrapper's or the library's default.</p></section>`;
+  names.forEach(n => {
+    const mi = info[n];
+    h += `<section class="block mcard" id="method-${slug(n).slice(2)}"><h2><span class="swatch" style="background:${swatchBg(n)}"></span>${esc(n)}</h2>`;
+    if (!mi) { h += `<p class="lede">No configuration recorded.</p></section>`; return; }
+    h += `<p class="lede">${esc(mi.summary)}</p><dl class="kv">
+      ${mi.reference ? `<dt>Reference</dt><dd>${esc(mi.reference)}</dd>` : ""}
+      ${mi.implementation ? `<dt>Implementation</dt><dd>${esc(mi.implementation)}</dd>` : ""}
+      ${mi.budget_mapping ? `<dt>Budget of ${DATA.budgets.at(-1)}</dt><dd>${esc(mi.budget_mapping)}</dd>` : ""}
+    </dl>`;
+    if (mi.remarks?.length) h += `<div><h3 class="small" style="color:var(--muted);font-weight:500;margin-bottom:4px">Worth knowing when comparing</h3><ul class="lede" style="margin:0;padding-left:20px">${mi.remarks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+    h += `<div class="scroll"><table><thead><tr><th class="l">Parameter</th><th class="l">Value</th><th class="l">Source</th><th class="l">Meaning</th></tr></thead><tbody>` +
+      (mi.parameters || []).map(p => `<tr><td class="pname"><code>${esc(p.name)}</code></td><td class="val">${fVal(p.value)}</td><td class="l">${srcPill(p.source)}</td><td class="desc">${esc(p.description)}</td></tr>`).join("") +
+      `</tbody></table></div></section>`;
+  });
+  return h;
+}
+
+/* ---------- routing ---------- */
+function route() {
+  const h = location.hash.slice(1);
+  if (SLUGS[h]) return { view: "problem", problem: SLUGS[h] };
+  if (h === "methods" || h.startsWith("method-")) return { view: "methods", id: "methods", anchor: h };
+  if (h.startsWith("type-") && DATA.types[h.slice(5)]) return { view: "agg", id: h, scope: h.slice(5) };
+  return { view: "agg", id: "overview", scope: "all" };
+}
+let chosenBest = null;
+function render() {
+  const r = route();
+  renderChrome(r);
+  const v = document.getElementById("view");
+  v.innerHTML = r.view === "problem" ? renderProblem(r.problem, chosenBest)
+    : r.view === "methods" ? renderMethods() : renderAggregate(r.scope);
+  if (r.view === "methods" && r.anchor !== "methods") document.getElementById(r.anchor)?.scrollIntoView();
+  v.querySelectorAll("th button[data-sort]").forEach(b => b.addEventListener("click", () => {
+    const col = AGG_COLS.find(c => c.key === b.dataset.sort);
+    state.sort = state.sort.key === col.key ? { key: col.key, dir: -state.sort.dir } : { key: col.key, dir: col.dir };
+    render();
+  }));
+  v.querySelectorAll(".heat rect.cell").forEach(c => {
+    const go = () => { location.hash = slug(c.dataset.p); };
+    c.addEventListener("click", go);
+    c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  const bs = document.getElementById("best-select");
+  if (bs) bs.addEventListener("change", e => { chosenBest = e.target.value; render(); });
+  if (r.view === "problem") wireLineChart(r.problem);
+  const exp = DATA.experiments.map(e => `${e.folder} (started ${String(e.start).slice(0, 10)})`).join(", ");
+  document.getElementById("foot").innerHTML = `<div>Data: ${esc(exp)}. Failed runs (ended early by the method) keep their best score so far.</div>
+    <div><a href="https://github.com/XAI-liacs/BLADE">BLADE on GitHub</a> · <a href="https://xai-liacs.github.io/BLADE/">Documentation</a></div>`;
+}
+window.addEventListener("hashchange", () => {
+  chosenBest = null;
+  if (!location.hash.startsWith("#method-")) window.scrollTo(0, 0);
+  render();
+});
+render();
+</script>
