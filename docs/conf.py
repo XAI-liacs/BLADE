@@ -64,7 +64,9 @@ exclude_patterns = [
 autodoc_mock_imports = ["modcma"]
 
 # sphinx-multiversion configuration
-smv_tag_whitelist = r"^v\d+\.\d+\.\d+$"
+# Only releases from v1.2.0 on: older tags no longer build cleanly (their
+# API pages need packages that are no longer installed).
+smv_tag_whitelist = r"^v(1\.([2-9]|[1-9]\d+)|([2-9]|[1-9]\d+)\.\d+)\.\d+$"
 smv_branch_whitelist = r"^main$"
 smv_released_pattern = r"^refs/tags/v\d+\.\d+\.\d+$"
 smv_outputdir_format = "{ref.name}"

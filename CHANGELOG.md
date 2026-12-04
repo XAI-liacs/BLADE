@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- **Online documentation only for v1.2.0 and later.** The site builds the
+  docs of `main` and of releases from v1.2.0 on. Older tags produced
+  hundreds of warnings and partly empty API pages (their modules need
+  packages that are no longer installed); their docs are no longer
+  published.
+
 ## v1.3.0 (2026-12-04)
 
 Changes since [v1.2.2](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.2).
