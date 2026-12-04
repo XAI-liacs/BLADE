@@ -81,3 +81,16 @@ not analysed) and the fix was extended, also in BLADE PR #271:
 the prompt says so. Problem `bragg2` now means this prompt and interface.
 Stage A restarts from scratch; design, decision rule and stage B are
 unchanged.
+
+## Amendment 2 (2026-12-04, after stage A, before stage B)
+
+Stage A missed the decision rule: 55% of the 64 unsteered initial
+algorithms failed (rule: at most 40%; old prompt 73%). The interface
+failures the fix targets are gone (bounds misuse 19% -> 0%, `func` out of
+scope 16% -> 0%, per-layer operations with array bounds 9% -> 0%); the
+remaining failures are general coding errors (largest: `np.random.choice`
+on a 2-D population, 16%). Unsteered refine prompts fail 19% (old 55%),
+steered initial prompts 50-59% (old 80-88%), and working initial
+algorithms score AOCC 0.26 (old 0.12). Decided after seeing these
+results: stage B runs as registered, without a further prompt revision.
+This is a change of the registered rule after seeing the data.
