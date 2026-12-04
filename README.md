@@ -1,318 +1,52 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="logo.png">
-    <img alt="Shows the BLADE logo." src="logo.png" width="200px">
-  </picture>
-</p>
+# Opening the Black-Box Operator: Mechanistic Interpretability for LLM-Driven Algorithm Design
 
-<h1 align="center">IOH-BLADE: Benchmarking LLM-driven Automated Design and Evolution of Iterative Optimization Heuristics</h1>
+Code for the paper. It contains a copy of the BLADE benchmark toolbox
+(`iohblade/`, the Python package `iohblade`) with one addition, a hooked
+Hugging Face LLM (`iohblade.llm.HookedLLM`) that records and steers the
+residual stream while the model writes algorithms, and the experiments of
+the paper (`experiments/mi/`).
 
-> ⭐ If you like this, please give the repo a star – it helps!
+## Setup
 
-<p align="center">
-  <a href="https://pypi.org/project/iohblade/">
-    <img src="https://badge.fury.io/py/iohblade.svg" alt="PyPI version" height="18">
-  </a>
-  <img src="https://img.shields.io/badge/Maintained%3F-yes-brightgreen.svg" alt="Maintenance" height="18">
-  <img src="https://img.shields.io/badge/Python-3.11+-blue" alt="Python 3.11+" height="18">
-  <a href="https://codecov.io/gh/XAI-liacs/BLADE" >
-    <img src="https://codecov.io/gh/XAI-liacs/BLADE/graph/badge.svg?token=ZOT67R1TP7" alt="CodeCov" height="18"/>
-  </a>
-</p>
+Python 3.11+, [uv](https://docs.astral.sh/uv/) and a CUDA GPU (one
+Qwen3-8B generation process needs about 25 GB).
 
-> [!TIP]
-> See also the [Documentation](https://xai-liacs.github.io/BLADE/).
+```bash
+uv sync --group dev --group mi
+export MI_CACHE=/path/to/cache        # model weights and caches, ~50 GB
+source experiments/mi/env.sh
+uv run pytest tests/unit/test_hooked_llm.py
+```
 
-## Table of Contents
-- [News](#-news)
-- [Introduction](#introduction)
-- [Installation](#-installation)
-- [Quick Start](#-quick-start)
-- [Webapp](#-webapp)
-- [AlphaEvolve Benchmarks](#alphaevolve-benchmarks)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Citation](#-citation)
+The models are downloaded from Hugging Face on first use (`Qwen/Qwen3-8B`,
+`Qwen/Qwen3-14B`, `google/gemma-3-12b-it`, the Qwen-Scope SAEs and the
+transcoders; the exact revisions are listed in the data record's README).
 
-## 🔥 News
+## Data
 
-- 2025.03 ✨✨ **BLADE v0.0.1 released**!
+All generated algorithms, logs, labels, activations and SAE codes are on
+Zenodo: [10.5281/zenodo.24558495](https://doi.org/10.5281/zenodo.24558495).
+Unzip the three archives in the repository root; they fill
+`experiments/mi/*/data/`. The small result files the paper's tables and
+figures are made from are in `experiments/mi/*/results/`.
 
+## Experiments
 
-## Introduction
-**BLADE** (Benchmark suite for LLM-driven Automated Design and Evolution) provides a standardized benchmark suite for evaluating automatic algorithm design algorithms, particularly those generating metaheuristics by large language models (LLMs). It focuses on **continuous black-box optimization** and integrates a diverse set of **problems** and **methods**, facilitating fair and comprehensive benchmarking.
-
-
-### Features
-
-- **Comprehensive Benchmark Suite:** Covers various classes of black-box optimization problems.
-- **LLM-Driven Evaluation:** Supports algorithm evolution and design using large language models.
-- **Built-In Baselines:** Includes state-of-the-art metaheuristics for comparison.
-- **Automatic Logging & Visualization:** Integrated with **IOHprofiler** for performance tracking.
-
-#### Feature Coverage Map
-
-To make feature discovery easier, this table maps the main BLADE features
-to the implementation location and corresponding documentation entry.
-
-| Feature | Implementation | Documentation |
+| Paper | Folder | Main scripts |
 |---|---|---|
-| Experiment orchestration | `iohblade/experiment.py` | `docs/experiment.rst` |
-| Problems and benchmark wrapping | `iohblade/problem.py`, `iohblade/benchmarks/` | `docs/problem.rst`, `docs/benchmarks.rst` |
-| Search methods (LLaMEA, LHNS, MCTS-AHD, EoH, ReEvo, Random Search, FunSearch helper) | `iohblade/methods/` | `docs/method.rst`, `docs/methods.rst` |
-| LLM provider integration | `iohblade/llm.py` | `docs/llm.rst` |
-| Loggers (local, MLflow, Trackio) | `iohblade/loggers/` | `docs/loggers.rst` |
-| Baselines | `iohblade/baselines/` | `docs/baselines.rst` |
-| Plotting and analysis helpers | `iohblade/plots.py`, `iohblade/behaviour_metrics.py` | `docs/plots.rst`, `docs/behaviour_metrics.rst` |
-| Streamlit result browser | `iohblade/webapp.py` | `docs/webapp.rst` |
-| Utility helpers and exceptions | `iohblade/utils.py` | `docs/utils.rst` |
+| Sec. 4.1, probes | `experiments/mi/exp01_probing` | `01_generate`, `02_build_dataset`, `03_train_probes`, `06_incremental_value` |
+| Sec. 4.2, pre-screen | `experiments/mi/exp01_probing`, `experiments/mi/exp05_steering` | `05_prescreen_generate`, `07_prescreen_analysis`, `09_search_effect`, `10_smoke_test`; `17_prescreen_loop` (Bragg) |
+| Sec. 4.3, SAE concepts | `experiments/mi/exp03_concept_features` | `01_validate_saes` to `13_undefined_generality` |
+| Sec. 5, counterfactuals and attribution | `experiments/mi/exp02_feedback_attribution` | `03_prepare_counterfactuals` to `06_attribution_graphs` |
+| Sec. 6, steering | `experiments/mi/exp05_steering` | `07_corpus`, `08_contrast` (directions); `01_prepare`, `02_generate`, `03_analyze` (single generations); `10_transfer`, `11_transfer_analyze`; `05_llamea`, `06_llamea_analyze`, `13_budget200`, `14_bbob_test`, `16_review_stats` (LLaMEA) |
+| Sec. 6.4, confirmation | `experiments/mi/exp05_steering`, `experiments/mi/preregistration` | `run_confirm.sh`, `18_confirm_analyze`, `19_combo_analyze` |
 
-#### Included Benchmark Function Sets
+Every experiment folder has a README with the design, the commands and the
+results, and an `exp_config.py` with every campaign's settings. The
+replications on Qwen3-14B and Gemma-3-12B are the campaigns tagged
+`*-qwen3-14b` and `*-gemma-3-12b`; `experiments/mi/cross_model` compares
+them. The pre-registrations are in `experiments/mi/preregistration`.
 
-BLADE incorporates several benchmark function sets to provide a comprehensive evaluation environment:
+## Licence
 
-| Name                               | Short Description                                                                                                                         | Number of Functions | Multiple Instances |
-|------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|---------------------|--------------------|
-| **BBOB** (Black-Box Optimization Benchmarking) | A suite of 24 noiseless functions designed for benchmarking continuous optimization algorithms. [Reference](https://arxiv.org/pdf/1903.06396) | 24                  | Yes                |
-| **SBOX-COST**                      | A set of 24 boundary-constrained functions focusing on strict box-constraint optimization scenarios. [Reference](https://inria.hal.science/hal-04403658/file/sboxcost-cmacomparison-authorversion.pdf) | 24                  | Yes                |
-| **MA-BBOB** (Many-Affine BBOB)     | An extension of the BBOB suite, generating functions through affine combinations and shifts. [Reference](https://dl.acm.org/doi/10.1145/3673908) | Generator-Based     | Yes                |
-| **GECCO MA-BBOB Competition Instances** | A collection of 1,000 pre-defined instances from the GECCO MA-BBOB competition, evaluating algorithm performance on diverse affine-combined functions. [Reference](https://iohprofiler.github.io/competitions) | 1,000               | Yes                |
-| **HLP** (High-Level Properties)   | Generated benchmarks guided by high-level property combinations (e.g., separable, multimodality). | Generator-Based     | Yes                |
-
-In addition, several real-world applications are included.
-
-### Real World Benchmarks
-
-| Name | Description |
-|------|-------------|
-| **Analysis** | |
-| Auto-Correlation 1 | Minimise $\max(g) / I^2$ for non-negative signals under fixed discretisation of $[-1/4, 1/4]$. |
-| Auto-Correlation 2 | Maximise $L_2^2 / (L_1 · L_\infty)$ for non-negative signals using discrete auto-convolution. |
-| Auto-Correlation 3 | Minimise $\max(\|g\|) / I^2$ for real-valued signals with non-zero integral. |
-| **AutoML** | |
-| AutoML Pipelines | Generate and evaluate machine learning pipelines using scikit-learn. |
-| **Combinatorics** | |
-| Erdős Minimum-Overlap Problem | Minimise the suprenum overlap integral between complementary measurable functions. |
-| Euclidean Steiner Tree Problem | Minimise MST(points + Steiner points) / MST(points) ratio by adding optimal Steiner nodes. |
-| Graph Colouring Problem | Minimise the number of colours needed for a colouring nodes of a graph, s.t. no adjacent nodes share same colour. |
-| **Fourier** | |
-| Fourier Uncertainty Inequality | Minimise uncertainty bound for functions of form $P(x)e^{-πx²}$ under Hermite constraints. |
-| **Geometry** | |
-| Heilbronn (Unit Triangle) | Maximise the area of smallest triangle formed by 11 points in a unit-area triangle. |
-| Heilbronn (Unit Convex Region) | Maximise the area of smallest triangle formed by 13–14 points in a unit-area convex region. |
-| Kissing Number (11D) | Maximise number of integer vectors satisfying high-dimensional kissing constraints. |
-| Min/Max Distance Ratio | Minimise squared ratio of maximum to minimum pairwise distances (2D/3D variants). |
-| Spherical Code | Maximise the minimum pairwise angle among 30 points on a unit sphere. |
-| **Kernel Tuner** | |
-| Kernel Tuning Benchmark | Evaluate metaheuristics for hardware kernel optimisation under constraints. |
-| **Logistics** | |
-| Travelling Salesman Problem | Minimise total tour distance visiting each 2D point exactly once. |
-| Vehicle Routing Problem | Minimise total travel distance for capacitated vehicles serving weighted customers. |
-| **Matrix Multiplication via Tensor Decomposition** | |
-| Tensor CP Factorisation | Find smallest CP rank enabling exact matrix multiplication under quantised factors. |
-| **Number Theory** | |
-| Sums vs Differences | Maximise c(U) measuring imbalance between sumsets and difference sets. |
-| **Packing** | |
-| Circle Packing | Maximise total packed circle area inside a circular container without overlap. |
-| Hexagonal Packing | Minimise area of smallest enclosing hexagon containing disjoint regular hexagons. |
-| Rectangle Packing | Pack disjoint circles inside a fixed-perimeter rectangle under containment constraints. |
-| Unit Square Packing | Pack disjoint circles inside a unit square while satisfying non-overlap constraints. |
-
-
-These benchmarks are provided with ready to run instances in
-[`run_benchmarks/`](./run_benchmarks), while the reusable benchmark
-definitions are organized under [`iohblade/benchmarks`](./iohblade/benchmarks)
-by domain (analysis, combinatorics, geometry, matrix multiplication, number
-theory, packing, and Fourier). Each domain folder includes a short README that
-summarizes the task and instances.
-
-### Included Search Methods
-
-The suite contains the state-of-the-art LLM-assisted search algorithms:
-
-| Algorithm           | Description                                        | Link
-|--------------------------|-------------------------------------------------|--------------|
-| **LLaMEA** | Large Langugage Model Evolutionary Algorithm                 | [code](https://github.com/nikivanstein/LLaMEA) [paper](https://arxiv.org/abs/2405.20132) |
-| **EoH** | Evolution of Heuristics         | [code](https://github.com/FeiLiu36/EoH) [paper](https://arxiv.org/abs/2401.02051) |
-| **FunSearch**   | Google's GA-like algorithm | [code](https://github.com/google-deepmind/funsearch) [paper](https://www.nature.com/articles/s41586-023-06924-6) |
-| **ReEvo**    | Large Language Models as Hyper-Heuristics with Reflective Evolution | [code](https://github.com/ai4co/LLM-as-HH) [paper](https://arxiv.org/abs/2402.01145) |
-| **LLM-Driven Heuristics Neighbourhood Search** | LLM-Driven Neighborhood Search for Efficient Heuristic Design | [code](https://github.com/Acquent0/LHNS) [paper](https://ieeexplore.ieee.org/abstract/document/11043025) |
-| **Monte Carlo Tree Search** | Monte Carlo Tree Search for Comprehensive Exploration in LLM-Based Automatic Heuristic Design | [code](https://github.com/zz1358m/MCTS-AHD-master/) [paper](https://arxiv.org/abs/2501.08603) |
-
-> Note, FunSearch is currently not yet integrated.
-
-### Supported LLM APIs
-
-BLADE supports integration with various LLM APIs to facilitate automated design of algorithms:
-
-| LLM Provider | Description                                                                                                         | Integration Notes                                                                                             |
-|--------------|---------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| **Gemini**   | Google's multimodal LLM designed to process text, images, audio, and more. [Reference](https://en.wikipedia.org/wiki/Gemini_%28language_model%29) | Accessible via the Gemini API, compatible with OpenAI libraries. [Reference](https://ai.google.dev/gemini-api/docs/openai) |
-| **OpenAI**   | Developer of GPT series models, including GPT-4, widely used for natural language understanding and generation. [Reference](https://openai.com/) | Integration through OpenAI's REST API and client libraries.                                                    |
-| **Ollama**   | A platform offering access to various LLMs, enabling local and cloud-based model deployment. [Reference](https://www.ollama.ai/) | Integration details can be found in their official documentation.                                             |
-| **Claude**   | Anthropic's Claude models for safe and capable language generation. [Reference](https://www.anthropic.com/) | `Claude_LLM`, via the official `anthropic` Python SDK (2.x). Supports `effort` and server-side refusal `fallbacks`; see [docs/llm.rst](docs/llm.rst). |
-| **DeepSeek** | Developer of the DeepSeek family of models for code and chat. [Reference](https://www.deepseek.com/) | Access via OpenAI compatible API at `https://api.deepseek.com`. |
-| **LMStudio** | A hardware specialised platform for Apple Silicon, helping you run massive LLMs locally on M1 or better Macs. [Reference](https://lmstudio.ai) | Provides a local OpenAI-compatible server, allowing integration via standard OpenAI client libraries pointed at a localhost endpoint. |
-| **MLX_LM** (`Beta`) | A hardware specialised python package for Apple Silicon, helping you run massive LLMs locally on M1 or better Macs. [Reference](https://github.com/ml-explore/mlx-lm) | Used via Python APIs and CLI tools, often integrated into local inference workflows and Apple MLX pipelines. |
-
-
-### Evaluating against Human Designed baselines
-
-An important part of BLADE is the final evaluation of generated algorithms against state-of-the-art human designed algorithms.
-In the `iohblade.baselines` part of the package, several well known SOTA black-box optimizers are imolemented to compare against.
-Including but not limited to CMA-ES and DE variants.
-
-For the final validation **BLADE** uses [**IOHprofiler**](https://iohprofiler.github.io/), providing detailed tracking and visualization of performance metrics.
-
-
-## 🎁 Installation
-
-It is the easiest to use BLADE from the pypi package (`iohblade`).
-
-```bash
-  pip install iohblade
-```
-> [!Important]
-> The Python version **must** be larger or equal to Python 3.11.
-> You need an OpenAI/Gemini/Ollama/Claude/DeepSeek API key for using LLM models.
-
-You can also install the package from source using <a href="https://docs.astral.sh/uv/" target="_blank">uv</a> (0.7.19).
-make sure you have `uv` installed.
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/XAI-liacs/BLADE.git
-   cd BLADE
-   ```
-
-2. Install the required dependencies via uv:
-   ```bash
-   uv sync
-   ```
-
-3. *(Optional)* Install additional packages:
-   ```bash
-   uv sync --group kerneltuner --group dev --group docs
-   ```
-   This will install additional dependencies for development and building documentation.
-   The (experimental) auto-kernel application is also under a separate group for now.
-4. *(Optional)* Intall Support for MLX optimised LLMs:
-    ```bash
-    uv sync --group dev --group apple-silicon --prerelease=allow
-    ```
-    Select all the groups required, and append it with `--group apple-silicon --prerelease=allow`, to install
-    libraries that enable MLX Optimised LLMs support through `mlx-lm` and `LMStudio`.
-
-## 💻 Quick Start
-
-1. Set up an API key for your preferred provider:
-   - Obtain an API key from [OpenAI](https://openai.com/), Claude, Gemini, or another LLM provider.
-   - Set the API key in your environment variables:
-     ```bash
-     export OPENAI_API_KEY='your_api_key_here'
-     ```
-
-2. Running an Experiment
-
-    To run a benchmarking experiment using BLADE:
-
-    ```python
-    import os
-
-    from iohblade.experiment import Experiment
-    from iohblade.llm import Ollama_LLM
-    from iohblade.methods import LLaMEA, RandomSearch
-    from iohblade.benchmarks import BBOB_SBOX
-    from iohblade.loggers import ExperimentLogger
-
-    llm = Ollama_LLM("qwen2.5-coder:14b") #qwen2.5-coder:14b, deepseek-coder-v2:16b
-    budget = 50 #short budget for testing
-
-    RS = RandomSearch(llm, budget=budget) #Random Search baseline
-    LLaMEA_method = LLaMEA(llm, budget=budget, name="LLaMEA", n_parents=4, n_offspring=12, elitism=False) #LLamEA with 4,12 strategy
-    methods = [RS, LLaMEA_method]
-
-    problems = []
-    # include all SBOX_COST functions with 5 instances for training and 10 for final validation as the benchmark problem.
-    training_instances = [(f, i) for f in range(1,25) for i in range(1, 6)]
-    test_instances = [(f, i) for f in range(1,25) for i in range(5, 16)]
-    problems.append(BBOB_SBOX(training_instances=training_instances, test_instances=test_instances, dims=[5], budget_factor=2000, name=f"SBOX_COST"))
-    # Set up the experiment object with 5 independent runs per method/problem. (in this case 1 problem)
-    logger = ExperimentLogger("results/SBOX")
-    experiment = Experiment(methods=methods, problems=problems, runs=5, show_stdout=True, exp_logger=logger) #normal run
-    experiment() #run the experiment, all data is logged in the folder results/SBOX/
-    ```
-
-### Trackio logging
-
-To mirror results to a [Trackio](https://github.com/gradio-app/trackio) dashboard,
-install the optional dependency and use ``TrackioExperimentLogger``:
-
-```bash
-uv sync --group trackio
-```
-
-```python
-from iohblade.loggers import TrackioExperimentLogger
-
-logger = TrackioExperimentLogger("my-project")
-experiment = Experiment(methods=methods, problems=problems, runs=5, exp_logger=logger)
-```
-
-## 🌐 Webapp
-
-After running experiments you can browse them using the built-in Streamlit app:
-
-```bash
-uv run iohblade-webapp
-```
-
-The app lists available experiments from the `results` directory, displays their progress, and shows convergence plots.
-
----
-
-## 💻 Examples
-
-
-See the files in the `examples` folder for examples on experiments and visualisations.
-
----
-
-## 🤖 Contributing
-
-Contributions to BLADE are welcome! Here are a few ways you can help:
-
-- **Report Bugs**: Use [GitHub Issues](https://github.com/XAI-Liacs/BLADE/issues) to report bugs.
-- **Feature Requests**: Suggest new features or improvements.
-- **Pull Requests**: Submit PRs for bug fixes or feature additions.
-
-Please refer to CONTRIBUTING.md for more details on contributing guidelines.
-
-## 🪪 License
-
-Distributed under the [MIT](https://choosealicense.com/licenses/mit/) License. See `LICENSE` for more information.
-
-
-## ✨ Citation
-If you use BLADE in your research, please cite the following work:
-
-```bibtex
-@inproceedings{vanstein2025blade,
-  author    = {Niki van Stein and Anna V. Kononova and Haoran Yin and Thomas B{\"a}ck},
-  title     = {BLADE: Benchmark suite for LLM-driven Automated Design and Evolution of iterative optimisation heuristics},
-  booktitle = {Proceedings of the Genetic and Evolutionary Computation Conference Companion},
-  series    = {GECCO '25 Companion'},
-  year      = {2025},
-  pages     = {2336--2344},
-  publisher = {Association for Computing Machinery},
-  address   = {New York, NY, USA},
-  doi       = {10.1145/3712255.3734347},
-  url       = {https://doi.org/10.1145/3712255.3734347}
-}
-```
-
-The repository also provides a [`CITATION.cff`](./CITATION.cff) file for use with GitHub's citation feature.
-
------
-Happy Benchmarking with IOH-BLADE! 🚀
+MIT (see `LICENSE`).
