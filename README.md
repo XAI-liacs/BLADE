@@ -217,7 +217,7 @@ The [BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html) comp
 | RandomSearch | 5.79 | 0.554 |
 | LHNS-VNS | 6.14 | 0.500 |
 
-The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/).
+The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/); the raw data (all runs, including every generated algorithm and LLM conversation) is on [Zenodo](https://doi.org/10.5281/zenodo.24820191).
 
 ## 🎁 Installation
 
