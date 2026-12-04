@@ -650,6 +650,14 @@ TRANSFER_CAMPAIGNS = {
             k_init_extra=32,
             extra_conditions=["none", "dial@-0.4", "dial@+0.4"],
         ),
+        # The same screen with the Bragg prompt and interface of BLADE
+        # PR #271 (problem "bragg2"), replacing transfer-bragg.
+        TransferCampaign(
+            "transfer-bragg-v2",
+            "bragg2",
+            k_init_extra=32,
+            extra_conditions=["none", "dial@-0.4", "dial@+0.4"],
+        ),
         TransferCampaign("transfer-packing", "packing26"),
         # Review follow-up (preregistration/PREREG_bragg2.md): the Bragg
         # prompt of BLADE PR #271. 64 unsteered initial prompts (as in

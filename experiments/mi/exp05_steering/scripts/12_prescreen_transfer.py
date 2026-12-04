@@ -69,10 +69,10 @@ def boot_auc(y, s, rng, n=2000):
     return np.percentile(vals, [2.5, 97.5])
 
 
-def datasets():
+def datasets(bragg_tag="transfer-bragg"):
     """(name, X at LAYER, failed, code length, condition) per problem."""
     an = importlib.import_module("11_transfer_analyze")
-    for tag, name in [("transfer-bragg", "Bragg"), ("transfer-packing", "packing")]:
+    for tag, name in [(bragg_tag, "Bragg"), ("transfer-packing", "packing")]:
         proc = data_dir(EXPERIMENT, "processed", tag)
         a = np.load(proc / "acts.npz")
         keys = pd.read_csv(proc / "acts_rows.csv")
@@ -104,12 +104,14 @@ def datasets():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.parse_args()
+    ap.add_argument("--bragg-tag", default="transfer-bragg")
+    ap.add_argument("--out", default="prescreen-transfer")
+    args = ap.parse_args()
     probe = load_probe(PROBE)
     thr = float(probe["threshold"])
     rng = np.random.default_rng(0)
     out = []
-    for name, X, y, length, cond in datasets():
+    for name, X, y, length, cond in datasets(args.bragg_tag):
         s = frozen_scores(probe, X.astype(np.float32))
         auc = roc_auc_score(y, s)
         lo, hi = boot_auc(y, s, rng)
@@ -140,7 +142,7 @@ def main():
         )
         print(out[-1], flush=True)
     res = pd.DataFrame(out)
-    dest = results_dir(EXPERIMENT, "prescreen-transfer")
+    dest = results_dir(EXPERIMENT, args.out)
     dest.mkdir(parents=True, exist_ok=True)
     res.to_csv(dest / "summary.csv", index=False)
     fmt = lambda v: f"{v:.2f}" if isinstance(v, float) else str(v)

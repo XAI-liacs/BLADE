@@ -111,6 +111,7 @@ def run(args):
         PreScreenedPhotonics(
             "bragg",
             extra_dependencies=EXTRA_EVAL_DEPENDENCIES,
+            prompt=args.prompt,
             act=act,
             share=SHARE,
             window=WINDOW,
@@ -201,5 +202,9 @@ if __name__ == "__main__":
     ap.add_argument("--n-shards", type=int, default=1)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--analyze", action="store_true")
+    # v2: the Bragg prompt and interface of BLADE PR #271 (prescreen-bragg2)
+    ap.add_argument("--prompt", choices=["blade", "v2"], default="blade")
     a = ap.parse_args()
+    if a.prompt == "v2":
+        TAG = "prescreen-bragg2"
     analyze() if a.analyze else run(a)
