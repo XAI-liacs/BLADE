@@ -67,3 +67,17 @@ described.
 
 None planned. A run that crashes for infrastructure reasons is restarted
 with the same seed and logged in `exp05_steering/README.md`.
+
+## Amendment (2026-12-04, before stage A produced results)
+
+A smoke run (`llamea-bragg2-smoke`, 15 initial algorithms, 13 failed) and
+the first 9 samples of stage A showed that the model ignores the prompt's
+instruction not to pass `func.bounds` to scipy: it still writes
+`self.bounds = func.bounds` and `minimize(..., bounds=self.bounds)`. Stage
+A was stopped (partial data kept in `data/raw/transfer-bragg2-promptonly-aborted`,
+not analysed) and the fix was extended, also in BLADE PR #271:
+`func.bounds` keeps `lb`/`ub` arrays and is also a sequence of
+`(lower, upper)` pairs (`PairBounds` here, `blackbox.Bounds` in BLADE), and
+the prompt says so. Problem `bragg2` now means this prompt and interface.
+Stage A restarts from scratch; design, decision rule and stage B are
+unchanged.

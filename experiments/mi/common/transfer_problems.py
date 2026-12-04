@@ -193,14 +193,40 @@ def repair_packing(U) -> np.ndarray:
     return U
 
 
+class PairBounds:
+    """``func.bounds`` of BLADE PR #271 (``iohblade.benchmarks.blackbox.Bounds``):
+    ``lb``/``ub`` arrays of shape ``(dim,)``, and a sequence of
+    ``(lower, upper)`` pairs (``len``, indexing, iteration), the form
+    ``scipy.optimize`` expects."""
+
+    __slots__ = ("lb", "ub")
+
+    def __init__(self, lb, ub):
+        self.lb = np.array(lb, dtype=float)
+        self.ub = np.array(ub, dtype=float)
+
+    def __len__(self):
+        return len(self.lb)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return [self[j] for j in range(len(self))[i]]
+        return (float(self.lb[i]), float(self.ub[i]))
+
+    def __iter__(self):
+        return (self[i] for i in range(len(self)))
+
+
 class _BudgetRecorder:
     """Stand-in for the photonic problem: records every evaluation and
     raises ``OverBudgetException`` instead of exceeding ``budget``."""
 
-    def __init__(self, f, budget: int):
+    def __init__(self, f, budget: int, pair_bounds: bool = False):
         self._f = f
         self.budget = budget
         self.X, self.y = [], []
+        if pair_bounds:  # prompt v2: the interface of BLADE PR #271
+            self.bounds = PairBounds(f.bounds.lb, f.bounds.ub)
 
     def __call__(self, x):
         arr = np.asarray(x, dtype=float)
@@ -246,7 +272,7 @@ F_STAR = {"bragg": 0.164855771904698}
 # 10-layer problem and the algorithmic insights with the concrete L-BFGS-B
 # hint. Used by ``TracedPhotonics(prompt="v2")`` (problem ``bragg2``).
 BRAGG_PROMPT_V2 = {
-    "task": "\nYou are a Python developer and AI and physics researcher.\nYour task is to develop a novel heuristic optimization algorithm for photonic optimization problems.\nThe code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations.\nThe func() can only be called as many times as the budget allows, not more.\nThe interface of `func`:\n- `func(x)` takes a numpy array `x` of shape `(dim,)` and returns a float, which is minimized.\n- `func.bounds.lb` and `func.bounds.ub` are numpy arrays of shape `(dim,)`, one entry per variable. Use them on whole solutions (e.g. `np.clip(x, func.bounds.lb, func.bounds.ub)`), or index them for a single variable (`func.bounds.lb[i]`). `func.bounds` itself is not a list of (lower, upper) pairs: for scipy, pass `scipy.optimize.Bounds(func.bounds.lb, func.bounds.ub)`.\n- `func` exists only inside `__call__`: pass it as an argument to helper methods, or store it as `self.func`.\n- numpy and scipy are installed; import every module you use.\n",
+    "task": "\nYou are a Python developer and AI and physics researcher.\nYour task is to develop a novel heuristic optimization algorithm for photonic optimization problems.\nThe code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations.\nThe func() can only be called as many times as the budget allows, not more.\nThe interface of `func`:\n- `func(x)` takes a numpy array `x` of shape `(dim,)` and returns a float, which is minimized.\n- `func.bounds.lb` and `func.bounds.ub` are numpy arrays of shape `(dim,)`, one entry per variable. Use them on whole solutions (e.g. `np.clip(x, func.bounds.lb, func.bounds.ub)`), or index them for a single variable (`func.bounds.lb[i]`). `func.bounds` is also a sequence of (lower, upper) pairs, one per variable, so it can be passed to scipy as `bounds=func.bounds`.\n- `func` exists only inside `__call__`: pass it as an argument to helper methods, or store it as `self.func`.\n- numpy and scipy are installed; import every module you use.\n",
     "description": "The task is to maximize the reflectivity at a wavelength of 600 nm of a multilayer structure of 10 layers, in air and on a substrate with refractive index 1.8, that alternate between two materials with refractive indices 1.4 and 1.8; func returns 1 - reflectivity, which is minimized. The variables are the 10 layer thicknesses, each between 0 and about 214 nm (half the wavelength in the material with index 1.4). The landscape has many local minima. ",
     "insights": "For this problem, the optimization landscape contains multiple local minima due to the wave nature of the problem. And periodic solutions are known to provide near-optimal results, suggesting the importance of leveraging constructive interference principles. Here are some suggestions for designing algorithms: 1. Use global optimization algorithms like Differential Evolution (DE) or Genetic Algorithms (GA) to explore the parameter space broadly. 2. Symmetric initialization strategies (e.g., Quasi-Oppositional DE) can improve exploration by evenly sampling the search space. 3. Algorithms should preserve modular characteristics in solutions, as multilayer designs often benefit from distinct functional blocks. 4. Combine global methods with local optimization (e.g., L-BFGS-B with `scipy.optimize.minimize`, whose function evaluations count towards the budget) to fine-tune solutions near promising regions. 5. Encourage periodicity in solutions via tailored cost functions or constraints. ",
 }
@@ -283,6 +309,7 @@ class TracedPhotonics(Photonics):
             dependencies=PHOTONICS_DEPENDENCIES + list(extra_dependencies),
         )
         self.f_star = F_STAR[problem_type]
+        self.pair_bounds = prompt == "v2"
         if prompt == "v2":  # BLADE PR #271 (see BRAGG_PROMPT_V2)
             assert problem_type == "bragg", problem_type
             self.task_prompt = BRAGG_PROMPT_V2["task"]
@@ -307,7 +334,7 @@ class TracedPhotonics(Photonics):
         for seed in self.seeds:
             np.random.seed(seed)
             self.problem.reset()
-            target = _BudgetRecorder(self.problem, budget)
+            target = _BudgetRecorder(self.problem, budget, self.pair_bounds)
             try:
                 ns[name](budget=budget, dim=dim)(target)
             except OverBudgetException:
