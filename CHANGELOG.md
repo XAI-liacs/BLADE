@@ -42,6 +42,16 @@
   refuse other problems. The whole Pareto front is kept in
   `method.pareto_front`; the run's result is the front member with the best
   mean objective.
+- **Multi-objective benchmarks** (#257, phase 1). New problem
+  `multiobjective` and suites `mo_quick`, `mo_zdt`, `mo_dtlz` and `mo_wfg`:
+  the LLM designs a multi-objective optimiser (BBOB-style interface; `func`
+  returns the objective vector, also for a batch of points) for ZDT, DTLZ
+  and WFG functions from pymoo, with `budget_factor` × dimension
+  evaluations per run (2000, as for BBOB). BLADE records every evaluation and scores
+  the area under the normalised hypervolume curve over the budget (moocore;
+  reference point 1.1 after normalising with the known front's ideal and
+  nadir points; a COCO-style negative distance while no point reaches the
+  reference box). Feedback also reports the final hypervolume and IGD+.
 
 - **Best-known values updated to current records** (December 2026). The
   AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several
