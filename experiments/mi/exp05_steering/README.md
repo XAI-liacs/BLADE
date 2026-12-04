@@ -1176,7 +1176,7 @@ restricts the GPUs).
 ## Review follow-ups (2026-11-19)
 
 * **Confirmation campaign** (`llamea-confirm`, pre-registered in
-  `preregistration/PREREG_confirm.md`, commit c291e32): control,
+  `preregistration/PREREG_confirm.md`, commit 380b1c3): control,
   adaptive, adaptive_prompt and temp11 on seeds 316–339, budget 200,
   launched with `scripts/run_confirm.sh`. Infrastructure restart: the
   first launch put five of six shards on GPU 2; after 13 minutes (no run
@@ -1238,7 +1238,7 @@ Campaign complete (96 runs x 200, no restarts after the logged
 
 ### Follow-up: the adaptive dial and temperature 1.1 together (`llamea-combo`, registered 2026-11-22)
 
-Pre-registered in `preregistration/PREREG_combo.md` (commit 4918b3f,
+Pre-registered in `preregistration/PREREG_combo.md` (commit 3609360,
 before any run): one new arm, `adaptive_temp11` (the `adaptive` arm of
 `llamea-confirm` with sampling temperature 1.1), seeds 316–339, budget
 200, paired with the four confirmation arms. Primary: combo > control
