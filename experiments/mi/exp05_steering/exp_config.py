@@ -271,6 +271,9 @@ class LLaMEAArm:
       best (0.055 MA-BBOB, 0.064 Bragg, 0.038 packing in step 5c/5d), so
       a run progressing at the usual pace sits near dose 0, a stagnating
       one drifts to explore, a fast one to exploit.
+    * ``explore_late``: no steering of the initial population, then a
+      fixed +``dose`` for every later algorithm (the control for
+      ``adaptive``: its schedule without the success rule).
 
     ``prompt`` (a key of ``ELICIT``, e.g. ``explore``) appends that
     instruction (``ELICIT_TEMPLATE``) to the prompt of every generated
@@ -528,6 +531,30 @@ LLAMEA_CAMPAIGNS["llamea-combo-smoke"] = LLaMEACampaign(
 LLAMEA_CAMPAIGNS["llamea-combo"] = LLaMEACampaign(
     tag="llamea-combo",
     arms=COMBO_ARMS,
+    seeds=list(range(316, 340)),
+    budget=200,
+    traced=True,
+    extra_deps=True,
+)
+
+# Review follow-up (preregistration/PREREG_fixed.md, registered
+# 2026-12-04 before the runs): the adaptive dial's dose sits near its
+# +0.3 bound for most of a run (mean +0.25). This arm keeps the unsteered
+# initial population and replaces the success rule by a fixed +0.25, on
+# the confirmation seeds, paired with the arms of ``llamea-confirm``.
+FIXED_ARMS = [LLaMEAArm("fixed025", dial="explore_late", dose=0.25)]
+LLAMEA_CAMPAIGNS["llamea-fixed-smoke"] = LLaMEACampaign(
+    tag="llamea-fixed-smoke",
+    arms=FIXED_ARMS,
+    seeds=[995],
+    budget=16,
+    n_offspring=2,
+    traced=True,
+    extra_deps=True,
+)
+LLAMEA_CAMPAIGNS["llamea-fixed"] = LLaMEACampaign(
+    tag="llamea-fixed",
+    arms=FIXED_ARMS,
     seeds=list(range(316, 340)),
     budget=200,
     traced=True,

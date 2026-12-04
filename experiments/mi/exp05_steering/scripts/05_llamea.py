@@ -43,16 +43,9 @@ from common.models import MODELS
 from common.paths import data_dir
 from common.problems import BudgetEnforcedMABBOB, TracedMABBOB
 from common.runs import fitness_scalar
-from exp_config import (
-    CORPUS,
-    ELICIT,
-    ELICIT_TEMPLATE,
-    EXPERIMENT,
-    EXTRA_EVAL_DEPENDENCIES,
-    LLAMEA_CAMPAIGNS,
-    MODEL,
-    SOURCE_EXPERIMENT,
-)
+from exp_config import (CORPUS, ELICIT, ELICIT_TEMPLATE, EXPERIMENT,
+                        EXTRA_EVAL_DEPENDENCIES, LLAMEA_CAMPAIGNS, MODEL,
+                        SOURCE_EXPERIMENT)
 from llamea import LLaMEA as LLaMEAAlgorithm
 from llamea import Operator
 
@@ -115,6 +108,10 @@ class OperatorSteeredLLM(HookedLLM):
             if op == "init" or self.adaptive_dose == 0.0:
                 return None
             dose, unit, name = self.adaptive_dose, d["unit"], d["name"]
+        elif d["mode"] == "explore_late":
+            if op == "init":
+                return None
+            dose, unit, name = d["dose"], d["unit"], d["name"]
         elif d["mode"] == "random":
             k = np.random.randint(len(d["random"]))
             sign = 1.0 if np.random.rand() < 0.5 else -1.0
