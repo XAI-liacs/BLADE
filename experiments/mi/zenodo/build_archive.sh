@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the Zenodo reproducibility archive of the paper's data.
 #
-#   bash experiments/mi/paper_gecco2027/zenodo/build_archive.sh [OUT]
+#   bash experiments/mi/zenodo/build_archive.sh [OUT]
 #
 # Writes to OUT (default <first two levels of the repo path>/zenodo-blade-mi):
 #   blade-mi-results.zip               README, all run logs, labels, tables
@@ -14,7 +14,7 @@
 # replaced by <BLADE_ROOT> / <HOME> in text files (anonymisation).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../../../.." && pwd)        # BLADE repository root
+ROOT=$(cd "$HERE/../../.." && pwd)          # BLADE repository root
 MI=experiments/mi
 HOMEDIR=$(echo "$ROOT" | cut -d/ -f1-3)       # e.g. /local/<name>
 NAME=$(basename "$HOMEDIR")

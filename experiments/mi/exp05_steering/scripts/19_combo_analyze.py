@@ -1,6 +1,6 @@
 """Pre-registered analysis of the dial + temperature arm (``llamea-combo``).
 
-Implements ``paper_gecco2027/PREREG_combo.md``:
+Implements ``preregistration/PREREG_combo.md``:
 
 * primary: ``adaptive_temp11`` > ``control`` on the best AOCC after 200
   evaluated algorithms, one-sided paired t-test over seeds 316-339,

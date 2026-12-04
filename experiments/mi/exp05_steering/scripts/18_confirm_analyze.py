@@ -1,6 +1,6 @@
 """Pre-registered analysis of the confirmation campaign (``llamea-confirm``).
 
-Implements ``paper_gecco2027/PREREG_confirm.md`` exactly:
+Implements ``preregistration/PREREG_confirm.md`` exactly:
 
 * primary: ``adaptive`` > ``control`` on the best AOCC after 200 evaluated
   algorithms, one-sided paired t-test over the 24 seeds (316-339),

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Review follow-up (paper_gecco2027/PREREG_confirm.md): llamea-confirm,
+# Review follow-up (preregistration/PREREG_confirm.md): llamea-confirm,
 # control / adaptive / adaptive_prompt / temp11 on seeds 316-339, budget
 # 200, MA-BBOB. Starts the shards one by one, each on an allowed GPU
 # (default "2 3") as soon as one has >= 25 GB free. Re-running resumes

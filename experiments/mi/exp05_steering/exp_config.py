@@ -275,7 +275,7 @@ class LLaMEAArm:
     ``prompt`` (a key of ``ELICIT``, e.g. ``explore``) appends that
     instruction (``ELICIT_TEMPLATE``) to the prompt of every generated
     algorithm, initial population included: the prompt baseline of the
-    dial (stage 1 of ``paper_gecco2027/PLAN.md``).
+    dial (stage 1 of the experiment plan).
     """
 
     name: str
@@ -356,7 +356,7 @@ LLAMEA_CAMPAIGNS["llamea-dial"] = LLaMEACampaign(
 )
 
 
-# Stage 1 of paper_gecco2027/PLAN.md: the prompt baseline and the
+# Stage 1 of the experiment plan: the prompt baseline and the
 # adaptive dial, paired with the step 5c/5d campaigns (same seeds), and
 # more seeds for the main MA-BBOB arms.
 STAGE1_ARMS = [
@@ -483,7 +483,7 @@ LLAMEA_CAMPAIGNS["llamea-ext200-seeds"] = LLaMEACampaign(
     },
 )
 
-# Review follow-up (paper_gecco2027/PREREG_confirm.md, registered
+# Review follow-up (preregistration/PREREG_confirm.md, registered
 # 2026-11-19 before the runs): a confirmation of adaptive vs control on 24
 # new seeds (316-339) at budget 200, with two baselines for the adaptive dial: the
 # same dose schedule driving the prompt sentence (adaptive_prompt), and a
@@ -512,7 +512,7 @@ LLAMEA_CAMPAIGNS["llamea-confirm"] = LLaMEACampaign(
     extra_deps=True,
 )
 
-# Follow-up (paper_gecco2027/PREREG_combo.md, registered 2026-11-22
+# Follow-up (preregistration/PREREG_combo.md, registered 2026-11-22
 # before the runs): the adaptive dial and temperature 1.1 together, on the
 # confirmation seeds, paired with the four arms of ``llamea-confirm``.
 COMBO_ARMS = [LLaMEAArm("adaptive_temp11", dial="adaptive", temperature=1.1)]

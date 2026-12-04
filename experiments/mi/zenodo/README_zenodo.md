@@ -103,7 +103,7 @@ Experiment 5 (`exp05_steering`):
 | `prescreen-bragg` | Sec. 4.2 | frozen failure probe in the loop on Bragg, 12 seeds × {shadow, screened} |
 
 The registrations of the pre-registered tests are in the repository
-(`experiments/mi/paper_gecco2027/PREREG_*.md`), and the full lab notes
+(`experiments/mi/preregistration/PREREG_*.md`), and the full lab notes
 per campaign in `experiments/mi/exp05_steering/README.md`.
 
 ## File formats

@@ -230,7 +230,7 @@ class TracedMABBOB(BudgetEnforcedMABBOB):
 
 
 class TracedBBOB(BBOB_SBOX):
-    """One BBOB function (stage 2, E1 of ``paper_gecco2027/PLAN.md``),
+    """One BBOB function (stage 2, E1 of the experiment plan),
     evaluated as ``TracedMABBOB``.
 
     ``BBOB_SBOX`` with ``problem_type=BBOB`` on a single function ``fid``

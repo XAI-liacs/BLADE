@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage 1 of paper_gecco2027/PLAN.md, on GPUs 2 and 3 only. In order of
+# Stage 1 of the experiment plan, on GPUs 2 and 3 only. In order of
 # priority, so the chain can be stopped after any step:
 #   GPU 2: llamea-stage1 (MA-BBOB: adaptive, prompt_explore, prompt_exploit
 #          on the llamea-dial seeds), then shards 0-1 of llamea-stage1-seeds

@@ -139,11 +139,11 @@ uv run python $S/03_analyze.py --tag dose
 ## Status
 
 Steps 1–5, 5b, 5c and 5d done (2026-11-13). Stage 1 of
-`../paper_gecco2027/PLAN.md` running (MA-BBOB arms done 2026-11-14) (`scripts/run_stage1.sh`, started
+the experiment plan running (MA-BBOB arms done 2026-11-14) (`scripts/run_stage1.sh`, started
 2026-11-13): prompt-baseline and adaptive-dial arms on MA-BBOB, Bragg and
 packing, more MA-BBOB seeds, more Bragg screen samples. E4 done (below).
 
-### Stage 1 (`paper_gecco2027/PLAN.md`)
+### Stage 1 (the experiment plan)
 
 **Arms (`exp_config.STAGE1_ARMS`, `05_llamea.py`).**
 
@@ -948,7 +948,7 @@ direction at 0.4), then `11_transfer_analyze.py` acts + report. Smoke run
 (`transfer-smoke-bbob`): the code runs, evaluations take about 8 s, and
 exploration % follows the dial's sign.
 
-Pre-registered predictions for the LLaMEA campaigns (PLAN.md E1): f20
+Pre-registered predictions for the LLaMEA campaigns (E1 of the experiment plan): f20
 explore > control > exploit; f2 and f9 exploit ≥ control > explore.
 The LLaMEA arms will be control, the explore/exploit dials, the
 adaptive dial (`adaptive`, kept over `adaptive_cal`) and the two prompt
@@ -1176,7 +1176,7 @@ restricts the GPUs).
 ## Review follow-ups (2026-11-19)
 
 * **Confirmation campaign** (`llamea-confirm`, pre-registered in
-  `paper_gecco2027/PREREG_confirm.md`, commit c291e32): control,
+  `preregistration/PREREG_confirm.md`, commit c291e32): control,
   adaptive, adaptive_prompt and temp11 on seeds 316–339, budget 200,
   launched with `scripts/run_confirm.sh`. Infrastructure restart: the
   first launch put five of six shards on GPU 2; after 13 minutes (no run
@@ -1238,7 +1238,7 @@ Campaign complete (96 runs x 200, no restarts after the logged
 
 ### Follow-up: the adaptive dial and temperature 1.1 together (`llamea-combo`, registered 2026-11-22)
 
-Pre-registered in `paper_gecco2027/PREREG_combo.md` (commit 4918b3f,
+Pre-registered in `preregistration/PREREG_combo.md` (commit 4918b3f,
 before any run): one new arm, `adaptive_temp11` (the `adaptive` arm of
 `llamea-confirm` with sampling temperature 1.1), seeds 316–339, budget
 200, paired with the four confirmation arms. Primary: combo > control
