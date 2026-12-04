@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, method rerun: the methods fixed in XAI-liacs/BLADE#263
+# (EoH, ReEvo, LHNS-VNS, MCTS-AHD) and a LLaMEA (5+5) with the refine, new
+# and simplify operators (not shown on the leaderboard), on the full
+# `default` suite. Same LLM, seeds, budget and problems as leaderboard.yml.
+# The results replace the cells of these methods. n_jobs 103: together with
+# the 25 of leaderboard-hpo.yml, the 128 parallel runs of leaderboard.yml.
+#
+#   uv run iohblade validate leaderboard/configs/leaderboard-methods.yml
+#   uv run iohblade check    leaderboard/configs/leaderboard-methods.yml
+#   uv run iohblade run      leaderboard/configs/leaderboard-methods.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.8-27b-methods
+  output_dir: results/leaderboard-qwen3.8-27b-methods
+  runs: 5
+  budget: 200
+  n_jobs: 103
+  log_level: INFO
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: qwen3.8-27b
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+  - type: eoh
+    name: "EoH"
+    llm: qwen3.8-27b
+  - type: reevo
+    name: "ReEvo"
+    llm: qwen3.8-27b
+  - type: lhns
+    name: "LHNS-VNS"
+    llm: qwen3.8-27b
+    params: {method: vns}
+  - type: mcts_ahd
+    name: "MCTS-AHD"
+    llm: qwen3.8-27b
+
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}

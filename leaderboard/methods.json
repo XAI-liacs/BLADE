@@ -1,0 +1,1458 @@
+{
+ "LLaMEA": {
+  "summary": "LLaMEA is an LLM-driven (mu+lambda) evolutionary algorithm over complete programs. It asks the LLM for an initial population of algorithms, then repeatedly picks parents, shows the LLM the current population summary plus the parent's code, evaluation feedback and errors, and asks it to refine the parent. The best n_parents of parents plus offspring survive (elitism).",
+  "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
+  "implementation": "PyPI package llamea 1.5.0 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py.",
+  "budget_mapping": "4 initial individuals (n_parents), then generations of 12 offspring while fewer than 200 individuals exist: 4 + 16 x 12 = 196 after 16 generations, so a 17th generation is started; its first 4 offspring are evaluated and BLADE's budget check stops the other 8 (their LLM query returns 'Budget exhausted.' and they get the worst fitness without evaluation). Effective: 200 LLM generations and 200 evaluations over 17 generations (verified: 200 log entries and 200 prompts in run-LLaMEA-...-BBOB-g1-10d-0-1).",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Maximum number of evaluated algorithms per run (experiment.budget); LLaMEA loops while its run history holds fewer than this."
+   },
+   {
+    "name": "n_parents",
+    "value": 4,
+    "source": "yaml",
+    "description": "Population size mu: number of initial individuals and of survivors kept each generation (library default 5)."
+   },
+   {
+    "name": "n_offspring",
+    "value": 12,
+    "source": "yaml",
+    "description": "Offspring lambda generated per generation (library default 5)."
+   },
+   {
+    "name": "elitism",
+    "value": true,
+    "source": "yaml",
+    "description": "Plus-selection: survivors are the best n_parents of parents and offspring together (truncation by fitness)."
+   },
+   {
+    "name": "role_prompt",
+    "value": "You are an excellent Python programmer.",
+    "source": "set by BLADE",
+    "description": "Prepended to every prompt; replaces the library default 'You are a highly skilled computer scientist and Python expert.'"
+   },
+   {
+    "name": "task_prompt / example_prompt / output_format_prompt",
+    "value": "the problem's task_prompt, example_prompt and format_prompt",
+    "source": "set by BLADE",
+    "description": "Initial prompt = role + task + example + format; mutation prompt = role + task + population summary + selected parent (description, code, feedback, error) + operator prompt + format."
+   },
+   {
+    "name": "operators",
+    "value": [
+     {
+      "name": "mutation",
+      "prompt": "Refine the strategy of the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     }
+    ],
+    "source": "library default",
+    "description": "With no operators given, LLaMEA 1.5.0 uses this single one-parent refine operator for every offspring; there is no crossover and no separate 'generate a new / different algorithm' prompt."
+   },
+   {
+    "name": "operator_weight_updater",
+    "value": "DefaultWeightUpdater (weights stay 1.0)",
+    "source": "library default",
+    "description": "Operator weights never adapt; irrelevant here since there is a single operator."
+   },
+   {
+    "name": "parent_selection",
+    "value": "random",
+    "source": "library default",
+    "description": "Each offspring's parent is drawn uniformly at random, with replacement, from the current population of 4."
+   },
+   {
+    "name": "tournament_size",
+    "value": 3,
+    "source": "library default",
+    "description": "Only used with tournament parent selection, so not active."
+   },
+   {
+    "name": "adaptive_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No power-law 'change X% of the code' mutation-rate control."
+   },
+   {
+    "name": "adaptive_prompt",
+    "value": false,
+    "source": "library default",
+    "description": "The task prompt is not co-evolved."
+   },
+   {
+    "name": "feature_guided_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No AST-feature / XGBoost / TreeSHAP guidance in mutation prompts."
+   },
+   {
+    "name": "diff_mode",
+    "value": false,
+    "source": "library default",
+    "description": "The LLM writes complete code, not SEARCH/REPLACE diffs."
+   },
+   {
+    "name": "HPO",
+    "value": false,
+    "source": "library default",
+    "description": "No configuration space is asked for or tuned (no in-the-loop hyper-parameter optimisation)."
+   },
+   {
+    "name": "niching",
+    "value": null,
+    "source": "library default",
+    "description": "No fitness sharing, clearing, novelty search or MAP-Elites; niche_radius (0.5), novelty_k (5), map_elites_bins etc. are therefore inactive."
+   },
+   {
+    "name": "multi_objective",
+    "value": false,
+    "source": "library default",
+    "description": "Single-objective selection on the scalar fitness."
+   },
+   {
+    "name": "evaluate_population",
+    "value": false,
+    "source": "library default",
+    "description": "Each individual is evaluated on its own right after generation."
+   },
+   {
+    "name": "minimization",
+    "value": "problem.minimisation (False for BBOB, True for e.g. TSP/CVRP/Steiner tree)",
+    "source": "set by BLADE",
+    "description": "Optimisation direction taken from the problem."
+   },
+   {
+    "name": "worst fitness for failures",
+    "value": "-inf (maximisation) / +inf (minimisation)",
+    "source": "library default",
+    "description": "Individuals whose generation or evaluation fails get this fitness and stay in the history; they still appear in the population summary (Score: -inf)."
+   },
+   {
+    "name": "max_workers",
+    "value": 1,
+    "source": "set by BLADE",
+    "description": "Offspring are generated and evaluated sequentially (parallelism is across runs in BLADE instead)."
+   },
+   {
+    "name": "eval_timeout",
+    "value": 3600,
+    "source": "library default",
+    "description": "Only used as a joblib timeout, which does not apply with max_workers=1; the effective per-evaluation timeout is the problem's eval_timeout in BLADE (e.g. 500 s for BBOB-g1-10d)."
+   },
+   {
+    "name": "parallel_backend",
+    "value": "loky",
+    "source": "library default",
+    "description": "Not used in practice with max_workers=1."
+   },
+   {
+    "name": "_random",
+    "value": false,
+    "source": "library default",
+    "description": "Debug random-search mode is off."
+   }
+  ],
+  "remarks": [
+   "With no operators set, LLaMEA 1.5.0 creates every offspring with one single-parent prompt (\"Refine the strategy of the selected solution to improve it.\"); there is no crossover and no \"new algorithm\" prompt.",
+   "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\"; adaptive mutation, niching, HPO and diff mode are off."
+  ]
+ },
+ "RandomSearch": {
+  "summary": "Baseline that asks the LLM 200 times, independently, to write an algorithm from the same problem prompt, evaluates each, and returns the best. There is no feedback, population or memory between samples.",
+  "reference": null,
+  "implementation": "BLADE itself: iohblade/methods/random_search.py (class RandomSearch).",
+  "budget_mapping": "One LLM call followed by one evaluation per iteration, 200 iterations (verified: 200 log entries and 200 prompts).",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Number of independent samples (one LLM call and one evaluation each)."
+   },
+   {
+    "name": "prompt",
+    "value": "problem.get_prompt() = task_prompt + example_prompt + format_prompt",
+    "source": "set by BLADE",
+    "description": "Sent as a single user message, identical for every sample; no role prompt and no information about earlier samples."
+   },
+   {
+    "name": "selection of the result",
+    "value": "best fitness seen (first valid solution, then strict improvements)",
+    "source": "set by BLADE",
+    "description": "Failed evaluations never replace a valid best solution."
+   },
+   {
+    "name": "extra params (**kwargs)",
+    "value": {},
+    "source": "blade-wrapper default",
+    "description": "The wrapper accepts keyword arguments but reads none; BLADE's YAML validation rejects any."
+   }
+  ],
+  "remarks": [
+   "Every candidate is generated from the same prompt, without feedback from earlier candidates; it is the baseline for the other methods."
+  ]
+ },
+ "EoH": {
+  "summary": "Evolution of Heuristics keeps a small population of algorithms, each with a one-sentence natural-language 'thought' and code. Each generation it applies four prompt strategies in turn, two exploration operators that combine two parents (e1: totally different, e2: shared backbone) and two modification operators on one parent (m1: modified form, m2: different parameter settings), each producing pop_size offspring, followed by greedy truncation to the best pop_size individuals with distinct objective values.",
+  "reference": "F. Liu, X. Tong, M. Yuan, X. Lin, F. Luo, Z. Wang, Z. Lu and Q. Zhang, \"Evolution of Heuristics: Towards Efficient Automatic Algorithm Design Using Large Language Model\", ICML 2024. https://arxiv.org/abs/2401.02051",
+  "implementation": "Package eoh 0.2 installed from https://github.com/nikivanstein/EoH at commit f0d21b2f2f62c452bac545fd7f68d3af50845321 (fork of FeiLiu36/EoH), driven by the BLADE wrapper iohblade/methods/eoh.py (iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263), which patches EoH's LLM interface, prompt interface sentence, code extraction and run-log location.",
+  "budget_mapping": "BLADE computes the schedule from the budget: initialisation = 2 batches of i1 x pop_size 4 = 8 evaluations; each generation = 4 operators x 4 offspring = 16 evaluations; generations = (200 - 8) // 16 = 12. Total 8 + 12 x 16 = 200 (verified: 200 log entries, population_generation_12.json is the last generation). An offspring whose LLM call fails before evaluation is skipped, so the total can be lower, never higher.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Evaluation budget; used by BLADE to derive the generation count and as a hard cap in the evaluation adapter."
+   },
+   {
+    "name": "ec_pop_size (pop_size)",
+    "value": 4,
+    "source": "blade-wrapper default",
+    "description": "Population size and number of offspring per operator per generation (EoH's Paras default is 5; its code comment says 10)."
+   },
+   {
+    "name": "ec_n_pop (generations)",
+    "value": 12,
+    "source": "set by BLADE",
+    "description": "Number of generations, computed by BLADE as (budget - 2*pop_size) // (n_operators*pop_size)."
+   },
+   {
+    "name": "initial population",
+    "value": "2 x pop_size = 8 i1 samples, then reduced to the best 4",
+    "source": "library default",
+    "description": "population_generation calls the i1 operator n_create=2 times, each creating pop_size individuals."
+   },
+   {
+    "name": "ec_operators",
+    "value": [
+     "e1",
+     "e2",
+     "m1",
+     "m2"
+    ],
+    "source": "library default",
+    "description": "Applied in this fixed order every generation; m3 (simplify for generalisation) is not used."
+   },
+   {
+    "name": "ec_operator_weights",
+    "value": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "source": "library default",
+    "description": "Probability of applying each operator per generation; 1 means every operator is always applied."
+   },
+   {
+    "name": "ec_m",
+    "value": 2,
+    "source": "library default",
+    "description": "Number of parents for the e1 and e2 operators (m1 and m2 use one parent)."
+   },
+   {
+    "name": "selection",
+    "value": "prob_rank",
+    "source": "library default",
+    "description": "Parents drawn with replacement with weight 1/(rank + 1 + N) on the sorted population (N = 4 gives weights 1/5, 1/6, 1/7, 1/8, close to uniform)."
+   },
+   {
+    "name": "management",
+    "value": "pop_greedy",
+    "source": "library default",
+    "description": "After each operator, offspring join the population; individuals with objective None or a duplicate objective value are dropped and the best pop_size are kept."
+   },
+   {
+    "name": "objective rounding",
+    "value": 5,
+    "source": "library default",
+    "description": "Objectives are rounded to 5 decimals, so distinct algorithms with equal rounded objective count as duplicates."
+   },
+   {
+    "name": "duplicate-code retry",
+    "value": 1,
+    "source": "library default",
+    "description": "If an offspring's code equals a population member's, it is regenerated once (an extra LLM call) before evaluation."
+   },
+   {
+    "name": "no-code retries",
+    "value": 3,
+    "source": "set by BLADE",
+    "description": "BLADE's extraction retries the LLM up to 3 more times when a response contains no code (EoH's own parser is replaced: the fenced python block is taken unchanged, and the description is the first {...} outside the code)."
+   },
+   {
+    "name": "prompts",
+    "value": "EoH i1/e1/e2/m1/m2 templates",
+    "source": "library default",
+    "description": "Each prompt = task_prompt + operator text + 'describe your new algorithm in one sentence inside a brace' + interface sentence + task_prompt + example_prompt + format_prompt + 'Do not give additional explanations.' (the problem's task prompt therefore appears twice)."
+   },
+   {
+    "name": "interface sentence",
+    "value": "problem's func_name/inputs/outputs (BBOB: __call__(self, func) returning f_opt, x_opt, plus 'Implement a Python class called `AlgorithmName` with an __init__(self, budget, dim)...')",
+    "source": "set by BLADE",
+    "description": "When the problem's declared interface does not match its example class (most non-BBOB problems) BLADE replaces the sentence with the example class's interface."
+   },
+   {
+    "name": "eva_timeout",
+    "value": 600,
+    "source": "set by BLADE",
+    "description": "EoH waits at most 600 s for an evaluation result (library default 30); all problems here have eval_timeout <= 600 s, so normally BLADE's own problem timeout applies first."
+   },
+   {
+    "name": "exp_n_proc",
+    "value": 1,
+    "source": "set by BLADE",
+    "description": "Offspring are generated and evaluated sequentially."
+   },
+   {
+    "name": "random seed",
+    "value": "the run seed (0-4)",
+    "source": "set by BLADE",
+    "description": "EoH's modules use a per-run random.Random seeded from BLADE's run seed (or the wrapper's `seed` option, not set here); EoH's own random.seed(2024) call is ignored, so the global random module is not reset."
+   },
+   {
+    "name": "exp_use_seed / exp_use_continue",
+    "value": false,
+    "source": "library default",
+    "description": "No seed algorithms and no restart from a saved population."
+   },
+   {
+    "name": "eva_numba_decorator",
+    "value": false,
+    "source": "library default",
+    "description": "No numba JIT decoration of generated code."
+   },
+   {
+    "name": "objective direction",
+    "value": "minimised internally",
+    "source": "set by BLADE",
+    "description": "BLADE negates maximised fitness for EoH and converts back for the result."
+   }
+  ],
+  "remarks": [
+   "Each run follows its run seed: EoH's own random.seed(2024) is ignored and its parent choices use a random generator seeded from BLADE's run seed.",
+   "BLADE sets the population size to 4 (library default 5)."
+  ]
+ },
+ "ReEvo": {
+  "summary": "Reflective Evolution starts from a seed heuristic and an LLM-generated initial population. Each iteration it pairs parents, asks a reflector LLM for a short hint comparing the worse and better code of each pair (short-term reflection), generates crossover offspring guided by that hint, condenses the hints into a long-term reflection, and mutates the elitist under that long-term reflection.",
+  "reference": "H. Ye, J. Wang, Z. Cao, F. Berto, C. Hua, H. Kim, J. Park and G. Song, \"ReEvo: Large Language Models as Hyper-Heuristics with Reflective Evolution\", NeurIPS 2024. https://arxiv.org/abs/2402.01145",
+  "implementation": "Package reevo 0.1.0 installed from https://github.com/nikivanstein/reevo (main, commit 95ce1bc7a11e9860b014fa146beb8ef703a58f6a; fork of ai4co/reevo), driven by the BLADE wrapper iohblade/methods/reevo.py, which supplies the configuration, replaces ReEvo's evaluation with BLADE's problem evaluation and routes LLM calls through BLADE (iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263).",
+  "budget_mapping": "max_fe = 200 function evaluations: 1 seed evaluation + 20 initial individuals = 21, then iterations of 10 crossover + 5 mutation offspring = 15 evaluations each, while fewer than 200 have been counted: 21 + 11 x 15 = 186, so a 12th iteration runs (201 counted), and BLADE's budget cap stops the 201st. Responses without code count but are not evaluated, so runs log 194-200 evaluations (observed on BBOB-g1-10d). Per iteration ReEvo makes 26 LLM calls (10 short-term reflections, 10 crossovers, 1 long-term reflection, 5 mutations); verified 20 + 12 x 26 = 332 calls in run-ReEvo-...-BBOB-g1-10d-0-1.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "max_fe",
+    "value": 200,
+    "source": "set by BLADE",
+    "description": "Function-evaluation budget, taken from the experiment budget (ReEvo's own config default is 100)."
+   },
+   {
+    "name": "pop_size",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "Number of crossover offspring (from 10 parent pairs) per iteration; same as ReEvo's config default."
+   },
+   {
+    "name": "init_pop_size",
+    "value": 20,
+    "source": "blade-wrapper default",
+    "description": "Number of initial individuals sampled from the seed prompt (ReEvo's config default is 30)."
+   },
+   {
+    "name": "mutation_rate",
+    "value": 0.5,
+    "source": "blade-wrapper default",
+    "description": "Number of elitist mutants per iteration = int(pop_size x mutation_rate) = 5; same as ReEvo's default."
+   },
+   {
+    "name": "seed function",
+    "value": "the problem's example code from example_prompt",
+    "source": "set by BLADE",
+    "description": "Evaluated first as the seed individual (counts as 1 evaluation; the run stops if it is invalid) and shown in the initial-population prompt with 'Be very creative and give `<ClassName>_v2`'."
+   },
+   {
+    "name": "generator / reflector LLM",
+    "value": "same LLM for generation, short-term reflection, long-term reflection, crossover and mutation",
+    "source": "library default",
+    "description": "No separate reflector or operator-specific LLMs are configured."
+   },
+   {
+    "name": "initial-population temperature",
+    "value": 1.3,
+    "source": "library default",
+    "description": "ReEvo requests temperature + 0.3 for the initial population; BLADE passes it to the LLM (LLM.query_at_temperature). All other calls use the LLM's temperature 1.0 (ReEvo's base temperature is the LLM's own)."
+   },
+   {
+    "name": "parent selection",
+    "value": "random_select",
+    "source": "library default",
+    "description": "20 parents drawn as 10 uniform random pairs (without replacement within a pair) from valid individuals, rejecting pairs with equal objective; the elitist is added to the pool if not in the current population. rank_select exists but is not used."
+   },
+   {
+    "name": "survival",
+    "value": "generational, plus elitist",
+    "source": "library default",
+    "description": "Each iteration the population is replaced by the 10 crossover offspring plus 5 mutants; only the best-ever individual (elitist) is carried over into the selection pool."
+   },
+   {
+    "name": "mutation",
+    "value": "elitist-based",
+    "source": "library default",
+    "description": "All 5 mutants are generated from the current elitist's code with the long-term reflection as guidance."
+   },
+   {
+    "name": "short-term reflection",
+    "value": "one LLM call per parent pair, hint in less than 20 words",
+    "source": "library default",
+    "description": "Compares worse vs better code (prompt user_reflector_st.txt, system prompt 'expert in optimization heuristics ... give hints')."
+   },
+   {
+    "name": "long-term reflection",
+    "value": "one LLM call per iteration, less than 50 words",
+    "source": "library default",
+    "description": "Merges the previous long-term reflection with the new short-term hints; used in the mutation prompt."
+   },
+   {
+    "name": "system prompts",
+    "value": "system_generator.txt / system_reflector.txt",
+    "source": "library default",
+    "description": "Generator: 'You are an expert in the domain of optimization heuristics... Your response outputs Python code and nothing else.' Reflector: '... Your task is to give hints to design better heuristics.'"
+   },
+   {
+    "name": "problem.description",
+    "value": "the problem's task_prompt",
+    "source": "set by BLADE",
+    "description": "Inserted as 'Write a <ClassName> function for <task_prompt>' in every generator prompt."
+   },
+   {
+    "name": "func_desc / func_signature",
+    "value": "class name and interface of the problem (or of its example class when the declared interface does not match)",
+    "source": "set by BLADE",
+    "description": "E.g. 'Implement a single Python class called `<ClassName>`. The constructor signature should be `__init__(self, budget, dim)`. The main inference signature should be `__call__(self, func)`.' for BBOB."
+   },
+   {
+    "name": "problem_type",
+    "value": "blade",
+    "source": "set by BLADE",
+    "description": "Not 'black_box', so the non-black-box reflection prompt is used and selection does not require beating the seed."
+   },
+   {
+    "name": "external_knowledge",
+    "value": "",
+    "source": "set by BLADE",
+    "description": "No extra knowledge appended to the mutation reflection."
+   },
+   {
+    "name": "obj_type",
+    "value": "max",
+    "source": "set by BLADE",
+    "description": "Only read by ReEvo's own evaluation, which BLADE replaces; BLADE converts fitness to a minimised objective itself (maximised fitness is negated)."
+   },
+   {
+    "name": "timeout",
+    "value": 20,
+    "source": "blade-wrapper default",
+    "description": "Passed in the config but unused, because BLADE replaces ReEvo's evaluation; the effective timeout is the problem's eval_timeout (e.g. 500 s for BBOB-g1-10d)."
+   },
+   {
+    "name": "diversify_init_pop",
+    "value": null,
+    "source": "library default",
+    "description": "Present in ReEvo's config.yaml (True) but not passed by BLADE and not read by the library code, so it has no effect."
+   },
+   {
+    "name": "LLM call retries",
+    "value": "up to 1000 attempts with 1 s sleep, plus a random 0-1 s delay before each call",
+    "source": "library default",
+    "description": "ReEvo's BaseClient.chat_completion behaviour; each attempt is one BLADE query (which itself retries up to 5 times)."
+   },
+   {
+    "name": "invalid individuals",
+    "value": "objective +inf",
+    "source": "set by BLADE",
+    "description": "Errors, failed evaluations and responses without code are marked invalid; the run stops if a whole population is invalid."
+   }
+  ],
+  "remarks": [
+   "The initial population is sampled at temperature 1.3 (the LLM's 1.0 + 0.3), as ReEvo asks.",
+   "BLADE sets the initial population to 20 (ReEvo's configuration default is 30). Runs that end early stopped because selection found no two distinct valid parents."
+  ]
+ },
+ "FunSearch": {
+  "summary": "FunSearch is an island-based evolutionary search over programs with 'best-shot' prompting. Each island groups its programs into clusters by score. A prompt shows k programs from one island as versions 0..k-1, ordered from worst to best, and asks the LLM for the next, improved version. From time to time the weaker half of the islands is restarted from the best programs of the stronger half.",
+  "reference": "B. Romera-Paredes et al., 'Mathematical discoveries from program search with large language models', Nature 625, 468-475 (2024). https://github.com/google-deepmind/funsearch (the BLADE port also follows LLM4AD, https://github.com/Optima-CityU/llm4ad, arXiv:2412.17287)",
+  "implementation": "Vendored re-implementation in BLADE: iohblade/methods/funsearch/ (funsearch.py, programs_database.py), iohblade 1.2.1 (commit f23d920). The programs database is adapted from DeepMind's funsearch (Apache-2.0) and the LLM4AD port (BSD-2). No external FunSearch library is installed.",
+  "budget_mapping": "Exactly 200 evaluations; every LLM sample is evaluated once. The first program comes from the full problem prompt. If it fails, BLADE samples again until one succeeds, and every attempt counts towards the budget. The first successful program is added to all 10 islands. After that, each 'generation' builds one prompt from one island and samples it samples_per_prompt=4 times (4 separate LLM calls with the same prompt, 4 evaluations; the last batch is cut to fit the budget). That gives about 50 prompts per run. Failed evaluations count towards the budget but are not added to the database. Island resets happen after the batch in which the evaluation count passes a multiple of reset_period (40): around evaluations 40, 80, 120 and 160, so 4 resets per run. There is no reset after the last evaluation.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Total number of evaluated programs (experiment.budget)."
+   },
+   {
+    "name": "num_islands",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "Number of independent sub-populations (islands). Same as the reference FunSearch."
+   },
+   {
+    "name": "programs_per_prompt",
+    "value": 2,
+    "source": "blade-wrapper default",
+    "description": "Programs (k) shown in a prompt as versions 0..k-1. Same as the reference functions_per_prompt=2. Clusters are drawn with replacement, so both versions can come from the same cluster, and fewer appear while an island has fewer clusters (k = min(#clusters, 2))."
+   },
+   {
+    "name": "samples_per_prompt",
+    "value": 4,
+    "source": "blade-wrapper default",
+    "description": "LLM samples drawn (and evaluated) for each prompt. Same as the reference. Samples are drawn one after another, not in parallel."
+   },
+   {
+    "name": "reset_period",
+    "value": "null -> 40 evaluations (budget // 5)",
+    "source": "blade-wrapper default",
+    "description": "Evaluations between island resets. None means budget//5 = 40, so 4 resets in a run. The reference FunSearch resets every 4 hours of wall-clock time instead."
+   },
+   {
+    "name": "reset rule",
+    "value": "reset the weaker half (num_islands // 2 = 5 islands)",
+    "source": "blade-wrapper default",
+    "description": "At a reset, the 5 islands with the lowest best score (ties broken by 1e-6 Gaussian noise) are emptied. Each one restarts from the best program of a randomly chosen island in the stronger half."
+   },
+   {
+    "name": "temperature_init",
+    "value": 0.1,
+    "source": "blade-wrapper default",
+    "description": "Initial temperature of the softmax used to pick score clusters on an island. Same as the reference cluster_sampling_temperature_init."
+   },
+   {
+    "name": "temperature_period",
+    "value": 30000,
+    "source": "blade-wrapper default",
+    "description": "Period, in programs registered on an island, of the linear temperature decay T = 0.1 * (1 - (n mod 30000)/30000). An island gets at most about 200 programs, so T stays at about 0.1 (above 0.0993) for the whole run, which in practice means no annealing. Same value as the reference."
+   },
+   {
+    "name": "cluster score scaling",
+    "value": "scores divided by max|score| when max|score| > 1",
+    "source": "blade-wrapper default",
+    "description": "Before the softmax, cluster scores are scaled into [-1, 1] when they are larger, as LLM4AD does (the DeepMind reference uses raw scores). AOCC scores on BBOB are already in [0, 1] and are not scaled."
+   },
+   {
+    "name": "program choice within a cluster",
+    "value": "softmax over negative normalised code length, temperature 1.0",
+    "source": "blade-wrapper default",
+    "description": "Within a chosen cluster, shorter programs are more likely to be picked, as in the reference."
+   },
+   {
+    "name": "island choice",
+    "value": "uniform over islands (non-empty islands only)",
+    "source": "blade-wrapper default",
+    "description": "The island of each prompt is drawn uniformly at random."
+   },
+   {
+    "name": "clustering key",
+    "value": "exact scalar score",
+    "source": "blade-wrapper default",
+    "description": "Programs with exactly the same score share a cluster. The reference clusters by per-test signature; BLADE uses the single scalar fitness."
+   },
+   {
+    "name": "score direction",
+    "value": "maximised internally; BLADE fitness negated when problem.minimisation is true",
+    "source": "set by BLADE",
+    "description": "Scalar fitness is turned into a maximised score. Failed evaluations (inf after conversion) are not added to the database. Only single-objective problems are supported."
+   },
+   {
+    "name": "initial program",
+    "value": "sampled from problem.get_prompt() and added to every island",
+    "source": "set by BLADE",
+    "description": "The reference starts from a hand-written skeleton. BLADE samples the first program from the full problem prompt (task, example and format)."
+   },
+   {
+    "name": "prompt",
+    "value": "task_context(problem) + versions 0..k-1 (worst first) + 'Write version k ... Give the complete code.' + problem.format_prompt",
+    "source": "set by BLADE",
+    "description": "Single user message. The problem's example code is removed (the shown programs replace it). Programs are complete solutions (for example a class), not one function in a fixed skeleton. Fitness values are not shown in the prompt."
+   },
+   {
+    "name": "conversation",
+    "value": "stateless (one user message per call)",
+    "source": "set by BLADE",
+    "description": "No dialogue history is kept between LLM calls."
+   },
+   {
+    "name": "randomness",
+    "value": "numpy global RNG, seeded per run by the BLADE experiment (seeds 0-4)",
+    "source": "set by BLADE",
+    "description": "Cluster, program, island and reset choices all use numpy's global generator."
+   }
+  ],
+  "remarks": [
+   "With temperature_period 30000 the cluster-sampling temperature stays at about 0.1 for the whole run (no annealing); islands are reset by evaluation count (every 40 evaluations) instead of wall-clock time."
+  ]
+ },
+ "LHNS-VNS": {
+  "summary": "LHNS (LLM-driven Heuristic Neighbourhood Search) is a single-solution search. Each iteration 'destroys' the current program by deleting a fraction of its content lines, and the LLM 'repairs' it into a new full program. The VNS variant adapts the destruction rate: it starts at 10%, grows by 10% after each rejected candidate up to 100%, and returns to 10% when a candidate is accepted. Simulated annealing with a cooling temperature decides whether the repaired program replaces the current one, and the best program seen is kept separately.",
+  "reference": "'LLM-Driven Neighborhood Search for Efficient Heuristic Design', IEEE CEC 2025, https://ieeexplore.ieee.org/abstract/document/11043025 (original code: https://github.com/Acquent0/LHNS). Authors are not stated in the BLADE code or README.",
+  "implementation": "Vendored re-implementation in BLADE: iohblade/methods/lhns/ (lhns.py, prompt.py, taboo_table.py), iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263, aligned with the reference code. No external LHNS library is installed.",
+  "budget_mapping": "Exactly 200 evaluations: 1 for the initial program plus 199 destroy-and-repair iterations (iteration t = 1..199), each producing one LLM sample that is evaluated once. LLM call exceptions are retried up to 5 times; if all fail, the step costs one evaluation, is logged as a failed candidate and rejected (a failed initial generation is tried again within the budget). A reply without code is still evaluated (and fails), so it uses budget. Observed in all 140 runs (28 problems x 5 seeds): exactly 200 logged evaluations and 200 LLM calls, no LLM failures, and 1 to 200 failed candidates per run (mean 43).",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Total evaluations (experiment.budget). It is also the denominator of the annealing temperature."
+   },
+   {
+    "name": "method",
+    "value": "vns",
+    "source": "yaml",
+    "description": "LHNS variant: variable neighbourhood search (the alternatives 'ils' and 'ts' are not used here)."
+   },
+   {
+    "name": "ini_ratio",
+    "value": 0.1,
+    "source": "blade-wrapper default",
+    "description": "Initial destruction rate r."
+   },
+   {
+    "name": "destruction rate r (VNS schedule)",
+    "value": "adaptive: starts at 0.1; +0.1 after each rejected candidate up to 1.0; back to 0.1 after an accepted candidate or a rejection at 1.0",
+    "source": "blade-wrapper default",
+    "description": "Rate used to destroy the current program in the next iteration."
+   },
+   {
+    "name": "lines eligible for deletion",
+    "value": "content lines",
+    "source": "blade-wrapper default",
+    "description": "Every line that is not blank, a comment, a def/class line or an import line (docstring lines included). k = ceil(r * n) of the n content lines are drawn with replacement and deleted by index, so fewer than k distinct lines may go (about 63% at r = 1.0). All comment lines are always removed. The prompt reports k as the number of removed lines."
+   },
+   {
+    "name": "cooling_rate (alpha)",
+    "value": 0.1,
+    "source": "blade-wrapper default",
+    "description": "Initial temperature of the simulated annealing: T = 0.1 * (1 - (t - 1)/200) at iteration t, cooling linearly from 0.1 to 0.001."
+   },
+   {
+    "name": "acceptance rule",
+    "value": "better: always; not better: with p = exp(-delta / T), delta = |f_new - f_cur| / (|f_cur| + 1e-10); failed: never (unless the current is also failed, then 50/50)",
+    "source": "blade-wrapper default",
+    "description": "Decides whether the repaired program becomes the current program. delta is the relative worsening, so a candidate with equal fitness is always accepted. A valid candidate always replaces a failed current program."
+   },
+   {
+    "name": "table_size (taboo table)",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "Size of the taboo table. Logged as taboo_table_size, but only the 'ts' variant uses it, so it has no effect for VNS."
+   },
+   {
+    "name": "minimisation",
+    "value": "taken from problem.minimisation (False for BBOB AOCC)",
+    "source": "set by BLADE",
+    "description": "The wrapper default (True) is overwritten from the problem when the run starts."
+   },
+   {
+    "name": "initial program",
+    "value": "one LLM sample from problem.get_prompt()",
+    "source": "set by BLADE",
+    "description": "The initial solution uses the full BLADE problem prompt (task, example, format)."
+   },
+   {
+    "name": "repair prompt",
+    "value": "description + destroyed code + '<n> lines have been removed ... add the necessary lines to get a better result' + task_context + format_prompt + example_prompt",
+    "source": "set by BLADE",
+    "description": "Single user message. Fitness and evaluation feedback are not shown to the LLM. The repair comes back as a full program."
+   },
+   {
+    "name": "LLM retries",
+    "value": 5,
+    "source": "blade-wrapper default",
+    "description": "Attempts per LLM call when the call raises an exception. If all fail, the step costs one evaluation and its candidate counts as failed."
+   },
+   {
+    "name": "best-solution tracking",
+    "value": "best valid evaluation kept separately from the current solution",
+    "source": "blade-wrapper default",
+    "description": "The returned solution is the best evaluated program, not the current one."
+   },
+   {
+    "name": "randomness",
+    "value": "Python 'random' module, seeded per run by the BLADE experiment (seeds 0-4)",
+    "source": "set by BLADE",
+    "description": "Line deletion and acceptance draws."
+   }
+  ],
+  "remarks": [
+   "The repair prompt shows neither fitness nor error feedback, so an error in the current program tends to persist: in 3 of the 140 runs every candidate failed, mostly with the same error (BBOB-g3 seed 0: scipy not installed; BBOB-g3 seed 2: NameError 'Callable'; BBOB-g5 seed 0: NameError 'random')."
+  ]
+ },
+ "MCTS-AHD": {
+  "summary": "MCTS-AHD keeps every valid generated program as a node of a Monte Carlo search tree, not in a population. Each iteration descends from the root by UCT until it reaches a leaf or the depth limit, and on the way gives new children (progressive widening) to nodes that have few children for their visit count. It then expands the selected node with LLM operators: elite-inspired crossover e2, mutations m1/m2 and path summary s1. Each new child is evaluated and its quality is back-propagated to the ancestors at once. The exploration weight decreases linearly over the budget.",
+  "reference": "'Monte Carlo Tree Search for Comprehensive Exploration in LLM-Based Automatic Heuristic Design', arXiv:2501.08603 (2025), https://arxiv.org/abs/2501.08603 (original code: https://github.com/zz1358m/MCTS-AHD-master). Authors and venue are not stated in the BLADE code or README.",
+  "implementation": "Vendored re-implementation in BLADE: iohblade/methods/mcts_ahd/ (mcts.py, prompts.py) plus iohblade/mcts_node.py, iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263, aligned with the reference code. No external MCTS-AHD library is installed.",
+  "budget_mapping": "At most 200 evaluations. Every attempt to generate a node costs one evaluation: a program that is evaluated, and also an LLM failure (logged as a failed candidate). Initialisation generates root children until 4 are valid (i1 until the first valid one, then e1); failed ones are replaced. Each later iteration may add progressive-widening nodes during selection, then expands the selected node with e2, m1, m1, m2, m2, s1 (2k+2 = 6 operators; s1 is skipped at depth 1). A failed candidate is discarded and the operator is tried again, at most 3 tries, each costing one evaluation. The search stops as soon as the budget is used, so the number of iterations is not fixed. Every generated program also costs one extra, unevaluated LLM call that writes its 'design idea' description. Observed in all 140 runs (28 problems x 5 seeds): exactly 200 logged evaluations and 400 LLM calls (200 code + 200 description), no LLM failures, and 8 to 132 failed candidates per run (mean 50). The wrapper catches any other exception, warns, and returns the best so far.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Maximum evaluations (experiment.budget). eval_remain starts at 200."
+   },
+   {
+    "name": "lambda_0",
+    "value": 0.1,
+    "source": "blade-wrapper default",
+    "description": "Initial UCT exploration factor. The effective factor is lambda = lambda_0 * (1 - t/200) after t evaluations: it starts at 0.1 and falls linearly to 0."
+   },
+   {
+    "name": "UCT formula",
+    "value": "(Q - Q_min)/(Q_max - Q_min) + lambda * sqrt(ln(N_parent + 1) / N_node)",
+    "source": "blade-wrapper default",
+    "description": "Score used to pick a child during selection. Q is normalised by the min/max of all valid evaluations (direction-aware). The child to descend to is chosen before the node is widened."
+   },
+   {
+    "name": "alpha",
+    "value": 0.5,
+    "source": "blade-wrapper default",
+    "description": "Progressive-widening exponent. A node on the selection path gets a new child when int(N ** alpha) > its number of children (e1 at the root, e2 elsewhere). The root starts with N = 0, so with 4 initial children it is widened when it has 25 visits, then at 36, 49, ..."
+   },
+   {
+    "name": "max_children",
+    "value": "None (no cap)",
+    "source": "blade-wrapper default",
+    "description": "Optional cap on the number of children progressive widening may give a node; not set, as in the paper."
+   },
+   {
+    "name": "expansion_factor (k)",
+    "value": 2,
+    "source": "blade-wrapper default",
+    "description": "Number of m1 and of m2 children per expansion, so 2k+2 = 6 operators in the order e2, m1, m1, m2, m2, s1 (5 at depth 1, where s1 is skipped)."
+   },
+   {
+    "name": "max_depth",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "Selection stops at depth 10; a node there is expanded again even if it already has children. s1 prompts with 10 algorithms in the logs show that runs reach this depth."
+   },
+   {
+    "name": "initial nodes (initial_node_count)",
+    "value": "4 (1 x i1, then 3 x e1)",
+    "source": "blade-wrapper default",
+    "description": "Valid root children created before the search. Each is evaluated before the next is generated, so e1 prompts show evaluated programs; a failed candidate is replaced (i1 is repeated until one is valid)."
+   },
+   {
+    "name": "max_tries",
+    "value": 3,
+    "source": "blade-wrapper default",
+    "description": "Tries per operator application during expansion and widening; each try costs one evaluation. Failed candidates (non-finite fitness or LLM failure) are not added to the tree."
+   },
+   {
+    "name": "operators",
+    "value": "i1, e1, e2, m1, m2, s1",
+    "source": "blade-wrapper default",
+    "description": "i1: new program from the task. e1: a program totally different from the given ones; they are one random node from the subtree of each root child, of which randint(2, 5) are drawn with replacement (at most the number of root children). e2: a program similar to the parent and inspired by one node of the elite set. m1: modify the parent with novel mechanisms. m2: change the parent's parameter settings. s1: combine all nodes on the path from depth 1 to the parent."
+   },
+   {
+    "name": "elite set (elite_size)",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "The 10 best nodes of the tree with distinct fitness values. e2 draws one of them other than the parent, with weight 1/(rank + 1 + n) (rank 0 = best, n = number of candidates)."
+   },
+   {
+    "name": "e1_max_parents",
+    "value": 5,
+    "source": "blade-wrapper default",
+    "description": "Largest number of programs shown in an e1 prompt."
+   },
+   {
+    "name": "description refinement",
+    "value": "1 extra LLM call per generated program",
+    "source": "blade-wrapper default",
+    "description": "After each program is generated (before it is evaluated, so also for candidates that fail), the LLM describes its design idea in fewer than 5 sentences. m1, m2, e2 and s1 prompts show this description."
+   },
+   {
+    "name": "discount_factor",
+    "value": 1,
+    "source": "blade-wrapper default",
+    "description": "Back-propagation sets a parent's Q to its best child's Q (full replacement)."
+   },
+   {
+    "name": "initial visit count",
+    "value": "1 (root: 0)",
+    "source": "blade-wrapper default",
+    "description": "Each node starts with N = 1 and the root with N = 0; back-propagation of a valid node adds 1 to the visit count of every ancestor."
+   },
+   {
+    "name": "maximisation",
+    "value": "taken from problem.minimisation (maximise for BBOB AOCC)",
+    "source": "set by BLADE",
+    "description": "The wrapper default (maximisation=True) is overwritten from the problem at run time. The logged method.json 'minimisation' matches the problem direction in all 140 runs."
+   },
+   {
+    "name": "prompts",
+    "value": "operator template + task_context(problem) + problem.example_prompt + problem.format_prompt",
+    "source": "set by BLADE",
+    "description": "Single user message per call. Objective values are shown with 'higher/lower is better' according to the problem direction."
+   },
+   {
+    "name": "LLM retries",
+    "value": 5,
+    "source": "blade-wrapper default",
+    "description": "Attempts per node-generation call when the LLM call raises an exception. If all fail, the try costs one evaluation and is logged as a failed candidate (none occurred in the runs)."
+   },
+   {
+    "name": "randomness",
+    "value": "Python 'random' module, seeded per run by the BLADE experiment (seeds 0-4)",
+    "source": "set by BLADE",
+    "description": "Used for choosing the e1 programs and the e2 elite node."
+   }
+  ],
+  "remarks": [
+   "Progressive widening is active: the runs made 10 to 36 e1 calls each (initialisation included), so the root gains children during the search.",
+   "A candidate that fails is discarded from the tree but still uses one evaluation; all 140 runs used the full 200 evaluations."
+  ]
+ },
+ "ShinkaEvolve": {
+  "summary": "ShinkaEvolve is an island-based program evolution method. Each generation picks a parent from an island's archive (fitness-weighted with a novelty bonus for programs with few children), shows it with a few inspiration programs, and asks the LLM for a SEARCH/REPLACE diff, a full rewrite or a crossover. Islands that have no correct program 'fix' a failed one instead. Optional novelty rejection, meta-recommendations and a UCB bandit over several LLMs are all inactive in this experiment.",
+  "reference": "R. T. Lange et al., 'ShinkaEvolve: Towards Open-Ended and Sample-Efficient Program Evolution', arXiv:2509.19349 (2025). https://github.com/SakanaAI/ShinkaEvolve",
+  "implementation": "Vendored re-implementation in BLADE: iohblade/methods/shinka_evolve/ (shinka_evolve.py, database.py, bandit.py, patches.py, prompts.py, novelty.py), adapted from ShinkaEvolve 0.0.8 (Apache-2.0); iohblade 1.2.1 (commit f23d920). The shinka package is NOT installed in the .venv, so ShinkaEvolve's own library defaults cannot be checked here. Every value below is a BLADE wrapper default.",
+  "budget_mapping": "Exactly 200 evaluations: generation 0 evaluates the initial program (one sample from the problem prompt), then 199 generations evaluate exactly one program each. Unlike Shinka, a generation is never lost. If no reply can be applied after max_patch_attempts x max_patch_resamples = 1 x 3 tries, the fenced code of the last reply is evaluated anyway (and fails if there is none). Failed patch replies use LLM calls but no evaluations. Proposals and evaluations run one at a time, not asynchronously.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Total evaluations (experiment.budget)."
+   },
+   {
+    "name": "num_islands",
+    "value": 2,
+    "source": "blade-wrapper default",
+    "description": "Number of islands. The initial program is copied to every island; children stay on their parent's island."
+   },
+   {
+    "name": "archive_size",
+    "value": 40,
+    "source": "blade-wrapper default",
+    "description": "Maximum number of correct programs in the single global archive. When it is full, a new program replaces the worst one if it is better. Parents come from the island's archive members."
+   },
+   {
+    "name": "parent_selection",
+    "value": "weighted",
+    "source": "blade-wrapper default",
+    "description": "Parent weight = sigmoid(lambda * (score - median) / MAD) * 1/(1 + number of children), over the island's archive programs (or its correct programs if none are archived)."
+   },
+   {
+    "name": "parent_selection_lambda",
+    "value": 10.0,
+    "source": "blade-wrapper default",
+    "description": "Sharpness of the sigmoid in weighted parent selection."
+   },
+   {
+    "name": "exploitation_alpha",
+    "value": 1.0,
+    "source": "blade-wrapper default",
+    "description": "Power-law exponent. Not used, because parent_selection is 'weighted'."
+   },
+   {
+    "name": "num_beams",
+    "value": 5,
+    "source": "blade-wrapper default",
+    "description": "Children per beam-search parent. Not used, because parent_selection is 'weighted'."
+   },
+   {
+    "name": "num_archive_inspirations",
+    "value": 1,
+    "source": "blade-wrapper default",
+    "description": "Archive programs from the parent's island shown in the prompt. Preference goes to the global best (when it is on the island and is not the parent), otherwise a random one."
+   },
+   {
+    "name": "elite_selection_ratio",
+    "value": 0.3,
+    "source": "blade-wrapper default",
+    "description": "Share of archive inspirations taken from the island's elites: int(1 * 0.3) = 0, so it has no effect with one archive inspiration."
+   },
+   {
+    "name": "num_top_k_inspirations",
+    "value": 1,
+    "source": "blade-wrapper default",
+    "description": "Best remaining island programs added as inspirations. So at most 2 inspirations, shown worst first."
+   },
+   {
+    "name": "patch_type_probs",
+    "value": {
+     "diff": 0.6,
+     "full": 0.3,
+     "cross": 0.1
+    },
+    "source": "blade-wrapper default",
+    "description": "Probabilities of a SEARCH/REPLACE diff, a full rewrite or a crossover with an inspiration. Without inspirations, 'cross' is dropped and the other two are renormalised. An island with no correct program uses 'fix' instead."
+   },
+   {
+    "name": "full rewrite variants",
+    "value": [
+     "default",
+     "different_algorithm",
+     "context_motivated",
+     "structural_redesign",
+     "parametric_design"
+    ],
+    "source": "blade-wrapper default",
+    "description": "A full rewrite uses one of these five prompt variants, drawn uniformly."
+   },
+   {
+    "name": "diff matching",
+    "value": "exact match, or match tolerant of indentation",
+    "source": "blade-wrapper default",
+    "description": "How SEARCH blocks are found in the parent code. Simplified compared with Shinka. There are no EVOLVE-BLOCK markers; the whole program can be edited."
+   },
+   {
+    "name": "max_patch_attempts",
+    "value": 1,
+    "source": "blade-wrapper default",
+    "description": "LLM replies per parent (a retry message carrying the error goes into the same conversation) before a new parent is drawn."
+   },
+   {
+    "name": "max_patch_resamples",
+    "value": 3,
+    "source": "blade-wrapper default",
+    "description": "Parents tried per generation before the last reply is evaluated as is."
+   },
+   {
+    "name": "use_text_feedback",
+    "value": false,
+    "source": "blade-wrapper default",
+    "description": "Evaluation feedback text is NOT shown in prompts, only the fitness value with its direction. Fix prompts do show the error."
+   },
+   {
+    "name": "novelty_rejection",
+    "value": false,
+    "source": "blade-wrapper default",
+    "description": "Novelty rejection sampling is OFF. Embeddings are not computed."
+   },
+   {
+    "name": "novelty_threshold",
+    "value": 0.99,
+    "source": "blade-wrapper default",
+    "description": "Cosine-similarity threshold of novelty rejection. Inactive (novelty_rejection is off)."
+   },
+   {
+    "name": "max_novelty_attempts",
+    "value": 3,
+    "source": "blade-wrapper default",
+    "description": "Candidates per generation under novelty rejection. Inactive."
+   },
+   {
+    "name": "novelty_judge",
+    "value": true,
+    "source": "blade-wrapper default",
+    "description": "LLM judge for similar candidates. Inactive."
+   },
+   {
+    "name": "embedding",
+    "value": "ngram",
+    "source": "blade-wrapper default",
+    "description": "Local hashed character 3-gram embedding (2048 dimensions) instead of an embedding API. Inactive (novelty off)."
+   },
+   {
+    "name": "meta_interval",
+    "value": null,
+    "source": "blade-wrapper default",
+    "description": "Meta-recommendations (program summaries, global insights, recommendations) are OFF."
+   },
+   {
+    "name": "meta_max_recommendations",
+    "value": 5,
+    "source": "blade-wrapper default",
+    "description": "Number of meta-recommendations. Inactive."
+   },
+   {
+    "name": "migration_rate",
+    "value": 0.0,
+    "source": "blade-wrapper default",
+    "description": "Migration between islands is OFF, so the two islands evolve separately. A correct program only seeds an island that has no correct program yet."
+   },
+   {
+    "name": "migration_interval",
+    "value": 10,
+    "source": "blade-wrapper default",
+    "description": "Generations between migrations. Inactive (migration_rate 0)."
+   },
+   {
+    "name": "island_elitism",
+    "value": true,
+    "source": "library default",
+    "description": "ProgramDatabase default, not exposed by the wrapper. Inactive while migration is off."
+   },
+   {
+    "name": "LLM dynamic selection (bandit)",
+    "value": "AsymmetricUCB, c=1.0, epsilon=0.2, decay=0.95",
+    "source": "blade-wrapper default",
+    "description": "UCB bandit over LLMs. It only matters with a Multi_LLM; here there is one LLM, so it always chooses it (no effect)."
+   },
+   {
+    "name": "task_sys_msg",
+    "value": "'You are an expert optimization and algorithm design assistant. Improve the program while preserving correctness.'",
+    "source": "blade-wrapper default",
+    "description": "Shinka's default task system message. It is sent as the start of the single user message, followed by '# Problem' and task_context(problem)."
+   },
+   {
+    "name": "prompt content",
+    "value": "system text + task_context(problem) + format block + prior programs with 'Fitness (higher/lower is better)' + current program + task",
+    "source": "set by BLADE",
+    "description": "The problem's example code and format prompt are removed. Fitness is shown with the problem's direction instead of 'combined score to maximize'."
+   },
+   {
+    "name": "score direction",
+    "value": "maximised internally; BLADE fitness negated when problem.minimisation is true",
+    "source": "set by BLADE",
+    "description": "Failed evaluations are kept as 'incorrect' programs (used for fix mode). Only single-objective problems are supported."
+   },
+   {
+    "name": "random temperature per query",
+    "value": "not used",
+    "source": "set by BLADE",
+    "description": "Shinka can sample a temperature per LLM query. BLADE does not; the LLM temperature stays at 1.0."
+   },
+   {
+    "name": "randomness",
+    "value": "numpy global RNG, seeded per run by the BLADE experiment (seeds 0-4)",
+    "source": "set by BLADE",
+    "description": "Island, parent, patch type, variant and inspiration choices."
+   }
+  ],
+  "remarks": [
+   "BLADE's own port, adapted from ShinkaEvolve 0.0.8: novelty rejection, meta-recommendations, migration and text feedback are off, and the LLM bandit has a single model to choose from."
+  ]
+ },
+ "LLaMEA-5+5": {
+  "summary": "The same LLaMEA (mu+lambda) evolutionary algorithm over complete programs, configured as a (5+5) strategy with three mutation prompts: refine, new (a different algorithm) and simplify. Each offspring is made from one randomly chosen parent with one operator drawn uniformly at random. Added in the method rerun alongside the original LLaMEA row (4+12, refine only).",
+  "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
+  "implementation": "PyPI package llamea 1.6.1 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py (iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263).",
+  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200. All 140 runs logged exactly 200 evaluations.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Maximum number of evaluated algorithms per run (experiment.budget); LLaMEA loops while its run history holds fewer than this."
+   },
+   {
+    "name": "n_parents",
+    "value": 5,
+    "source": "yaml",
+    "description": "Population size mu: number of initial individuals and of survivors kept each generation (library default 5)."
+   },
+   {
+    "name": "n_offspring",
+    "value": 5,
+    "source": "yaml",
+    "description": "Offspring lambda generated per generation (library default 5)."
+   },
+   {
+    "name": "elitism",
+    "value": true,
+    "source": "yaml",
+    "description": "Plus-selection: survivors are the best n_parents of parents and offspring together (truncation by fitness)."
+   },
+   {
+    "name": "role_prompt",
+    "value": "You are an excellent Python programmer.",
+    "source": "set by BLADE",
+    "description": "Prepended to every prompt; replaces the library default 'You are a highly skilled computer scientist and Python expert.'"
+   },
+   {
+    "name": "task_prompt / example_prompt / output_format_prompt",
+    "value": "the problem's task_prompt, example_prompt and format_prompt",
+    "source": "set by BLADE",
+    "description": "Initial prompt = role + task + example + format; mutation prompt = role + task + population summary + selected parent (description, code, feedback, error) + operator prompt + format."
+   },
+   {
+    "name": "operators",
+    "value": [
+     {
+      "name": "refine",
+      "prompt": "Refine the strategy of the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     },
+     {
+      "name": "new",
+      "prompt": "Generate a new algorithm that is different from the algorithms you have tried before.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     },
+     {
+      "name": "simplify",
+      "prompt": "Refine and simplify the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     }
+    ],
+    "source": "yaml",
+    "description": "Mutation prompts; each offspring uses one, drawn with probability proportional to its weight (here uniformly). Each takes one parent."
+   },
+   {
+    "name": "operator_weight_updater",
+    "value": "none (weights stay 1.0)",
+    "source": "library default",
+    "description": "Operator weights do not adapt, so each operator is chosen with probability 1/3 throughout."
+   },
+   {
+    "name": "parent_selection",
+    "value": "random",
+    "source": "library default",
+    "description": "Each offspring's parent is drawn uniformly at random, with replacement, from the current population of 5."
+   },
+   {
+    "name": "tournament_size",
+    "value": 3,
+    "source": "library default",
+    "description": "Only used with tournament parent selection, so not active."
+   },
+   {
+    "name": "adaptive_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No power-law 'change X% of the code' mutation-rate control."
+   },
+   {
+    "name": "adaptive_prompt",
+    "value": false,
+    "source": "library default",
+    "description": "The task prompt is not co-evolved."
+   },
+   {
+    "name": "feature_guided_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No AST-feature / XGBoost / TreeSHAP guidance in mutation prompts."
+   },
+   {
+    "name": "diff_mode",
+    "value": false,
+    "source": "library default",
+    "description": "The LLM writes complete code, not SEARCH/REPLACE diffs."
+   },
+   {
+    "name": "HPO",
+    "value": false,
+    "source": "library default",
+    "description": "No configuration space is asked for or tuned (no in-the-loop hyper-parameter optimisation)."
+   },
+   {
+    "name": "niching",
+    "value": null,
+    "source": "library default",
+    "description": "No fitness sharing, clearing, novelty search or MAP-Elites; niche_radius (0.5), novelty_k (5), map_elites_bins etc. are therefore inactive."
+   },
+   {
+    "name": "multi_objective",
+    "value": false,
+    "source": "library default",
+    "description": "Single-objective selection on the scalar fitness."
+   },
+   {
+    "name": "evaluate_population",
+    "value": false,
+    "source": "library default",
+    "description": "Each individual is evaluated on its own right after generation."
+   },
+   {
+    "name": "minimization",
+    "value": "problem.minimisation (False for BBOB, True for e.g. TSP/CVRP/Steiner tree)",
+    "source": "set by BLADE",
+    "description": "Optimisation direction taken from the problem."
+   },
+   {
+    "name": "worst fitness for failures",
+    "value": "-inf (maximisation) / +inf (minimisation)",
+    "source": "library default",
+    "description": "Individuals whose generation or evaluation fails get this fitness and stay in the history; they still appear in the population summary (Score: -inf)."
+   },
+   {
+    "name": "max_workers",
+    "value": 1,
+    "source": "set by BLADE",
+    "description": "Offspring are generated and evaluated sequentially (parallelism is across runs in BLADE instead)."
+   },
+   {
+    "name": "eval_timeout",
+    "value": 3600,
+    "source": "library default",
+    "description": "Only used as a joblib timeout, which does not apply with max_workers=1; the effective per-evaluation timeout is the problem's eval_timeout in BLADE (e.g. 500 s for BBOB-g1-10d)."
+   },
+   {
+    "name": "parallel_backend",
+    "value": "loky",
+    "source": "library default",
+    "description": "Not used in practice with max_workers=1."
+   },
+   {
+    "name": "_random",
+    "value": false,
+    "source": "library default",
+    "description": "Debug random-search mode is off."
+   }
+  ],
+  "remarks": [
+   "Differs from the LLaMEA row in three ways at once: (5+5) instead of (4+12), three operators instead of one refine prompt, and llamea 1.6.1 instead of 1.5.0. The comparison with the LLaMEA row therefore does not isolate any one of them.",
+   "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\".",
+   "Run in the method rerun (2026-12-01 to 2026-12-04), same LLM, seeds, budget and problems as the first run."
+  ]
+ },
+ "LLaMEA-HPO": {
+  "summary": "LLaMEA with in-the-loop hyper-parameter optimisation (variant hpo): the LLM writes each algorithm together with a configuration space of its hyper-parameters, and the problem tunes them with SMAC before scoring the algorithm, so the LLM can spend its queries on structural changes. An elitist (5+5) strategy with three mutation prompts (refine, new, simplify); each offspring is made from one random parent with one operator drawn uniformly at random. Run on the five BBOB groups only, the problems of the suite that support HPO.",
+  "reference": "N. van Stein, D. Vermetten and T. Bäck, \"In-the-loop Hyper-Parameter Optimization for LLM-Based Automated Design of Heuristics\", ACM Transactions on Evolutionary Learning and Optimization, 2025. doi:10.1145/3731567",
+  "implementation": "PyPI package llamea 1.6.1, variant llamea.LLaMEA_HPO (variant: hpo), called from the BLADE wrapper iohblade/methods/llamea.py (iohblade 1.2.2 with XAI-liacs/BLADE#263 and #264, which appends the request for a configuration space to the problem's format prompt).",
+  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200 evaluated algorithms (all 25 runs logged 200). Each evaluation includes a SMAC tuning of 100 target runs, so an evaluation takes longer; the LLM budget is the same.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate (the same for all methods)."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Maximum number of evaluated algorithms per run (experiment.budget); LLaMEA loops while its run history holds fewer than this."
+   },
+   {
+    "name": "n_parents",
+    "value": 5,
+    "source": "yaml",
+    "description": "Population size mu: number of initial individuals and of survivors kept each generation (library default 5)."
+   },
+   {
+    "name": "n_offspring",
+    "value": 5,
+    "source": "yaml",
+    "description": "Offspring lambda generated per generation (library default 5)."
+   },
+   {
+    "name": "elitism",
+    "value": true,
+    "source": "yaml",
+    "description": "Plus-selection: survivors are the best n_parents of parents and offspring together (truncation by fitness)."
+   },
+   {
+    "name": "role_prompt",
+    "value": "You are an excellent Python programmer.",
+    "source": "set by BLADE",
+    "description": "Prepended to every prompt; replaces the library default 'You are a highly skilled computer scientist and Python expert.'"
+   },
+   {
+    "name": "task_prompt / example_prompt / output_format_prompt",
+    "value": "the problem's task_prompt, example_prompt and format_prompt",
+    "source": "set by BLADE",
+    "description": "Initial prompt = role + task + example + format; mutation prompt = role + task + population summary + selected parent (description, code, feedback, error) + operator prompt + format."
+   },
+   {
+    "name": "operators",
+    "value": [
+     {
+      "name": "refine",
+      "prompt": "Refine the strategy of the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     },
+     {
+      "name": "new",
+      "prompt": "Generate a new algorithm that is different from the algorithms you have tried before.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     },
+     {
+      "name": "simplify",
+      "prompt": "Refine and simplify the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     }
+    ],
+    "source": "yaml",
+    "description": "Mutation prompts; each offspring uses one, drawn with probability proportional to its weight (here uniformly). Each takes one parent. Set in the YAML file, replacing the variant's own 'refine or redesign' prompt."
+   },
+   {
+    "name": "operator_weight_updater",
+    "value": "none (weights stay 1.0)",
+    "source": "library default",
+    "description": "Operator weights do not adapt, so each operator is chosen with probability 1/3 throughout."
+   },
+   {
+    "name": "parent_selection",
+    "value": "random",
+    "source": "library default",
+    "description": "Each offspring's parent is drawn uniformly at random, with replacement, from the current population of 5."
+   },
+   {
+    "name": "tournament_size",
+    "value": 3,
+    "source": "library default",
+    "description": "Only used with tournament parent selection, so not active."
+   },
+   {
+    "name": "adaptive_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No power-law 'change X% of the code' mutation-rate control."
+   },
+   {
+    "name": "adaptive_prompt",
+    "value": false,
+    "source": "library default",
+    "description": "The task prompt is not co-evolved."
+   },
+   {
+    "name": "feature_guided_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No AST-feature / XGBoost / TreeSHAP guidance in mutation prompts."
+   },
+   {
+    "name": "diff_mode",
+    "value": false,
+    "source": "library default",
+    "description": "The LLM writes complete code, not SEARCH/REPLACE diffs."
+   },
+   {
+    "name": "HPO",
+    "value": true,
+    "source": "yaml",
+    "description": "variant: hpo sets HPO=True. BLADE appends a request for a SMAC3 configuration space (a Python dictionary of ranges and options, after the code) to the problem's format prompt."
+   },
+   {
+    "name": "hpo_trials",
+    "value": 100,
+    "source": "library default",
+    "description": "SMAC budget per evaluated algorithm: 100 target runs on a subset of the training instances (problem default for BBOB)."
+   },
+   {
+    "name": "tuning objective",
+    "value": "1 - AOCC per (function, instance) run, deterministic",
+    "source": "set by BLADE",
+    "description": "A failing configuration scores the worst cost 1.0. The incumbent is then scored like any solution (mean AOCC on all training instances) and stored in the metadata."
+   },
+   {
+    "name": "eval_timeout",
+    "value": 1000,
+    "source": "yaml",
+    "description": "Per-evaluation timeout in seconds, tuning included (default 500 s; with 500 s 7% of a trial's evaluations timed out)."
+   },
+   {
+    "name": "niching",
+    "value": null,
+    "source": "library default",
+    "description": "No fitness sharing, clearing, novelty search or MAP-Elites; niche_radius (0.5), novelty_k (5), map_elites_bins etc. are therefore inactive."
+   },
+   {
+    "name": "multi_objective",
+    "value": false,
+    "source": "library default",
+    "description": "Single-objective selection on the scalar fitness."
+   },
+   {
+    "name": "evaluate_population",
+    "value": false,
+    "source": "library default",
+    "description": "Each individual is evaluated on its own right after generation."
+   },
+   {
+    "name": "minimization",
+    "value": "problem.minimisation (False for BBOB, True for e.g. TSP/CVRP/Steiner tree)",
+    "source": "set by BLADE",
+    "description": "Optimisation direction taken from the problem."
+   },
+   {
+    "name": "worst fitness for failures",
+    "value": "-inf (maximisation) / +inf (minimisation)",
+    "source": "library default",
+    "description": "Individuals whose generation or evaluation fails get this fitness and stay in the history; they still appear in the population summary (Score: -inf)."
+   },
+   {
+    "name": "max_workers",
+    "value": 1,
+    "source": "set by BLADE",
+    "description": "Offspring are generated and evaluated sequentially (parallelism is across runs in BLADE instead)."
+   },
+   {
+    "name": "parallel_backend",
+    "value": "loky",
+    "source": "library default",
+    "description": "Not used in practice with max_workers=1."
+   },
+   {
+    "name": "_random",
+    "value": false,
+    "source": "library default",
+    "description": "Debug random-search mode is off."
+   }
+  ],
+  "remarks": [
+   "Only on the five BBOB groups, so it appears in the BBOB view but not in the overall aggregate or the other views.",
+   "Differs from the LLaMEA row in more than HPO: (5+5) instead of (4+12), three operators instead of one refine prompt, and llamea 1.6.1 instead of 1.5.0. The difference between the two rows is therefore not due to HPO alone.",
+   "4,974 of the 5,000 evaluated algorithms came with a configuration space.",
+   "A separate experiment (only BBOB supports HPO), with the same LLM server, seeds and budget."
+  ]
+ }
+}

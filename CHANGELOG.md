@@ -4,6 +4,15 @@
 
 ### Changes
 
+- **Leaderboard in the documentation.** A new *Leaderboard* page
+  (`docs/leaderboard.rst`) summarises the results of the built-in methods
+  on the `default` suite with Qwen3.8-27B (budget 200, 5 seeds) and links
+  to the interactive leaderboard (`docs/_extra/leaderboard/`, published at
+  `leaderboard/index.html`) and its per-problem metrics (`metrics.csv`).
+  Linked from the documentation's start page and the README. The
+  experiment configurations, anchors, method descriptions and the build
+  script (`build_leaderboard.py`) are in `leaderboard/`.
+
 - **LLM price table checked on 2026-12-03.** Claude Mythos 5.2, 5.1 and 5
   added; Claude Fable 5.1 cache reads, GPT-5.6 Sol and Gemini 4 Carbon/Argon
   repriced; retired `claude-sonnet-4-5`, `gemini-2.5-pro` and

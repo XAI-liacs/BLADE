@@ -14,6 +14,7 @@
 </p>
 <p align="center">
   <a href="https://xai-liacs.github.io/BLADE/"><img src="https://img.shields.io/badge/docs-online-blue" alt="Documentation" height="20"></a>
+  <a href="https://xai-liacs.github.io/BLADE/leaderboard.html"><img src="https://img.shields.io/badge/leaderboard-online-orange" alt="Leaderboard" height="20"></a>
   <a href="https://doi.org/10.1145/3712255.3734347"><img src="https://img.shields.io/badge/DOI-10.1145%2F3712255.3734347-blue" alt="DOI of the GECCO 2025 paper" height="20"></a>
   <a href="https://github.com/astral-sh/uv"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json" alt="uv" height="20"></a>
   <a href="https://github.com/psf/black"><img src="https://img.shields.io/badge/code%20style-black-000000.svg" alt="Code style: black" height="20"></a>
@@ -26,6 +27,7 @@
 ## Table of Contents
 - [News](#-news)
 - [Introduction](#introduction)
+- [Leaderboard](#-leaderboard)
 - [Installation](#-installation)
 - [Quick Start](#-quick-start)
   - [Using BLADE with a coding agent](#using-blade-with-a-coding-agent)
@@ -37,6 +39,7 @@
 
 ## 🔥 News
 
+- 2026.12 🏆 **[BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html)**: all built-in methods on the 28 problems of the `default` suite with Qwen3.8-27B, budget 200, 5 seeds; rankings, convergence curves and the best algorithms found.
 - 2026.11 ✨✨ **BLADE v1.2.0**: define experiments in YAML, use your own problems and methods without writing an experiment script, and check an experiment before spending LLM time (`iohblade init / validate / check / run`). New built-in methods **FunSearch** and **ShinkaEvolve**, reimplemented to run with any supported LLM.
 - 2025.03 ✨✨ **BLADE v0.0.1 released**!
 
@@ -198,6 +201,23 @@ Including but not limited to CMA-ES and DE variants.
 
 For the final validation **BLADE** uses [**IOHprofiler**](https://iohprofiler.github.io/), providing detailed tracking and visualization of performance metrics.
 
+
+## 🏆 Leaderboard
+
+The [BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html) compares the built-in methods on the 28 problems of the `default` suite (BBOB, AlphaEvolve mathematics, combinatorial optimisation) with the same LLM (Qwen3.8-27B), budget (200 evaluated algorithms) and seeds (5). Scores are normalized per problem with fixed anchors (0 = the example in the prompt, 1 = the reference value), so new methods and LLMs can be added without changing earlier results.
+
+| Method | Mean rank | AUC@200 (all 28 problems) |
+|---|---|---|
+| LLaMEA | 2.50 | 0.679 |
+| EoH | 3.36 | 0.632 |
+| MCTS-AHD | 3.54 | 0.630 |
+| FunSearch | 4.43 | 0.602 |
+| ShinkaEvolve | 4.79 | 0.593 |
+| ReEvo | 5.46 | 0.532 |
+| RandomSearch | 5.79 | 0.554 |
+| LHNS-VNS | 6.14 | 0.500 |
+
+The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/).
 
 ## 🎁 Installation
 

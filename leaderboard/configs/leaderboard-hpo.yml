@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, LLaMEA-HPO: LLaMEA (5+5) with the refine, new and
+# simplify operators of leaderboard-methods.yml and HPO (SMAC tuning of
+# each solution's configuration space), on the problems of `default` that
+# support HPO: the five BBOB groups. A separate experiment, so that HPO's
+# evaluation environment (with smac) is used only by this method.
+# eval_timeout 1000 s (default 500 s): tuning (100 SMAC trials) makes each
+# evaluation longer; with 500 s, 7% of the trial's evaluations timed out
+# (plain LLaMEA: 2.4% in the original run). n_jobs 25 + 103 (methods) =
+# the 128 runs in parallel of the original experiment.
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.8-27b-hpo
+  output_dir: results/leaderboard-qwen3.8-27b-hpo
+  runs: 5
+  budget: 200
+  n_jobs: 25
+  log_level: INFO
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-HPO"
+    llm: qwen3.8-27b
+    params:
+      variant: hpo
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, eval_timeout: 1000}
