@@ -214,6 +214,7 @@ def analyse(graph, labels, top_k=15):
         }
         for i in top
     ]
+    analyse.last = {"by_pos": by_pos, "tok_infl": tok_infl}  # for --save-dir
     return {
         "share": share,
         "token_share": tok_share,
@@ -223,6 +224,64 @@ def analyse(graph, labels, top_k=15):
         "n_feature_nodes": int(n_feat),
         "top_feedback_features": top_features,
     }
+
+
+_ORIG_FIND_THRESHOLD = None
+
+
+def _find_threshold_nonzero(scores, threshold):
+    """circuit_tracer.graph.find_threshold on the non-zero scores only.
+
+    Zeros add nothing to the cumulative influence, so the threshold is the
+    same; it avoids sorting more than INT_MAX entries (a 1,500-token
+    context has ~57k nodes, 3e9 edge scores).
+    """
+    if scores.numel() < 2**31 - 1:
+        return _ORIG_FIND_THRESHOLD(scores, threshold)
+    assert (scores >= 0).all()
+    nz = scores[scores > 0]
+    s = torch.sort(nz, descending=True).values
+    cum = torch.cumsum(s, dim=0) / torch.sum(s)
+    i = min(int(torch.searchsorted(cum, threshold).item()), len(cum) - 1)
+    return s[i]
+
+
+def save_graph(graph, save, q, target, ids, labels, tok, transcoders):
+    """Per-position influence and viewer files of one target (the full
+    graph is ~14 GB and not kept)."""
+    import circuit_tracer.graph as cg
+    from circuit_tracer.utils.create_graph_files import create_graph_files
+
+    global _ORIG_FIND_THRESHOLD
+    if cg.find_threshold is not _find_threshold_nonzero:
+        _ORIG_FIND_THRESHOLD = cg.find_threshold
+        cg.find_threshold = _find_threshold_nonzero
+    slug = f"{q['stratum']}-{q['record_id'][:8]}-{target}"
+    if os.environ.get("GRAPH_PT_DIR"):  # full graph (~14 GB), for re-pruning
+        graph.scan = transcoders
+        graph.to_pt(os.path.join(os.environ["GRAPH_PT_DIR"], f"{slug}.pt"))
+    last = analyse.last
+    (save / f"{slug}.influence.json").write_text(
+        json.dumps(
+            {
+                "record_id": q["record_id"],
+                "stratum": q["stratum"],
+                "target": target,
+                "tokens": [tok.decode([i]) for i in ids],
+                "labels": labels,
+                "influence": [float(x) for x in last["by_pos"]],
+                "token_influence": [float(x) for x in last["tok_infl"]],
+            }
+        )
+    )
+    create_graph_files(
+        graph,
+        slug,
+        str(save / "graph_files"),
+        scan=transcoders,
+        node_threshold=float(os.environ.get("NODE_THRESHOLD", 0.8)),
+        edge_threshold=float(os.environ.get("EDGE_THRESHOLD", 0.98)),
+    )
 
 
 def attribute_fit(model, ids, tid, args):
@@ -303,6 +362,17 @@ def main():
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--n-shards", type=int, default=1)
     ap.add_argument(
+        "--records",
+        default=None,
+        help="comma-separated record ids to attribute (instead of the sample)",
+    )
+    ap.add_argument(
+        "--save-dir",
+        default=None,
+        help="also save each full graph (.pt), its per-position influence"
+        " (.json) and files for circuit-tracer's graph viewer",
+    )
+    ap.add_argument(
         "--eager-encoder",
         action="store_true",
         help="keep all encoders on the GPU (~48 GB; faster on an idle GPU)",
@@ -347,11 +417,21 @@ def main():
             key=lambda j: (not j[2]["edit_on_error_line"], j[3]),
         )
         picked += pool[:n]
+    if args.records:
+        want = args.records.split(",")
+        by_id = {j[0]["record_id"]: j for j in jobs}
+        missing = [r for r in want if r not in by_id]
+        assert not missing, f"not usable: {missing}"
+        picked = [by_id[r] for r in want]
     picked = picked[args.shard :: args.n_shards][: args.limit]
     print(f"{len(jobs)} usable queries; attributing {len(picked)} x 2 targets")
 
     model = load_replacement_model(preset.hf_id, transcoders, args)
     out_path = proc / f"attribution_graphs-{args.shard}.jsonl"
+    save = Path(args.save_dir) if args.save_dir else None
+    if save:
+        save.mkdir(parents=True, exist_ok=True)
+        out_path = save / f"rows-{args.shard}.jsonl"
     done = set()
     if out_path.exists():
         done = {(r["record_id"], r["target"]) for r in read_jsonl(out_path)}
@@ -381,6 +461,8 @@ def main():
                 }
                 f.write(json.dumps(row) + "\n")
                 f.flush()
+                if save:
+                    save_graph(graph, save, q, target, ids, labels, tok, transcoders)
                 print(
                     f"{q['stratum']:6s} {target:4s} n={len(ids)} "
                     f"fb={row['share'].get('feedback', 0):.3f} "

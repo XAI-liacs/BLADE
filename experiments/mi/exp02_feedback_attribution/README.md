@@ -278,3 +278,16 @@ the error text gains influence at the edit token) and ignored when it is a
 score (the written score barely reaches the fitness representation, which
 the model builds from the code; that representation is causal for how
 much of the parent is rewritten).
+
+### Interactive attribution graphs (2026-12-04)
+
+Eight graphs re-traced for the paper's appendix figure and an interactive
+viewer: three crashed parents with a large effect (edit and copy token
+each) and one working parent. `06_attribution_graphs.py --records <ids>
+--save-dir <dir>` writes the per-token influence
+(`results/cf/graphs/*.influence.json`, `rows.jsonl`) and the pruned graphs
+for circuit-tracer's viewer (`graph_viewer/`, see its README;
+`NODE_THRESHOLD=0.5 EDGE_THRESHOLD=0.8`, `GRAPH_PT_DIR` keeps the ~14 GB
+full graphs for re-pruning). Shares reproduce the original run: error
+message 0.036/0.030/0.042 at the edit token against 0.011/0.012/0.019 at
+the copy token; the working parent's score 0.004/0.005.
