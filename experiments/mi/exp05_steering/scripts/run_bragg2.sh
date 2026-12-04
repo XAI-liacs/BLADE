@@ -13,8 +13,10 @@ source experiments/mi/env.sh >/dev/null 2>&1
 export MLFLOW_DISABLE_AGENT_HINT=1
 S=experiments/mi/exp05_steering/scripts
 running() { ps -eo args | grep -E '^\S*python\S* .*05_llamea\.py --tag llamea-fixed ' | grep -vq grep; }
-while running; do sleep 300; done
-echo "$(date -u) llamea-fixed finished; stage A"
+# WAIT=0 starts stage A at once on the first GPU of the list (a GPU the
+# fixed campaign does not use).
+if [ "${WAIT:-1}" = 1 ]; then while running; do sleep 300; done; fi
+echo "$(date -u) stage A"
 G=${GPUS%% *}
 CUDA_VISIBLE_DEVICES=$G .venv/bin/python -X faulthandler $S/10_transfer.py \
   --tag transfer-bragg2 --phase both --eval-workers 16 \
