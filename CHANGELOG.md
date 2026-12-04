@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 (2026-12-04)
+
+Changes since [v1.2.2](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.2).
+The BLADE leaderboard is now part of the documentation. LLaMEA's
+ready-made variants (HPO, BO, SAGE, multi-objective) run in BLADE. EoH,
+ReEvo, MCTS-AHD and LHNS were aligned with their reference
+implementations, and the auto-correlation and hexagon packing evaluators
+can no longer be fooled. Results of these methods and problems can
+therefore differ from earlier versions.
 
 ### Changes
 

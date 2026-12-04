@@ -39,6 +39,7 @@
 
 ## 🔥 News
 
+- 2026.12 ✨ **BLADE v1.3.0**: the BLADE leaderboard, LLaMEA variants (HPO, BO, SAGE, multi-objective), EoH, ReEvo, MCTS-AHD and LHNS aligned with their reference implementations, and fixed evaluators for the auto-correlation and hexagon packing problems.
 - 2026.12 🏆 **[BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html)**: all built-in methods on the 28 problems of the `default` suite with Qwen3.8-27B, budget 200, 5 seeds; rankings, convergence curves and the best algorithms found.
 - 2026.11 ✨✨ **BLADE v1.2.0**: define experiments in YAML, use your own problems and methods without writing an experiment script, and check an experiment before spending LLM time (`iohblade init / validate / check / run`). New built-in methods **FunSearch** and **ShinkaEvolve**, reimplemented to run with any supported LLM.
 - 2025.03 ✨✨ **BLADE v0.0.1 released**!
