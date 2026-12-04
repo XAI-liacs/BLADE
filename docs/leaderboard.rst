@@ -109,6 +109,9 @@ Set-up
   parameter as it ran.
 - **Budget:** 200 evaluated algorithms per run, 5 seeds (0-4) per method and
   problem.
+- **Code:** BLADE with the evaluator fixes of `#261
+  <https://github.com/XAI-liacs/BLADE/pull/261>`_ and the method fixes of
+  `#263 <https://github.com/XAI-liacs/BLADE/pull/263>`_.
 
 The experiment is an ordinary YAML experiment (:doc:`yaml_experiments`):
 
@@ -159,21 +162,6 @@ only the final result.
 valid individuals with different scores (``Selection failed``) or no valid
 individual at all. These runs are kept as they ended, with their best score
 so far, and are marked on the problem pages; they are not rerun.
-
-Reruns
-------
-
-- auto_corr_ineq_1 and hexagon_packing-n11/n12 were rerun for all methods
-  after their evaluators were fixed (`#261
-  <https://github.com/XAI-liacs/BLADE/pull/261>`_); the first evaluators
-  could be fooled by floating-point underflow and by overlapping hexagons
-  at huge rotation angles.
-- EoH, ReEvo, LHNS-VNS and MCTS-AHD were rerun on all problems after
-  their implementations were aligned with the reference methods (`#263
-  <https://github.com/XAI-liacs/BLADE/pull/263>`_).
-
-The leaderboard shows only the rerun results for these cells; each problem
-page says which results come from a rerun.
 
 Downloads
 ---------
