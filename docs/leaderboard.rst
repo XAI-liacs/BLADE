@@ -174,6 +174,11 @@ folder; its README gives the build command.
 Downloads
 ---------
 
+- `Raw data on Zenodo <https://doi.org/10.5281/zenodo.24820191>`_ (doi:10.5281/zenodo.24820191, 2.4 GB):
+  every run's generated algorithms, scores, feedback and full LLM
+  conversations, the experiment configurations and logs, and everything
+  needed to rebuild the leaderboard.
+
 - `metrics.csv <leaderboard/metrics.csv>`_: every metric
   per method and problem (AUC, best scores, confidence intervals, valid
   code, tokens, failed runs).

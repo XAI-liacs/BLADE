@@ -31,8 +31,9 @@ the [YAML experiments guide](https://xai-liacs.github.io/BLADE/yaml_experiments.
 
 ## Build the page
 
-Requires numpy, scipy and pyyaml (all installed with BLADE). With the
-result folders in `results/`:
+The raw results (all four folders) are on Zenodo:
+[doi:10.5281/zenodo.24820191](https://doi.org/10.5281/zenodo.24820191). Requires numpy, scipy and pyyaml (all
+installed with BLADE). With the result folders in `results/`:
 
 ```bash
 uv run python leaderboard/build_leaderboard.py \

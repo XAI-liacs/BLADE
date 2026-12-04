@@ -11,7 +11,8 @@
   `leaderboard/index.html`) and its per-problem metrics (`metrics.csv`).
   Linked from the documentation's start page and the README. The
   experiment configurations, anchors, method descriptions and the build
-  script (`build_leaderboard.py`) are in `leaderboard/`.
+  script (`build_leaderboard.py`) are in `leaderboard/`; the raw data is on
+  Zenodo (doi:10.5281/zenodo.24820191).
 
 - **LLM price table checked on 2026-12-03.** Claude Mythos 5.2, 5.1 and 5
   added; Claude Fable 5.1 cache reads, GPT-5.6 Sol and Gemini 4 Carbon/Argon
