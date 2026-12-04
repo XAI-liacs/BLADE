@@ -1,0 +1,69 @@
+# Pre-registration: Bragg with a fixed prompt
+
+Registered 2026-12-04, before any run of the campaigns below. The commit
+that adds this file is the registration timestamp.
+
+## Motivation
+
+On the Bragg problem, 40% of the generated algorithms failed in the loop
+(MA-BBOB: 17%), and 65-73% of the unsteered initial algorithms. About half
+of the initial failures came from the interface, not from the
+optimisation: `func.bounds` passed to scipy as a list of pairs, per-layer
+operations with the array bounds, `func` used outside `__call__`, and
+`minimize` used without an import after the prompt's "BFGS" hint
+(`experiments/mi/review/`, analysis of 2026-12-04). The prompt also
+described a 20-layer case that is not run. With the initial population
+mostly broken and 6 seeds, the earlier Bragg loop results (every steered
+configuration below control) say little about steering.
+
+BLADE PR #271 fixes the prompt: it describes the interface of `func` and
+makes the BFGS hint concrete; BLADE main already describes the 10-layer
+problem. Problem `bragg2` (`common/transfer_problems.py`,
+`TracedPhotonics(prompt="v2")`) uses that prompt verbatim. Evaluation is
+unchanged.
+
+## Stage A: single-generation screen (`transfer-bragg2`)
+
+As `transfer-bragg`, with the new prompt: 64 unsteered initial prompts,
+32 per condition for the dial at -0.3 and +0.3 (the loop's strength) and a
+random direction at 0.3, and refine prompts on 16 working unsteered
+initial algorithms (2 samples per condition).
+
+**Decision rule.** Stage B runs if the failure rate of the 64 unsteered
+initial algorithms (infrastructure errors excluded) is at most 40%
+(`transfer-bragg`, old prompt: 73%). Otherwise the prompt is revised
+first and this file is amended before any loop run.
+
+Reported descriptively: failure rates per condition and phase, error
+categories, and AOCC of the working algorithms, against `transfer-bragg`.
+
+## Stage B: LLaMEA (`llamea-bragg2`)
+
+Configurations control, adaptive, explore (+0.3), exploit (-0.3) and
+fixed025 (unsteered start, then +0.25), as on MA-BBOB. LLaMEA, Qwen3-8B,
+4 parents, 12 offspring, refine/new/simplify, budget 100, 12 new seeds
+(410-421), everything else as `llamea-dial-bragg`.
+
+**Tests.** Best AOCC after 100 evaluations, each configuration against
+control, two-sided paired t-tests over the 12 seeds, Holm-corrected over
+the four, with mean differences, 95% bootstrap CIs and seeds won.
+Power is low (runs on Bragg were bimodal), so non-significant
+differences are reported with their CIs, not as equivalence.
+
+**Descriptive.** Failure rates (initial population and later), the share
+of runs that reach the quarter-wave stack (final regret below 0.01),
+families written, best-so-far curves.
+
+## What the paper will say
+
+The Bragg loop table is replaced by these runs, with the prompt change
+stated. The single-generation results with the old prompt (dial transfer,
+probe transfer, pre-screen on Bragg) stay, labelled as using BLADE's
+original prompt. The failure analysis is reported as a finding: the
+operator's failure rate depends strongly on how the interface is
+described.
+
+## Exclusions
+
+None planned. A run that crashes for infrastructure reasons is restarted
+with the same seed and logged in `exp05_steering/README.md`.

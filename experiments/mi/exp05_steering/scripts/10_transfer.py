@@ -43,13 +43,8 @@ sys.path.insert(0, str(HERE.parent))
 from common.models import MODELS
 from common.paths import data_dir
 from common.runs import read_jsonl
-from exp_config import (
-    CORPUS,
-    EXPERIMENT,
-    EXTRA_EVAL_DEPENDENCIES,
-    MODEL,
-    TRANSFER_CAMPAIGNS,
-)
+from exp_config import (CORPUS, EXPERIMENT, EXTRA_EVAL_DEPENDENCIES, MODEL,
+                        TRANSFER_CAMPAIGNS)
 
 from iohblade.llm import HookedLLM
 from iohblade.utils import NoCodeException
@@ -65,10 +60,15 @@ BBOB_AOCC_UPPER = {20: 1e3, 2: 1e8, 9: 1e6}
 
 
 def make_problem(name: str):
-    from common.transfer_problems import SandboxedUnitSquarePacking, TracedPhotonics
+    from common.transfer_problems import (SandboxedUnitSquarePacking,
+                                          TracedPhotonics)
 
     if name == "bragg":
         return TracedPhotonics("bragg", extra_dependencies=EXTRA_EVAL_DEPENDENCIES)
+    if name == "bragg2":  # the photonics prompt of BLADE PR #271
+        return TracedPhotonics(
+            "bragg", extra_dependencies=EXTRA_EVAL_DEPENDENCIES, prompt="v2"
+        )
     if name == "packing26":
         return SandboxedUnitSquarePacking(
             n_circles=26, extra_dependencies=EXTRA_EVAL_DEPENDENCIES

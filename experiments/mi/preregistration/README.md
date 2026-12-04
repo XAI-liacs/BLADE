@@ -8,6 +8,7 @@ commit that adds it is the registration timestamp.
 | `PREREG_confirm.md` | 2026-11-19 23:42 +01:00 | 380b1c3 | `llamea-confirm` |
 | `PREREG_combo.md` | 2026-11-22 20:45 +01:00 | 3609360 | `llamea-combo` |
 | `PREREG_fixed.md` | 2026-12-04 | e152b69 | `llamea-fixed` |
+| `PREREG_bragg2.md` | 2026-12-04 | (this commit) | `transfer-bragg2`, `llamea-bragg2` |
 
 The pre-registered test of the failure pre-screen is in
 `../exp01_probing/README.md` ("Power analysis and pre-registration").

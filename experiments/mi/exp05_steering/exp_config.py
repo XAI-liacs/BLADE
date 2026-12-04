@@ -651,6 +651,18 @@ TRANSFER_CAMPAIGNS = {
             extra_conditions=["none", "dial@-0.4", "dial@+0.4"],
         ),
         TransferCampaign("transfer-packing", "packing26"),
+        # Review follow-up (preregistration/PREREG_bragg2.md): the Bragg
+        # prompt of BLADE PR #271. 64 unsteered initial prompts (as in
+        # transfer-bragg), the dial at the loop's strength +-0.3 and a
+        # random direction, and refine prompts.
+        TransferCampaign(
+            "transfer-bragg2",
+            "bragg2",
+            doses=[-0.3, 0.3],
+            random_dose=0.3,
+            k_init_extra=32,
+            extra_conditions=["none"],
+        ),
         # Stage 2 (E1): single-generation screens on BBOB 20-D functions.
         TransferCampaign("transfer-smoke-bbob", "bbob-f20", k_init=1, n_parents=1),
         TransferCampaign("transfer-bbob-f20", "bbob-f20"),
@@ -703,4 +715,30 @@ LLAMEA_CAMPAIGNS["llamea-bbob-smoke"] = LLaMEACampaign(
     budget=6,
     n_offspring=2,
     problem="bbob-f20",
+)
+
+
+# Review follow-up (preregistration/PREREG_bragg2.md): LLaMEA on Bragg with
+# the prompt of BLADE PR #271 (problem "bragg2"), 12 new seeds, run only if
+# the single-generation screen transfer-bragg2 passes the registered rule.
+BRAGG2_ARMS = [
+    LLaMEAArm("control"),
+    LLaMEAArm("adaptive", dial="adaptive"),
+    LLaMEAArm("explore", dial="explore"),
+    LLaMEAArm("exploit", dial="exploit"),
+    LLaMEAArm("fixed025", dial="explore_late", dose=0.25),
+]
+LLAMEA_CAMPAIGNS["llamea-bragg2-smoke"] = LLaMEACampaign(
+    tag="llamea-bragg2-smoke",
+    arms=BRAGG2_ARMS,
+    seeds=[994],
+    budget=6,
+    n_offspring=2,
+    problem="bragg2",
+)
+LLAMEA_CAMPAIGNS["llamea-bragg2"] = LLaMEACampaign(
+    tag="llamea-bragg2",
+    arms=BRAGG2_ARMS,
+    seeds=list(range(410, 422)),
+    problem="bragg2",
 )

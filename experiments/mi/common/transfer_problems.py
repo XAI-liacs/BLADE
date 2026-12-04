@@ -241,6 +241,17 @@ PHOTONICS_DEPENDENCIES = [
 F_STAR = {"bragg": 0.164855771904698}
 
 
+# Bragg prompt of BLADE PR #271 (fix/bragg-prompt, a9cabaf), verbatim: the
+# task prompt with the interface of ``func``, BLADE main's description of the
+# 10-layer problem and the algorithmic insights with the concrete L-BFGS-B
+# hint. Used by ``TracedPhotonics(prompt="v2")`` (problem ``bragg2``).
+BRAGG_PROMPT_V2 = {
+    "task": "\nYou are a Python developer and AI and physics researcher.\nYour task is to develop a novel heuristic optimization algorithm for photonic optimization problems.\nThe code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations.\nThe func() can only be called as many times as the budget allows, not more.\nThe interface of `func`:\n- `func(x)` takes a numpy array `x` of shape `(dim,)` and returns a float, which is minimized.\n- `func.bounds.lb` and `func.bounds.ub` are numpy arrays of shape `(dim,)`, one entry per variable. Use them on whole solutions (e.g. `np.clip(x, func.bounds.lb, func.bounds.ub)`), or index them for a single variable (`func.bounds.lb[i]`). `func.bounds` itself is not a list of (lower, upper) pairs: for scipy, pass `scipy.optimize.Bounds(func.bounds.lb, func.bounds.ub)`.\n- `func` exists only inside `__call__`: pass it as an argument to helper methods, or store it as `self.func`.\n- numpy and scipy are installed; import every module you use.\n",
+    "description": "The task is to maximize the reflectivity at a wavelength of 600 nm of a multilayer structure of 10 layers, in air and on a substrate with refractive index 1.8, that alternate between two materials with refractive indices 1.4 and 1.8; func returns 1 - reflectivity, which is minimized. The variables are the 10 layer thicknesses, each between 0 and about 214 nm (half the wavelength in the material with index 1.4). The landscape has many local minima. ",
+    "insights": "For this problem, the optimization landscape contains multiple local minima due to the wave nature of the problem. And periodic solutions are known to provide near-optimal results, suggesting the importance of leveraging constructive interference principles. Here are some suggestions for designing algorithms: 1. Use global optimization algorithms like Differential Evolution (DE) or Genetic Algorithms (GA) to explore the parameter space broadly. 2. Symmetric initialization strategies (e.g., Quasi-Oppositional DE) can improve exploration by evenly sampling the search space. 3. Algorithms should preserve modular characteristics in solutions, as multilayer designs often benefit from distinct functional blocks. 4. Combine global methods with local optimization (e.g., L-BFGS-B with `scipy.optimize.minimize`, whose function evaluations count towards the budget) to fine-tune solutions near promising regions. 5. Encourage periodicity in solutions via tailored cost functions or constraints. ",
+}
+
+
 class TracedPhotonics(Photonics):
     """BLADE's photonics problem (default: mini-Bragg, 10 layers) with the
     fixes listed in the module docstring.
@@ -260,17 +271,23 @@ class TracedPhotonics(Photonics):
         seeds: int = 5,
         eval_timeout: int = 300,
         extra_dependencies=(),
+        prompt: str = "blade",
     ):
         super().__init__(
             None,
             problem_type=problem_type,
-            name=f"Photonics_{problem_type}",
+            name=f"Photonics_{problem_type}" + ("2" if prompt == "v2" else ""),
             eval_timeout=eval_timeout,
             budget_factor=budget_factor,
             seeds=seeds,
             dependencies=PHOTONICS_DEPENDENCIES + list(extra_dependencies),
         )
         self.f_star = F_STAR[problem_type]
+        if prompt == "v2":  # BLADE PR #271 (see BRAGG_PROMPT_V2)
+            assert problem_type == "bragg", problem_type
+            self.task_prompt = BRAGG_PROMPT_V2["task"]
+            self.description_prompt = BRAGG_PROMPT_V2["description"]
+            self.extra_prompt = BRAGG_PROMPT_V2["insights"]
         # BLADE's LLaMEA wrapper passes task, example and format prompts
         # only, which drops the problem description and the algorithmic
         # insights of ``get_prompt``. Fold them in, in the same order.
