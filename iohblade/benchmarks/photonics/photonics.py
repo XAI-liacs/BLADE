@@ -106,6 +106,11 @@ You are a Python developer and AI and physics researcher.
 Your task is to develop a novel heuristic optimization algorithm for photonic optimization problems.
 The code should contain an `__init__(self, budget, dim)` function with optional additional arguments and the function `def __call__(self, func)`, which should optimize the black box function `func` using `self.budget` function evaluations.
 The func() can only be called as many times as the budget allows, not more.
+The interface of `func`:
+- `func(x)` takes a numpy array `x` of shape `(dim,)` and returns a float, which is minimized.
+- `func.bounds.lb` and `func.bounds.ub` are numpy arrays of shape `(dim,)`, one entry per variable. Use them on whole solutions (e.g. `np.clip(x, func.bounds.lb, func.bounds.ub)`), or index them for a single variable (`func.bounds.lb[i]`). `func.bounds` is also a sequence of (lower, upper) pairs, one per variable, so it can be passed to scipy as `bounds=func.bounds`.
+- `func` exists only inside `__call__`: pass it as an argument to helper methods, or store it as `self.func`.
+- numpy and scipy are installed; import every module you use.
 """)
         self.example_prompt = textwrap.dedent("""
 An example of such code (a simple random search), is as follows:
