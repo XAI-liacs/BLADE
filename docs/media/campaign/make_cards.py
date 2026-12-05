@@ -1,4 +1,4 @@
-"""LinkedIn cards for the BLADE campaign (issue #235).
+"""LinkedIn cards for the BLADE 1.3 campaign (issue #235).
 
 Seven dark portrait cards (1080x1350, 4:5, the largest image LinkedIn shows
 in the feed) in the banner's style. The post texts are in ``posts.md``.
@@ -122,9 +122,9 @@ def bullet(y, title, sub, color):
 def card_release() -> str:
     start()
     brand()
-    pill("v1.2.0 released")
+    pill("v1.3.0 released")
     y = headline(["Benchmark LLMs that", "design optimisation", "algorithms."], 70)
-    subline(y + 62, "BLADE 1.2 · a benchmark suite for LLM-driven algorithm "
+    subline(y + 62, "BLADE 1.3 · a benchmark suite for LLM-driven algorithm "
             "design")
     F.mini_tree(700, 600, 320, 480)
     items = [
@@ -136,9 +136,10 @@ def card_release() -> str:
         ("Any LLM, hosted or local", "OpenAI, Claude, Gemini, Ollama, vLLM, ...",
          VIOLET),
         ("Built for coding agents", "iohblade skill", PINK),
+        ("Public leaderboard", "xai-liacs.github.io/BLADE/leaderboard", AMBER),
     ]
     for k, (title, sub, color) in enumerate(items):
-        bullet(600 + k * 120, title, sub, color)
+        bullet(590 + k * 108, title, sub, color)
     footer(1)
     return finish()
 
@@ -147,7 +148,7 @@ def card_release() -> str:
 def card_yaml() -> str:
     start()
     brand()
-    pill("New in 1.2")
+    pill("YAML experiments")
     y = headline(["From idea to benchmark", "in four commands."])
     subline(y + 58, "Describe LLMs, methods and problems in one YAML file.")
     yaml = [
@@ -327,7 +328,8 @@ def card_methods() -> str:
         ("Exactly the same budget", "every method gets the same number of "
          "evaluations"),
         ("Same LLM, same problems", "and the same isolated evaluation"),
-        ("FunSearch and ShinkaEvolve", "reimplemented to run with any LLM"),
+        ("Faithful to the originals", "EoH, ReEvo, MCTS-AHD, LHNS checked against "
+         "their reference code"),
     ]
     for k, (title, sub) in enumerate(rules):
         bullet(950 + k * 92, title, sub, [VIOLET, PINK, AMBER][k])
@@ -381,7 +383,7 @@ def card_analysis() -> str:
         (F.mini_convergence, "Convergence & test scores"),
         (F.mini_boxes, "Compare methods across seeds"),
         (F.mini_tree, "Code evolution: who came from whom"),
-        (F.mini_podium, "Leaderboard (coming soon)"),
+        (F.mini_podium, "Public leaderboard: online"),
     ]
     tw, th, gap = (W - 2 * PAD - 24) / 2, 320, 24
     for k, (fn, label) in enumerate(tiles):

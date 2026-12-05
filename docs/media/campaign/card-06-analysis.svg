@@ -56,7 +56,7 @@
 <text x="784.0" y="825.9" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve" >1</text>
 <rect x="852.0" y="909.9" width="120.0" height="84.0" rx="4" fill="#7c5cff" fill-opacity=".85"/>
 <text x="912.0" y="931.9" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#ffffff" font-weight="700" text-anchor="middle" xml:space="preserve" >3</text>
-<text x="784.0" y="1047.9" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#ffffff" font-weight="600" text-anchor="middle" xml:space="preserve" >Leaderboard (coming soon)</text>
+<text x="784.0" y="1047.9" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#ffffff" font-weight="600" text-anchor="middle" xml:space="preserve" >Public leaderboard: online</text>
 <text x="64" y="1143.9" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="24" fill="#8ee6c0" font-weight="600" text-anchor="start" xml:space="preserve" >$ iohblade-webapp</text>
 <text x="394" y="1143.9" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >browse runs, prompts and code</text>
 <line x1="64" y1="1258" x2="1016" y2="1258" stroke="#262a36" stroke-width="1.5"/>

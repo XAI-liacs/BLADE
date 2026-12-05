@@ -61,8 +61,8 @@
 <text x="108" y="1042" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#ffffff" font-weight="700" text-anchor="start" xml:space="preserve" >Same LLM, same problems</text>
 <text x="108" y="1080" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >and the same isolated evaluation</text>
 <circle cx="82" cy="1125" r="8" fill="#ffb547"/>
-<text x="108" y="1134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#ffffff" font-weight="700" text-anchor="start" xml:space="preserve" >FunSearch and ShinkaEvolve</text>
-<text x="108" y="1172" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >reimplemented to run with any LLM</text>
+<text x="108" y="1134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#ffffff" font-weight="700" text-anchor="start" xml:space="preserve" >Faithful to the originals</text>
+<text x="108" y="1172" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >EoH, ReEvo, MCTS-AHD, LHNS checked against their reference code</text>
 <line x1="64" y1="1258" x2="1016" y2="1258" stroke="#262a36" stroke-width="1.5"/>
 <text x="64" y="1302" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#b8a9ff" font-weight="500" text-anchor="start" xml:space="preserve" >github.com/XAI-liacs/BLADE  ·  pip install iohblade</text>
 <text x="1016" y="1302" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#a3a8b5" font-weight="600" text-anchor="end" xml:space="preserve" >4 / 7</text>
