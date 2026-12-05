@@ -10,7 +10,8 @@
   1-10 for training and 11-20 for testing by default (disjoint instances
   for an identity pair); runs are seeded per (function, instance,
   dimension); the function names are hidden from the LLM unless
-  `reveal_functions=True`.
+  `reveal_functions=True`. `objective="a"`, `"b"` or `"mean"` gives the
+  matching single-objective baselines (one function, or the mean of both).
 - **LLaMEA variants** (#255). The `llamea` method takes `variant`, one of
   LLaMEA 1.6's ready-made configurations: `hpo` (LLaMEA-HPO, `HPO: true`,
   (5+5)), `bo` (LLaMEA-BO, (4+16), crossover 0.6) or `sage` (LLaMEA-SAGE,

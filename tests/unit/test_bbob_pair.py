@@ -210,3 +210,62 @@ def test_scipy_is_available_and_announced():
 
 def test_registry_key():
     assert registry.resolve("problem", "bbob_pair") is BBOB_Pair
+
+
+# --- single-objective baselines (objective="a" / "b" / "mean") -------------
+
+
+@pytest.mark.parametrize("objective,fid", [("a", 1), ("b", 15)])
+def test_single_function_baseline_evaluates_one_function(objective, fid):
+    problem = small_problem(objective=objective)
+    assert problem.name == f"BBOB_SO_f{fid}"
+    assert {f for f, _ in problem.training_instances} == {fid}
+    result = problem.evaluate(solution())
+    assert isinstance(result.fitness, float)
+    assert {d["fid"] for d in result.metadata["performance_data"]} == {fid}
+    # the score equals the matching objective of the bi-objective problem
+    both = small_problem().evaluate(solution()).fitness
+    key = "obj_a" if objective == "a" else "obj_b"
+    assert result.fitness == pytest.approx(both[key])
+    assert "family" not in result.feedback
+
+
+def test_mean_baseline_scores_the_mean_and_reports_both():
+    problem = small_problem(objective="mean")
+    assert problem.name == "BBOB_Mean_f1_f15"
+    result = problem.evaluate(solution())
+    both = small_problem().evaluate(solution()).fitness
+    assert result.fitness == pytest.approx((both["obj_a"] + both["obj_b"]) / 2)
+    assert len(result.metadata["aucs_a"]) == len(result.metadata["aucs_b"]) == 2
+    assert "family A" in result.feedback and "family B" in result.feedback
+
+
+def test_baselines_are_single_objective_problems():
+    for objective in ("a", "b", "mean"):
+        problem = BBOB_Pair(fid_a=10, fid_b=21, objective=objective)
+        config = problem.get_config()
+        assert "keys" not in config["config"]
+        assert config["config"]["objective"] == objective
+        assert mo_unsupported_reason(problem) is not None
+        clone = pickle.loads(pickle.dumps(problem))
+        assert clone.to_dict() == problem.to_dict()
+
+
+def test_single_function_prompt_mentions_one_family():
+    prompt = BBOB_Pair(fid_a=10, fid_b=21, objective="a").get_prompt()
+    assert "one family of functions" in prompt
+    assert "family B" not in prompt and "Ellipsoidal" not in prompt
+    revealed = BBOB_Pair(
+        fid_a=10, fid_b=21, objective="b", reveal_functions=True
+    ).get_prompt()
+    assert "Gallagher" in revealed
+
+
+def test_invalid_objective_mode():
+    with pytest.raises(ValueError, match="objective"):
+        BBOB_Pair(objective="sum")
+
+
+def test_identity_baseline_does_not_need_disjoint_instances():
+    problem = BBOB_Pair(fid_a=10, fid_b=10, objective="a", training_iids_b=[1])
+    assert problem.name == "BBOB_SO_f10"
