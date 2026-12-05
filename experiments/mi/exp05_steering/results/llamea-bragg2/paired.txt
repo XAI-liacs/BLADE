@@ -1,0 +1,35 @@
+per-arm mean over seeds
+          best_aocc  auc_best  failed  n_families  div_concepts  exploration_pct  intensification  exploration_pct_final
+arm                                                                                                                     
+adaptive      0.671     0.554   0.314      30.167         0.400           46.212            0.270                 30.724
+control       0.765     0.628   0.289      32.417         0.451           40.139            0.266                 34.221
+exploit       0.690     0.580   0.427      25.000         0.422           40.644            0.256                 35.372
+explore       0.702     0.592   0.320      30.000         0.401           43.591            0.278                 28.089
+fixed025      0.730     0.620   0.244      27.417         0.352           42.555            0.279                 34.376
+paired diff vs control (mean, 95% bootstrap CI over seeds)
+adaptive (n=12) best_aocc=-0.094 [-0.188,+0.000]; auc_best=-0.074 [-0.161,+0.017]; failed=+0.025 [-0.027,+0.077]; n_families=-2.250 [-8.002,+4.333]; div_concepts=-0.051 [-0.126,+0.025]; exploration_pct=+6.073 [-1.101,+12.750]; intensification=+0.004 [-0.073,+0.087]; exploration_pct_final=-3.496 [-13.864,+6.135]
+exploit (n=12) best_aocc=-0.074 [-0.182,+0.011]; auc_best=-0.048 [-0.175,+0.066]; failed=+0.137 [+0.077,+0.193]; n_families=-7.417 [-13.333,-1.583]; div_concepts=-0.029 [-0.093,+0.030]; exploration_pct=+0.504 [-7.950,+9.008]; intensification=-0.010 [-0.075,+0.052]; exploration_pct_final=+1.151 [-13.833,+15.503]
+explore (n=12) best_aocc=-0.062 [-0.120,-0.008]; auc_best=-0.036 [-0.131,+0.065]; failed=+0.031 [-0.043,+0.110]; n_families=-2.417 [-8.083,+3.333]; div_concepts=-0.051 [-0.113,+0.013]; exploration_pct=+3.452 [-6.610,+13.772]; intensification=+0.011 [-0.105,+0.141]; exploration_pct_final=-6.131 [-20.737,+10.663]
+fixed025 (n=12) best_aocc=-0.035 [-0.130,+0.063]; auc_best=-0.008 [-0.132,+0.115]; failed=-0.045 [-0.111,+0.007]; n_families=-5.000 [-12.167,+2.500]; div_concepts=-0.099 [-0.166,-0.029]; exploration_pct=+2.416 [-8.836,+13.941]; intensification=+0.013 [-0.083,+0.107]; exploration_pct_final=+0.155 [-15.641,+15.049]
+explore-exploit {'best_aocc': 0.012, 'auc_best': 0.012, 'failed': -0.107, 'n_families': 5.0, 'div_concepts': -0.021, 'exploration_pct': 2.947, 'intensification': 0.021, 'exploration_pct_final': -7.283}
+          local_search  population  crossover  elitism  differential_evolution  adaptive_parameters  gradient  particle_swarm  opposition  restart  tournament_selection  surrogate
+arm                                                                                                                                                                                
+adaptive           1.0        0.93       0.71     0.65                    0.58                 0.15      0.08            0.22        0.00     0.10                  0.06       0.06
+control            1.0        0.82       0.69     0.40                    0.61                 0.19      0.14            0.08        0.10     0.15                  0.09       0.12
+exploit            1.0        0.86       0.50     0.06                    0.24                 0.45      0.20            0.04        0.39     0.00                  0.01       0.00
+explore            1.0        0.96       0.68     0.72                    0.43                 0.09      0.10            0.19        0.00     0.19                  0.13       0.11
+fixed025           1.0        0.95       0.79     0.65                    0.63                 0.09      0.17            0.11        0.11     0.08                  0.13       0.04
+operator  init   new  refine  simplify
+arm                                   
+adaptive  59.0  47.9    45.3      43.9
+control   44.2  37.0    38.7      42.6
+exploit   45.9  40.9    37.7      41.4
+explore   51.9  48.3    41.8      39.5
+fixed025  36.9  41.9    41.2      43.4
+arm
+adaptive    45.8
+control     39.8
+exploit     40.3
+explore     43.1
+fixed025    42.1
+Name: b_exploration_pct, dtype: float64

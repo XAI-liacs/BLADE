@@ -35,7 +35,7 @@ def runs() -> pd.DataFrame:
             b.assign(problem=prob, best=b[col])[["problem", "arm", "seed", "best"]]
         )
     for prob, tags in [
-        ("Bragg", ["llamea-dial-bragg", "llamea-stage1-bragg"]),
+        ("Bragg", ["llamea-bragg2"]),  # 12 seeds (410-421)
         ("packing", ["llamea-dial-packing", "llamea-stage1-packing"]),
         ("BBOB f20", ["llamea-bbob-f20"]),
         ("BBOB f2", ["llamea-bbob-f2"]),

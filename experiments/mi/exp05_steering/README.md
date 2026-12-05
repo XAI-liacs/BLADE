@@ -1282,3 +1282,26 @@ control +0.086 [+0.026, +0.144], 17/24; adaptive − fixed025 +0.007
 [−0.041, +0.055]. With ~32% power for 0.05 this is not equivalence: a
 fixed strength after the start does about as well as the adaptive rule,
 and the gain is attributed to exploring after an unsteered start.
+
+### Bragg with the fixed prompt, stage B (`llamea-bragg2`, 2026-12-05; `results/llamea-bragg2/bragg2.md`)
+
+Registered in `preregistration/PREREG_bragg2.md` (stage A: `transfer-bragg-v2`).
+5 configurations x 12 seeds (410-421) x 100 algorithms; analysis
+`scripts/21_bragg2_analyze.py` (tests, failure rates, curves) plus steps 6/7
+(`summary.md`, `paired.txt`).
+
+Best AOCC @100, each configuration vs control (two-sided paired t, Holm over
+four): no difference is significant. control 0.765; adaptive -0.094
+[-0.186, -0.000], p = 0.084 (Holm 0.25), 5/12 seeds; explore -0.062
+[-0.117, -0.007], p = 0.060 (Holm 0.24), 3/12; exploit -0.074 [-0.183, +0.011],
+p = 0.18; fixed025 -0.035 [-0.130, +0.064], p = 0.51. Every run reaches the
+quarter-wave stack (final regret < 0.01 in all 60 runs), so the share
+registered as descriptive is uninformative; the configurations differ in how
+fast they get there.
+
+Failures: initial population 58% (control), 65% (adaptive), 46% (fixed025),
+all unsteered; 44% at +0.3 (explore) and 62% at -0.3 (exploit). Later: 28%,
+30%, 24%, 32%, 42%. The exploit dial fails more overall (+0.14 [+0.08, +0.19]),
+writes fewer families (25.0 vs 32.4, -7.4 [-13.3, -1.6]) and less DE (24% vs
+61% of the algorithms), as on BBOB. `results/review/multiplicity.csv` now uses
+these runs for Bragg (12 seeds; none survives Holm).
