@@ -11,7 +11,7 @@ def paired(g, a, b="control"):
         bs = [rng.choice(dd, len(dd)).mean() for _ in range(10000)]
         out[m] = (dd.mean(), *np.percentile(bs, [2.5, 97.5]), int((dd > 0).sum()))
     return len(s), out
-for name, g in [("confirm", d[d.tag.isin(["llamea-confirm", "llamea-combo"])]),
+for name, g in [("confirm", d[d.tag.isin(["llamea-confirm", "llamea-combo", "llamea-fixed"])]),
                 ("budget200", d[d.tag.isin(order)].assign(o=lambda x: x.tag.map(order.index)).sort_values("o").drop_duplicates(["arm", "seed"]))]:
     print(f"== {name}  (errors: {g.err.notna().sum() - (g.err.fillna('') == '').sum()})")
     print(g.groupby("arm")[["train", "test"]].mean().round(3).assign(gap=lambda x: (x.train - x.test).round(3), n=g.groupby("arm").size()).to_string())

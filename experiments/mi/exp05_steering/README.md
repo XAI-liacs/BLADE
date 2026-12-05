@@ -1258,3 +1258,27 @@ Secondaries (Holm over two): vs adaptive −0.016 (Holm 1.0), vs temp11
 −0.077 [−0.162, +0.012]: sub-additive. Failure rate 22.4% (highest of
 the five arms); timeout rate 0.5%, the same as the confirmation arms, so
 no sign of a time confound. Mean dose 0.265.
+
+### Follow-up: a fixed dial after an unsteered start (`llamea-fixed`, registered 2026-12-04)
+
+Pre-registered in `preregistration/PREREG_fixed.md`: one new arm,
+`fixed025` (dial mode `explore_late`: initial population unsteered,
+every later algorithm at +0.25 along `b_exploration_pct_resid@L27`),
+seeds 316–339, budget 200, paired with the confirmation arms. Primary
+(H3): adaptive vs fixed025, two-sided paired t; secondary: fixed025 >
+control, one-sided. Analysis: `scripts/20_fixed_analyze.py`; families
+and diversity with `06_llamea_analyze.py --tag llamea-fixed`.
+
+### Result (`llamea-fixed`, 2026-12-05; `results/llamea-fixed/fixed.md`)
+
+All 24 runs x 200 complete. **H3 not rejected:** adaptive − fixed025
++0.011 [95% CI −0.040, +0.061], t = 0.40, p = 0.69, adaptive wins 13/24.
+**Secondary supported:** fixed025 − control +0.065 [+0.005, +0.126],
+t = 2.05, one-sided p = 0.026, 15/24. Best AOCC 0.729, failure rate
+15.9%, timeout rate 0.3% (confirmation arms 0.4–1.1%: no sign of a time
+confound), 44.3 families per run (adaptive 44, control 35). Held-out
+MA-BBOB (instances 20–119, `review/results/heldout.csv`): fixed025 −
+control +0.086 [+0.026, +0.144], 17/24; adaptive − fixed025 +0.007
+[−0.041, +0.055]. With ~32% power for 0.05 this is not equivalence: a
+fixed strength after the start does about as well as the adaptive rule,
+and the gain is attributed to exploring after an unsteered start.
