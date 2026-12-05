@@ -1305,3 +1305,12 @@ all unsteered; 44% at +0.3 (explore) and 62% at -0.3 (exploit). Later: 28%,
 writes fewer families (25.0 vs 32.4, -7.4 [-13.3, -1.6]) and less DE (24% vs
 61% of the algorithms), as on BBOB. `results/review/multiplicity.csv` now uses
 these runs for Bragg (12 seeds; none survives Holm).
+
+### In-loop pre-screen on Bragg with the fixed prompt (`prescreen-bragg2`, 2026-12-05; `results/prescreen-bragg2/summary.md`)
+
+`17_prescreen_loop.py --prompt v2`, seeds 440-451, screened and shadow runs,
+same rule as `prescreen-bragg` (top 21% of the last 24 probe scores, warm-up 12).
+Shadow runs: failure rate 25.6%, probe AUROC 0.81, 16.6% flagged at 57%
+precision (37% of the failures caught). Screened runs skip 16.6% of the
+evaluations (23.7% of the evaluation time). Best fitness screened - shadow
+-0.016 [95% CI -0.113, +0.089], screened wins 5/12, Wilcoxon p = 0.57.
