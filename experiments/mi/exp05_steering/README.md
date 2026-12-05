@@ -1314,3 +1314,16 @@ Shadow runs: failure rate 25.6%, probe AUROC 0.81, 16.6% flagged at 57%
 precision (37% of the failures caught). Screened runs skip 16.6% of the
 evaluations (23.7% of the evaluation time). Best fitness screened - shadow
 -0.016 [95% CI -0.113, +0.089], screened wins 5/12, Wilcoxon p = 0.57.
+
+### Review follow-up: regex concept labels vs an LLM judge (2026-12-05; `results/concept-validation/summary.md`)
+
+`scripts/22_concept_validation.py`: 240 algorithms of `llamea-confirm`
+(60 per configuration), judged by Qwen3-14B (greedy). Cohen's kappa:
+population 0.89, DE 0.96, crossover 0.88, covariance 0.89, gradient 0.79,
+restart 0.79, simulated annealing 0.76, surrogate and tournament 1.0. The
+regex is conservative for loosely defined concepts (elitism kappa 0.03,
+local search 0.17, adaptive parameters 0.16; precision >= 0.92, recall <=
+0.27) and over-detects particle swarms (precision 0.31). `\btemp\b` alone
+labels 7 of 19,200 algorithms as simulated annealing. Distinct concept sets
+per configuration in the sample rank adaptive and temp11 highest under both
+labelings.

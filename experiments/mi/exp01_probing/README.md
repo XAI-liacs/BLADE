@@ -399,3 +399,29 @@ catches 85% of the failures and loses no working child (one instance,
 full budget: 97%); the probe at its threshold catches 71% and loses 16%
 of the working children. As a crash filter on MA-BBOB, a smoke test
 dominates the probe. Results in `results/smoke-baseline/summary.md`.
+
+## Review follow-up: reader controls and prefix probes (2026-12-05)
+
+`scripts/11_reader_controls.py` (stage `acts` per model on the GPU, stage
+`score` on the CPU); results in `results/main/followup/reader_controls.csv`.
+Crash target, `main` (1,200 queries), nested leave-one-run-out probe as in
+step 6 (layer chosen inside the training folds; every 2nd layer for Qwen3-8B,
+every 3rd for Gemma-3-12B). AUROC [95% CI over runs]:
+
+| features | P | M+T+P |
+|---|---|---|
+| generation, recorded (mean over generated tokens) | 0.846 [0.81, 0.89] | 0.849 |
+| teacher-forced in the generation context, code tokens | 0.846 | 0.848 |
+| first 10 / 25 / 50 / 75% of the code tokens | 0.772 / 0.790 / 0.785 / 0.834 | 0.796 / 0.807 / 0.802 / 0.835 |
+| code alone, Qwen3-8B (fresh context, no prompt) | 0.806 [0.75, 0.85] | 0.822 |
+| code alone, Gemma-3-12B | 0.772 [0.74, 0.82] | 0.800 |
+| judge, Qwen3-8B ("will it crash?", log p(yes) - log p(no)) | 0.596 | 0.777 |
+| judge, Gemma-3-12B | 0.614 | 0.783 |
+| metadata + text (M+T) | | 0.775 |
+
+Generation minus code alone: +0.040 [0.003, 0.077] (Qwen3-8B reader), +0.074
+[0.031, 0.116] (Gemma-3-12B). Most of the crash signal is in the code; the
+generator's own state adds a small, significant amount, and the models cannot
+report it when asked. The signal is present from the first 10% of the code.
+In the code-alone pass the first token (attention sink) is left out of the
+mean.
