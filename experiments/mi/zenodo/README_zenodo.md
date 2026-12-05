@@ -17,7 +17,7 @@ only what is not in that repository.
 |---|---|---|
 | `blade-mi-results.zip` | see `SHA256SUMS` | this README, `FILES.txt`, all run logs, labels and processed tables (no activation arrays) |
 | `blade-mi-activations-exp01.zip` | ~20 GB | residual-stream activations of every generated algorithm in the probing campaigns (Sec. 4.1, 4.2) |
-| `blade-mi-activations-exp03-05.zip` | ~4.5 GB | SAE codes (Sec. 4.3), activations of the contrastive corpus and transfer screens (Sec. 6), per-query activations of the Bragg pre-screen runs (Sec. 4.2) |
+| `blade-mi-activations-exp03-05.zip` | ~4.5 GB | SAE codes (Sec. 4.3), activations of the contrastive corpus and transfer screens (Sec. 6), per-query activations of the in-loop Bragg pre-screen runs (Sec. 4.2) |
 | `SHA256SUMS` | | checksums of the three zips |
 
 `FILES.txt` (inside `blade-mi-results.zip`) lists every file of all
@@ -56,7 +56,7 @@ experiments/mi/
   exp05_steering/data/             Sec. 6: steering
     raw/<campaign>/                screens (shard-*.jsonl) and LLaMEA runs (shard-*/run-*)
     processed/<campaign>/          directions, scales, prompts, corpus activations
-  exp05_steering/results/llamea-{confirm,combo}/solutions.csv
+  exp05_steering/results/llamea-{confirm,combo,fixed,bragg2}/solutions.csv
                                    per-algorithm tables too large for git
 ```
 
@@ -67,10 +67,9 @@ recorded for every query:
 
 | Campaign | Paper | Content |
 |---|---|---|
-| `pilot` | Sec. 3 | 4 short runs with the original MA-BBOB scoring (84% of working algorithms scored 0 for overspending) |
 | `main` | Sec. 4.1 | 12 runs × 100, Qwen3-8B: probe training data |
 | `main-qwen3-14b`, `main-gemma-3-12b` | Sec. 4.1, App. A | the same design with Qwen3-14B and Gemma-3-12B-it |
-| `prescreen`, `prescreen2` | Sec. 4.2 | pre-registered pre-screen test, 36 seeds × {shadow, screened} |
+| `prescreen`, `prescreen2` | Sec. 4.2 | non-inferiority test of the pre-screen, 36 seeds × {shadow, screened} |
 | `prescreen-qwen3-14b`, `prescreen-gemma-3-12b` | App. A | held-out pre-screen per replication model |
 
 Experiment 2 (`exp02_feedback_attribution`): `cf`, `cf-qwen3-14b`,
@@ -93,16 +92,18 @@ Experiment 5 (`exp05_steering`):
 | `corpus` | Sec. 6 | 4,712 labelled algorithms for contrastive directions (`processed/corpus`: activations and directions) |
 | `contrast-c`, `contrast-b`, `dial`, `reeval` | Sec. 6.1, 6.2 | contrastive concept levers, exploration dial, re-evaluation in the extended sandbox |
 | `dial-qwen3-14b` (+ `processed/corpus-qwen3-14b`) | Sec. 6.2 | the dial rebuilt and screened on Qwen3-14B |
-| `transfer-{bragg,packing,bbob-f2,bbob-f9,bbob-f20}` | Sec. 4.2, 6.3 | transfer screens on five new problems |
+| `transfer-bragg-v2`, `transfer-bbob-{f2,f9,f20}` | Sec. 4.2, 6.3 | single-generation transfer screens on four new problems |
 | `llamea` | Sec. 6.1 | concept levers in LLaMEA (4 arms × 8 seeds) |
 | `llamea-dial`, `llamea-stage1*`, `llamea-ext200*`, `llamea-anneal200`, `llamea-randomdir200` | Sec. 6.4, App. (multiplicity) | the dial in LLaMEA on MA-BBOB, 16 seeds, continued to 200 evaluations |
-| `llamea-dial-{bragg,packing}`, `llamea-stage1-{bragg,packing}` | Sec. 6.4 | Bragg and packing |
-| `llamea-bbob-{f2,f9,f20}` | Sec. 6.4 | pre-registered landscape test, BBOB 20-D |
-| `llamea-confirm` | Sec. 6.4 | pre-registered confirmation, 4 arms × 24 seeds × 200 |
-| `llamea-combo` | Sec. 6.4 | pre-registered dial + temperature 1.1 arm, 24 seeds × 200 |
-| `prescreen-bragg` | Sec. 4.2 | frozen failure probe in the loop on Bragg, 12 seeds × {shadow, screened} |
+| `llamea-stage1-cal` | Sec. 6.4 | calibrated variant of the adaptive dial, 8 seeds |
+| `llamea-bragg2` | Sec. 6.4 | the dial in LLaMEA on Bragg, 12 seeds (also a fixed +0.25 configuration, not shown in the paper) |
+| `llamea-bbob-{f2,f9,f20}` | Sec. 6.4 | landscape test, BBOB 20-D |
+| `llamea-confirm` | Sec. 6.4 | confirmation on new seeds, 4 arms × 24 seeds × 200 |
+| `llamea-combo` | Sec. 6.4 | dial + temperature 1.1 arm, 24 seeds × 200 |
+| `llamea-fixed` | Sec. 6.4 | fixed +0.25 after an unsteered start, 24 seeds × 200 |
+| `prescreen-bragg2` | Sec. 4.2 | frozen failure probe in the loop on Bragg, 12 seeds × {shadow, screened} |
 
-The registrations of the pre-registered tests are in the repository
+The test plans, committed before the runs, are in the repository
 (`experiments/mi/preregistration/PREREG_*.md`), and the full lab notes
 per campaign in `experiments/mi/exp05_steering/README.md`.
 
@@ -124,7 +125,7 @@ written by BLADE's `ExperimentLogger`:
   steering applied, prompt and response. In the probing campaigns,
   `file` names the per-query activation file; those files are not in
   this record because `processed/<campaign>/activations.npz` holds the
-  same arrays stacked (see below), except for `prescreen-bragg`, whose
+  same arrays stacked (see below), except for `prescreen-bragg2`, whose
   per-query files are in `blade-mi-activations-exp03-05.zip`.
 * `method.json`, `problem.json`, `llm.json`: the configuration;
   `stdout.log`: stdout of the run; `progress.json` (per shard).
@@ -181,6 +182,8 @@ exploration dial is `b_exploration_pct_resid@L27`).
   identical to the rows of `processed/<campaign>/activations.npz`;
   `meta.csv` maps each row to its run and `record_id`.
 * **Smoke campaigns** (`*smoke*`): pipeline checks, not used in the paper.
+* **Campaigns no longer in the paper**: pilots, an earlier version of the
+  Bragg experiments, and a circle-packing problem.
 * **Python environment**: `uv sync` in the repository (see its
   `CLAUDE.md`/`README`); the evaluation sandbox installs its own
   dependencies.
