@@ -18,7 +18,8 @@ only what is not in that repository.
 | `blade-mi-results.zip` | see `SHA256SUMS` | this README, `FILES.txt`, all run logs, labels and processed tables (no activation arrays) |
 | `blade-mi-activations-exp01.zip` | ~20 GB | residual-stream activations of every generated algorithm in the probing campaigns (Sec. 4.1, 4.2) |
 | `blade-mi-activations-exp03-05.zip` | ~4.5 GB | SAE codes (Sec. 4.3), activations of the contrastive corpus and transfer screens (Sec. 6), per-query activations of the in-loop Bragg pre-screen runs (Sec. 4.2) |
-| `SHA256SUMS` | | checksums of the three zips |
+| `blade-mi-review-followup.zip` | ~1.3 GB | reader-control activations of the crash probe (Sec. 4.1), ranked multi-parent counterfactuals (Sec. 5), regex concept labels against an LLM judge (Sec. 7), with result tables; see its `README_followup.md` |
+| `SHA256SUMS` | | checksums of the four zips |
 
 `FILES.txt` (inside `blade-mi-results.zip`) lists every file of all
 three zips with its size in bytes.
@@ -33,6 +34,7 @@ cd <repository root>
 unzip blade-mi-results.zip -x README.md FILES.txt
 unzip blade-mi-activations-exp01.zip
 unzip blade-mi-activations-exp03-05.zip
+unzip blade-mi-review-followup.zip -x README_followup.md FILES_followup.txt
 ```
 
 This fills `experiments/mi/<experiment>/data/{raw,processed}/<campaign>/`,
