@@ -291,3 +291,26 @@ for circuit-tracer's viewer (`graph_viewer/`, see its README;
 full graphs for re-pruning). Shares reproduce the original run: error
 message 0.036/0.030/0.042 at the edit token against 0.011/0.012/0.019 at
 the copy token; the working parent's score 0.004/0.005.
+
+### Ranked multi-parent counterfactuals (review follow-up, 2026-12-06)
+
+Sec. 5 tests one parent. `07_prepare_multiparent.py` builds 36 prompts in
+LLaMEA's recombination format with four working parents (3 sets per run of
+`main`; true scores 0.49/0.42/0.31/0.21 on average), in four variants:
+true scores best first (`true_ranked`), scores reversed and listed by the
+shown score (`reversed_ranked`), scores reversed with the true order
+(`reversed_labels`), and no scores (`no_scores`).
+`04_generate_counterfactuals.py --tag cf-multi` samples four children per
+variant (common random numbers; 576 children), `08_summarise_multiparent.py`
+writes `results/cf-multi/`. Against `true_ranked` (tilt = similarity to the
+truly best minus the truly worst parent, 0.32):
+
+| variant | tilt | fitness of working children (AOCC) |
+|---|---|---|
+| reversed_ranked | -0.151 [-0.195, -0.107] | -0.053 [-0.086, -0.026] |
+| reversed_labels | -0.054 [-0.087, -0.025] | -0.025 [-0.047, -0.004] |
+| no_scores | -0.038 [-0.057, -0.020] | -0.010 [-0.028, +0.008] |
+
+With several parents the scores matter, mostly through the order they
+impose; the numbers alone have a smaller effect. Failures rise from 10% to
+15-19% in all three variants (CIs reach zero).

@@ -46,6 +46,10 @@ What follows is left for the journal version.
   (see `exp01_probing/results/main/followup/reader_controls.csv`); a loop
   that stops and resamples flagged generations would save LLM time as well
   as evaluations, which a smoke test cannot.
+* **Ranked parents over several generations**: with four ranked parents the
+  scores matter, mostly through the order (`results/cf-multi/`). Separate
+  order from labels in the loop (e.g. random listing order with true
+  scores), and test other operators than recombination.
 * **Steering parent selection** and **strength control with bandits**
   (already listed as future work in the paper).
 * **Larger and API-adjacent models**, other AAD frameworks (EoH, ReEvo,
