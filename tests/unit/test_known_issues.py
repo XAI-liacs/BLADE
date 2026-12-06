@@ -1,8 +1,8 @@
-"""Known evaluator and prompt issues, found while running LLaMEA campaigns
-on MA-BBOB, BBOB, photonics (Bragg) and unit-square packing.
+"""Evaluator and prompt issues found while running LLaMEA campaigns on
+MA-BBOB, BBOB, photonics (Bragg) and unit-square packing.
 
-Each test states the intended behaviour and is marked ``xfail(strict=True)``
-while the issue is open: a fix turns it into an unexpected pass, and the
+Tests of open issues state the intended behaviour and are marked
+``xfail(strict=True)``: a fix turns them into an unexpected pass, and the
 marker should then be removed.
 """
 
@@ -51,19 +51,12 @@ class Probe:
         return grid(self.n)
 """
 
-NAMESPACE_REASON = (
-    "exec(code, globals, locals) with separate dicts: module-level helpers "
-    "and imports of the generated code are invisible inside its methods "
-    "(NameError)"
-)
-
 
 def _evaluate(problem, code):
     solution = problem.evaluate(Solution(code=code, name="Probe"))
     return solution.fitness
 
 
-@pytest.mark.xfail(strict=True, raises=NameError, reason=NAMESPACE_REASON)
 def test_mabbob_runs_code_as_a_module():
     from iohblade.benchmarks import MA_BBOB
 
@@ -71,7 +64,6 @@ def test_mabbob_runs_code_as_a_module():
     assert np.isfinite(_evaluate(problem, HELPER_OPTIMISER))
 
 
-@pytest.mark.xfail(strict=True, raises=NameError, reason=NAMESPACE_REASON)
 def test_bbob_sbox_runs_code_as_a_module():
     from iohblade.benchmarks.BBOB.bbob_sboxcost import BBOB_SBOX
 
@@ -79,7 +71,6 @@ def test_bbob_sbox_runs_code_as_a_module():
     assert np.isfinite(_evaluate(problem, HELPER_OPTIMISER))
 
 
-@pytest.mark.xfail(strict=True, reason=NAMESPACE_REASON)
 def test_unit_square_packing_runs_code_as_a_module():
     from iohblade.benchmarks.packing.unit_square_packing import UnitSquarePacking
 
@@ -93,7 +84,6 @@ def _bragg():
     return Photonics(None, problem_type="bragg", seeds=1, budget_factor=2)
 
 
-@pytest.mark.xfail(strict=True, raises=NameError, reason=NAMESPACE_REASON)
 def test_photonics_runs_code_as_a_module():
     assert np.isfinite(_evaluate(_bragg(), HELPER_OPTIMISER))
 
@@ -128,10 +118,6 @@ def _problem_with_context():
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="LLaMEA passes problem.task_prompt only; use task_context()",
-)
 def test_llamea_prompt_keeps_problem_context(monkeypatch):
     from iohblade.methods import LLaMEA
 
@@ -144,12 +130,48 @@ def test_llamea_prompt_keeps_problem_context(monkeypatch):
     assert "DESCRIPTION" in seen["prompt"] and "INSIGHTS" in seen["prompt"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="EoH's prompts use problem.task_prompt only; use task_context()",
-)
 def test_eoh_prompt_keeps_problem_context():
     from iohblade.methods.eoh import _BladePrompts
 
     prompts = _BladePrompts(_problem_with_context())
     assert "DESCRIPTION" in prompts.get_task()
+
+
+def test_run_as_module_returns_the_names_the_code_binds():
+    from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
+
+    code = "import numpy as np\nimport math\nX = 1\nclass A: pass\n"
+    namespace = prepare_namespace(code, ["numpy"])
+    bound = run_as_module(compile(code, "A", "exec"), namespace)
+    assert list(bound) == ["X", "A"]  # not the prepared imports or builtins
+    assert namespace["A"] is bound["A"]
+
+
+def test_prompts_without_added_context_are_unchanged():
+    from iohblade.benchmarks import MA_BBOB
+    from iohblade.methods.prompt_utils import task_prompt_with_context
+
+    problem = MA_BBOB(dims=[2], training_instances=[0])
+    assert task_prompt_with_context(problem) is problem.task_prompt
+
+
+def test_photonics_prompt_keeps_description_and_insights():
+    from iohblade.methods.prompt_utils import task_prompt_with_context
+
+    problem = _bragg()
+    prompt = task_prompt_with_context(problem)
+    assert problem.task_prompt.strip() in prompt
+    assert problem.description_prompt.strip() in prompt
+    assert problem.extra_prompt.strip() in prompt
+    assert problem.example_prompt.strip() not in prompt
+
+
+def test_reevo_description_keeps_problem_context():
+    import inspect
+
+    from iohblade.methods import reevo
+
+    # ReEvo is optional; check the source of the configuration it builds.
+    assert '"description": task_prompt_with_context(problem)' in inspect.getsource(
+        reevo
+    )

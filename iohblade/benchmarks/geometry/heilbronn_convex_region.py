@@ -9,6 +9,7 @@ from iohblade.misc.prepare_namespace import (
     _add_builtins_into,
     clean_local_namespace,
     prepare_namespace,
+    run_as_module,
 )
 from iohblade.problem import Problem
 from iohblade.solution import Solution
@@ -130,10 +131,9 @@ one-line description, describing the main idea. Give the response in the format:
         code = solution.code
         try:
             safe = prepare_namespace(code, self.dependencies)
-            local_ns = {}
 
             compiled_code = compile(code, solution.name, "exec")
-            exec(compiled_code, safe, local_ns)
+            local_ns = run_as_module(compiled_code, safe)
             cls = local_ns[solution.name]
 
             if self.best_solution is not None:

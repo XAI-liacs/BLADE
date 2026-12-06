@@ -21,6 +21,7 @@ from iohblade.hpo import (
     run_smac,
     smac_output_dir,
 )
+from iohblade.misc.prepare_namespace import run_as_module
 from iohblade.problem import BASE_DEPENDENCIES, Problem
 from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, aoc_logger, correct_aoc
@@ -379,8 +380,7 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
         algorithm_name = solution.name
         algorithm_id = solution.id
         safe_globals = {"np": np, "ioh": ioh, "math": math}
-        local_env = {}
-        exec(code, safe_globals, local_env)
+        local_env = run_as_module(code, safe_globals)
         alg_cls = local_env[algorithm_name]
 
         # Small test run to catch code errors

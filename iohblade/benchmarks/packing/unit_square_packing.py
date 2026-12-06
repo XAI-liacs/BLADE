@@ -6,7 +6,7 @@ import numpy as np
 from iohblade import Solution
 from iohblade.benchmarks.packing.packing_base import PackingBase
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 from iohblade.problem import Problem
 
 
@@ -51,12 +51,11 @@ class UnitSquarePacking(PackingBase, Problem):
         name = solution.name if solution.name else "UnitSquarePackingSolver"
 
         try:
-            local_ns = {}
             safe = prepare_namespace(code, self.dependencies)
 
             compiled_code = compile(code, name, "exec")
 
-            exec(compiled_code, safe, local_ns)
+            local_ns = run_as_module(compiled_code, safe)
             cls = local_ns[name]
             if self.best_solution is not None:
                 circles = cls(self.n_circles, self.best_solution)()

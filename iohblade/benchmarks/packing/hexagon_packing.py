@@ -5,7 +5,11 @@ from typing import Any, Optional, Tuple
 import numpy as np
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -132,10 +136,8 @@ class HexagonPacking(PackingBase, Problem):
 
         try:
             safe = prepare_namespace(code, self.dependencies)
-            local_ns = {}
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, safe, local_ns)
-
+            local_ns = run_as_module(compiled_code, safe)
             cls = local_ns[name]
             if self.best_solution is not None:
                 arr = cls(self.n_hex, best_known_configuration=self.best_solution)()

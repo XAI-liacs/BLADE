@@ -18,7 +18,11 @@ from ..method import Method
 from ..problem import Problem
 from ..solution import Solution
 from ..utils import class_info, first_class_name
-from .prompt_utils import declared_interface_matches, example_interface
+from .prompt_utils import (
+    declared_interface_matches,
+    example_interface,
+    task_prompt_with_context,
+)
 
 try:
     import reevo as _reevo_module
@@ -292,7 +296,7 @@ class ReEvo(Method):
             "timeout": self.kwargs.get("timeout", 20),
             "problem": {
                 "problem_name": problem.name,
-                "description": problem.task_prompt,
+                "description": task_prompt_with_context(problem),
                 "problem_size": getattr(problem, "dim", 1),
                 "func_name": seed_class_name,
                 "seed_func": seed_func,

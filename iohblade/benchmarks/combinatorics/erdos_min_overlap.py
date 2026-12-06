@@ -10,7 +10,11 @@ from typing import Any
 import numpy as np
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -146,14 +150,12 @@ Give an excellent and novel algorithm to solve this task and also give it a one-
         return max(0.0, dx * float(np.max(corr)))
 
     def evaluate(self, solution: Solution, explogger=None):
-        local_ns = {}
         code = solution.code
         name = solution.name if solution.name else "StepFunctionCandidate"
         try:
             safe_globals = prepare_namespace(code, self.dependencies)
             compiled = compile(code, filename=name, mode="exec")
-            exec(compiled, safe_globals, local_ns)
-
+            local_ns = run_as_module(compiled, safe_globals)
             cls = local_ns[name]
 
             if self.best_solution is not None:

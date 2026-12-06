@@ -10,6 +10,27 @@
   packages that are no longer installed); their docs are no longer
   published.
 
+### Fixes
+
+- **Generated code runs as a module.** The evaluators of MA-BBOB,
+  BBOB-SBOX, photonics and 16 other benchmarks executed the code with
+  separate globals and locals (`exec(code, globals, locals)`), so
+  functions, classes and imports defined at the top of the code were
+  invisible inside its methods (`NameError`), although such code is valid
+  Python. The code now runs in one namespace
+  (`iohblade.misc.prepare_namespace.run_as_module`), starting from the
+  same names as before. This does not change what the code may do: with
+  either form it has the builtins and can import any installed module;
+  isolation comes from the evaluation subprocess. Algorithms that failed
+  this way now get a score, so failure rates and results can differ from
+  earlier versions.
+- **LLaMEA, EoH and ReEvo see the whole problem prompt.** They used
+  `problem.task_prompt` only and dropped the context a problem adds in
+  `get_prompt()`: the description and algorithmic insights of the
+  photonics problems. They now use the task prompt with that context
+  (`prompt_utils.task_prompt_with_context`), as the other methods already
+  did. Prompts of problems that add no context are unchanged.
+
 ## v1.3.0 (2026-12-04)
 
 Changes since [v1.2.2](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.2).

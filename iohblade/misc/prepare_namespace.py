@@ -140,3 +140,43 @@ def clean_local_namespace(
         if key in local_namespace:
             local_namespace.pop(key)
     return local_namespace
+
+
+def run_as_module(code, namespace: dict[str, Any]) -> dict[str, Any]:
+    """Execute generated code in one namespace, as Python runs a module.
+
+    ``exec(code, globals, locals)`` with two different dicts runs the code
+    like a class body: names it defines at the top level (helper functions
+    and classes, imports) go to ``locals`` and are invisible inside its
+    functions and methods, which look names up in ``globals``. Valid code
+    such as::
+
+        from scipy.stats import qmc
+
+        class Optimiser:
+            def __call__(self, func):
+                sampler = qmc.Sobol(d=2)  # NameError with two dicts
+
+    then fails. Here the code runs with ``namespace`` as both, so it sees
+    its own definitions. This changes nothing about what the code may do:
+    the starting names are the same, and with either form the code has the
+    builtins and can import any installed module (see
+    :func:`prepare_namespace`; isolation comes from the evaluation
+    subprocess).
+
+    Args:
+        code: Source code or a code object from ``compile``.
+        namespace: The starting globals, e.g. from :func:`prepare_namespace`;
+            updated in place.
+
+    Returns:
+        The names the code bound or rebound (what ``locals`` held with two
+        dicts), in the order of ``namespace``.
+    """
+    before = dict(namespace)
+    exec(code, namespace)
+    return {
+        k: v
+        for k, v in namespace.items()
+        if k != "__builtins__" and (k not in before or before[k] is not v)
+    }
