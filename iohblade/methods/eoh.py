@@ -19,7 +19,11 @@ from ..method import Method
 from ..problem import Problem
 from ..solution import Solution
 from ..utils import class_info, first_class_name
-from .prompt_utils import declared_interface_matches, example_interface
+from .prompt_utils import (
+    declared_interface_matches,
+    example_interface,
+    task_prompt_with_context,
+)
 
 try:
     from eoh import eoh as eoh_main
@@ -52,7 +56,7 @@ class _BladePrompts:
         self.example = example_interface(problem)
 
     def get_task(self):
-        return self.problem.task_prompt
+        return task_prompt_with_context(self.problem)
 
     def get_func_name(self):
         return self.problem.func_name
@@ -91,7 +95,7 @@ class _BladePrompts:
 
     def get_other_inf(self):
         return (
-            self.problem.task_prompt
+            task_prompt_with_context(self.problem)
             + self.problem.example_prompt
             + self.problem.format_prompt
         )

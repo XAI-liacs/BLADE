@@ -71,7 +71,7 @@ Give the response in the format:
 ```
 """)
         self.minimisation = True
-        self.dependencies += []
+        self.dependencies += ["scipy>=1.10"]
 
         # ------------------------------------------------------------------ #
         #  ProblemSpec interface                                             #

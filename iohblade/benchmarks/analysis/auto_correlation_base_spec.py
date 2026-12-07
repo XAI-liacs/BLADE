@@ -5,7 +5,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 
 """
     Autocorrelation measures how similar a signal is to a shifted version of itself.
@@ -161,14 +161,13 @@ Give an excellent and novel algorithm to solve this task and also give it a one-
     def _get_time_series(
         self, code, name
     ) -> tuple[NDArray[np.float64], Optional[Exception]]:
-        local_parameters = {}
 
         allowed = ["numpy", "scipy"]
 
         try:
             global_parameters = prepare_namespace(code, allowed)
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, global_parameters, local_parameters)
+            local_parameters = run_as_module(compiled_code, global_parameters)
             cls = local_parameters[name]
             if self.best_solution is not None:
                 # Seed the candidate with the best known configuration (the

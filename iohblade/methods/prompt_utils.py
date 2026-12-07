@@ -29,6 +29,23 @@ def task_context(problem: Problem, keep_format: bool = False) -> str:
     return text.strip()
 
 
+def task_prompt_with_context(problem: Problem) -> str:
+    """``problem.task_prompt`` with the context the problem adds in
+    ``get_prompt()`` (for example the description and algorithmic insights
+    of the photonics problems).
+
+    For methods that take the task, example and format prompts separately
+    (LLaMEA, EoH, ReEvo). When ``get_prompt()`` adds nothing to the task,
+    example and format prompts, ``problem.task_prompt`` is returned
+    unchanged, so the prompts of such problems stay exactly as they were.
+    """
+    task = problem.task_prompt
+    if not callable(getattr(problem, "get_prompt", None)):
+        return task
+    context = task_context(problem)
+    return task if context == task.strip() else "\n" + context + "\n"
+
+
 def _signature_args(func: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     """Parameter names of a method, without ``self``."""
     args = func.args

@@ -23,6 +23,54 @@
   packages that are no longer installed); their docs are no longer
   published.
 
+- **Generated code no longer sees BLADE's environment variables or working
+  folder.** The evaluation subprocess got a copy of all environment
+  variables, so generated code could read the API keys of the LLMs. It now
+  gets only what Python, the numeric libraries, compilers and GPUs need
+  (`iohblade.problem.EVAL_ENV_KEEP` and the prefixes in
+  `EVAL_ENV_KEEP_PREFIXES`, such as `CUDA`, `OMP_` and `LC_`); a problem
+  can pass more with `eval_env_passthrough`. It also runs in a fresh,
+  empty temporary working folder, removed afterwards, so files the code
+  writes with relative paths no longer end up in the run folder or the
+  repository. A custom problem whose `evaluate()` opens files by a path
+  relative to the working directory, or reads other environment variables,
+  must make the path absolute or list the variable.
+- **scipy in every benchmark's evaluation environment.** MA-BBOB,
+  BBOB-SBOX, photonics, kernel tuner, TSP, VRP, circle packing, graph
+  colouring, Steiner tree, matrix multiplication and sums vs differences did
+  not install scipy, so generated code that used it (often
+  `from scipy.stats import qmc`) failed with an `ImportError`. They now
+  list `scipy>=1.10`. Their evaluation environments are built again once.
+- **One way to build the namespace of generated code.** All benchmarks now
+  start the generated code from `code_namespace` (in
+  `iohblade.misc.prepare_namespace`): the names of the problem's `imports`
+  block, which the prompt tells the LLM it may use, and the modules the code
+  imports. MA-BBOB and photonics so also provide `ioh` and (MA-BBOB) `math`,
+  as their prompts say. Kernel tuner no longer runs generated code in its
+  own module globals. The allow-list of `prepare_namespace` is documented as
+  what it is, a convenience and not a restriction.
+
+### Fixes
+
+- **Generated code runs as a module.** The evaluators of MA-BBOB,
+  BBOB-SBOX, photonics and 16 other benchmarks executed the code with
+  separate globals and locals (`exec(code, globals, locals)`), so
+  functions, classes and imports defined at the top of the code were
+  invisible inside its methods (`NameError`), although such code is valid
+  Python. The code now runs in one namespace
+  (`iohblade.misc.prepare_namespace.run_as_module`), starting from the
+  same names as before. This does not change what the code may do: with
+  either form it has the builtins and can import any installed module;
+  isolation comes from the evaluation subprocess. Algorithms that failed
+  this way now get a score, so failure rates and results can differ from
+  earlier versions.
+- **LLaMEA, EoH and ReEvo see the whole problem prompt.** They used
+  `problem.task_prompt` only and dropped the context a problem adds in
+  `get_prompt()`: the description and algorithmic insights of the
+  photonics problems. They now use the task prompt with that context
+  (`prompt_utils.task_prompt_with_context`), as the other methods already
+  did. Prompts of problems that add no context are unchanged.
+
 ## v1.3.0 (2026-12-04)
 
 Changes since [v1.2.2](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.2).

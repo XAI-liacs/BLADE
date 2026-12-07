@@ -9,6 +9,7 @@ from llamea import get_variant
 from ..llm import LLM
 from ..method import Method
 from ..problem import Problem
+from .prompt_utils import task_prompt_with_context
 
 # We import the LLaMEA algorithm directly from the pypi package. This has the advantage that we can easily get the latest version.
 
@@ -346,7 +347,7 @@ class LLaMEA(Method):
         """
         # Get optimisation direction/ set default as maximisaiton.
         minimization = getattr(problem, "minimisation", False)
-        task_prompt = problem.task_prompt
+        task_prompt = task_prompt_with_context(problem)
         kwargs = dict(self.kwargs)
         if self.is_multi_objective:
             reason = mo_unsupported_reason(problem, kwargs.get("multi_objective_keys"))

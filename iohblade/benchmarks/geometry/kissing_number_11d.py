@@ -7,7 +7,11 @@ from typing import Any
 import numpy as np
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -130,12 +134,10 @@ one-line description, describing the main idea. Give the response in the format:
         name = solution.name if solution.name else "KissingNumber11D"
 
         try:
-            local_ns = {}
             safe_globals = prepare_namespace(code, allowed=self.dependencies)
             compiled_code = compile(code, name, "exec")
 
-            exec(compiled_code, safe_globals, local_ns)
-
+            local_ns = run_as_module(compiled_code, safe_globals)
             cls = local_ns[name]
             if self.best_solution is not None:
                 C = np.array(cls(self.best_solution)(), dtype=float)
