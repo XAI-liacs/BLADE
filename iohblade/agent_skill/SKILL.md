@@ -22,7 +22,7 @@ Prefix with `uv run` when the project uses uv (a `uv.lock` or
 | `iohblade list [problems\|suites\|methods\|llms\|loggers]` | Built-in keys with descriptions |
 | `iohblade validate FILE` | Checks everything; runs nothing; no LLM calls |
 | `iohblade check FILE [--llm]` | Smoke test: builds evaluation envs, evaluates a reference solution, runs each method with budget 2 and an offline LLM. `--llm` also sends one prompt per LLM |
-| `iohblade run FILE [--dry-run] [--set key=value]` | Runs; rerunning resumes and skips finished runs |
+| `iohblade run FILE [--dry-run] [--extend] [--set key=value]` | Runs; rerunning resumes and skips finished runs. `--extend` continues runs to a larger budget (and unfinished runs) by replaying their logs |
 | `iohblade-webapp` | Browse the experiments in subfolders of `./results` (`output_dir: results/<name>`) |
 | `iohblade cache list\|clear` | Cached evaluation environments |
 

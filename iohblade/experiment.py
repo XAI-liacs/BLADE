@@ -20,6 +20,7 @@ from tqdm import tqdm
 from .benchmarks import MA_BBOB
 from .envs import EnvironmentSetupError
 from .loggers import ExperimentLogger
+from .replay import REPLAY_WARNING, RunReplay
 from .runlog import experiment_logging, log
 
 BLADE_ASCII = r"""
@@ -191,6 +192,7 @@ class Experiment(ABC):
         exp_logger=None,
         n_jobs=1,
         log_level="INFO",
+        extend=False,
     ):
         """
         Initializes an experiment with multiple methods and problems.
@@ -214,6 +216,14 @@ class Experiment(ABC):
             log_level (str): Minimum level of the messages written to
                 ``experiment.log`` in the experiment directory and to each
                 run's ``run.log`` (DEBUG, INFO, WARNING or ERROR).
+            extend (bool): Continue runs recorded in ``exp_logger``'s
+                directory instead of starting them again: finished runs with
+                a smaller budget than ``budget`` are extended, and unfinished
+                runs continue where they stopped. The method starts again
+                and its logged LLM calls and evaluations are replayed (see
+                :mod:`iohblade.replay`), so it works for every method. A
+                method with adaptive parameters can behave slightly
+                differently than in the logged run; a warning says so.
         """
         self.id = uuid.uuid4().hex
         self.methods = methods
@@ -232,6 +242,10 @@ class Experiment(ABC):
         if exp_logger is None:
             exp_logger = ExperimentLogger("results/experiment")
         self.exp_logger = exp_logger
+        self.extend = bool(extend)
+        exp_logger.extend = self.extend
+        if self.extend:
+            warnings.warn(REPLAY_WARNING, UserWarning, stacklevel=2)
         # Methods that sample configuration spaces need problems that tune
         # them; enable HPO before any evaluation environment is built.
         _, hpo_warnings = self._configure_hpo()
@@ -342,6 +356,8 @@ class Experiment(ABC):
             lines.append("  ".join(cells + [row[-1]]).rstrip())
             if k == 0:
                 lines.append("-" * len(lines[-1]))
+        if getattr(self, "extend", False) and any(r.get("extensions") for r in runs):
+            lines.append(f"Warning: {REPLAY_WARNING}")
         if any((r.get("error_counts") or {}) for r in runs):
             lines.append(
                 "Errors: evaluations that failed in the generated code (c), "
@@ -434,21 +450,15 @@ class Experiment(ABC):
                     llm_name = self.exp_logger._get_clean_llm_model_name(method.llm)
                     for seed in self.seeds:
                         np.random.seed(seed)
-                        if hasattr(
-                            self.exp_logger, "is_run_pending"
-                        ) and not self.exp_logger.is_run_pending(
-                            method, llm_name, problem, seed
+                        budget = ExperimentLogger.run_budget(method, self.budget)
+                        if not self._should_run(
+                            method, llm_name, problem, seed, budget
                         ):
                             continue
 
                         m_copy = copy.deepcopy(method)
                         p_copy = copy.deepcopy(problem)
-                        logger = self.exp_logger.open_run(
-                            m_copy,
-                            p_copy,
-                            ExperimentLogger.run_budget(method, self.budget),
-                            seed,
-                        )
+                        logger = self.exp_logger.open_run(m_copy, p_copy, budget, seed)
 
                         future = executor.submit(
                             self._run_single,
@@ -493,6 +503,53 @@ class Experiment(ABC):
                 + "\n".join(line for line, _ in failures)
             )
         return
+
+    def _should_run(self, method, llm_name, problem, seed, budget) -> bool:
+        """Whether a run starts: it is pending, or it is extended."""
+        if not hasattr(self.exp_logger, "is_run_pending"):
+            return True
+        if self.exp_logger.is_run_pending(method, llm_name, problem, seed):
+            return True
+        return self.extend and self.exp_logger.needs_extension(
+            method, llm_name, problem, seed, budget
+        )
+
+    def _start_replay(self, method, problem, logger):
+        """Replay the logs of a continued run (see :mod:`iohblade.replay`)."""
+        source = getattr(logger, "replay_dir", None)
+        if not source:
+            return None
+        replay = RunReplay(source, logger)
+        replay.attach(method.llm, problem)
+        log.warning(REPLAY_WARNING)
+        log.info(
+            "Continuing %s from its logs: %d evaluations and %d LLM calls to "
+            "replay.",
+            logger.dirname,
+            replay.summary.logged_evaluations,
+            replay.summary.logged_llm_calls,
+        )
+        return replay
+
+    def _finish_replay(self, method, problem, seed, replay) -> None:
+        """Detach the replay and record what it did with the run."""
+        replay.detach()
+        summary = replay.summary
+        if summary.diverged or summary.changed_prompts:
+            log.warning("Extended run: %s.", summary.describe())
+        else:
+            log.info("Extended run: %s.", summary.describe())
+        exp_logger = self.exp_logger
+        if not hasattr(exp_logger, "_get_run_entry"):
+            return
+        llm_name = exp_logger._get_clean_llm_model_name(method.llm)
+        with exp_logger._lock:
+            entry = exp_logger._get_run_entry(
+                method.name, llm_name, problem.name, int(seed)
+            )
+            if entry and entry.get("extensions"):
+                entry["extensions"][-1]["replay"] = summary.to_dict()
+                exp_logger._write_progress()
 
     def _warn_parallel_seeds(self) -> None:
         """Warn (once per experiment) that thread runs share the RNGs."""
@@ -674,6 +731,24 @@ class Experiment(ABC):
         logger.log_stdout = self.log_stdout
         if hasattr(logger, "start_run"):
             logger.start_run(method.llm)
+        replay = self._start_replay(method, problem, logger)
+        try:
+            result = self._execute(method, problem, logger)
+        finally:
+            if replay is not None:
+                self._finish_replay(method, problem, seed, replay)
+        # If the problem keeps a separate test set (e.g. AutoML), score the result on it.
+        if hasattr(problem, "final_evaluation"):
+            result = problem.final_evaluation(result)
+        if hasattr(logger, "finish_run"):
+            logger.finish_run(result)
+        success = self._log_data(method, problem, logger)
+        if not success:
+            log.warning("Some configuration files could not be written.")
+        return result
+
+    def _execute(self, method, problem, logger):
+        """Run ``method`` on ``problem``, routing its output as configured."""
         if self.show_stdout:
             problem._ensure_env()
             result = method(problem)
@@ -703,14 +778,6 @@ class Experiment(ABC):
             with _OUTPUT.route(_SINK, _SINK):
                 problem._ensure_env()
                 result = method(problem)
-        # If the problem keeps a separate test set (e.g. AutoML), score the result on it.
-        if hasattr(problem, "final_evaluation"):
-            result = problem.final_evaluation(result)
-        if hasattr(logger, "finish_run"):
-            logger.finish_run(result)
-        success = self._log_data(method, problem, logger)
-        if not success:
-            log.warning("Some configuration files could not be written.")
         return result
 
     def _get_hash(self, config: dict) -> str:

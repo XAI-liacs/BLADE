@@ -221,7 +221,7 @@ class ExperimentPlan:
         cls = registry.resolve(ComponentKind.LOGGER, spec.type)
         return cls(name=str(self.output_dir), **spec.params)
 
-    def make_experiment(self, exp_logger=None):
+    def make_experiment(self, exp_logger=None, extend: bool = False):
         """Create the :class:`~iohblade.experiment.Experiment` to run.
 
         Also records the resolved configuration and a copy of the custom
@@ -232,6 +232,10 @@ class ExperimentPlan:
         another method or problem) are added. Nothing is written when the
         directory holds runs this configuration no longer plans.
 
+        With ``extend``, recorded runs continue from their logs: finished
+        runs are extended to a larger budget and unfinished runs continue
+        where they stopped (see :mod:`iohblade.replay`).
+
         Raises:
             ConfigError: If the output directory holds runs that are not in
                 this plan, or its ``progress.json`` cannot be read.
@@ -241,7 +245,7 @@ class ExperimentPlan:
 
         section = self.config.experiment
         status = resume_status(
-            self, exp_logger.dirname if exp_logger is not None else None
+            self, exp_logger.dirname if exp_logger is not None else None, extend
         )
         if not status.compatible:
             raise ConfigError(
@@ -273,6 +277,7 @@ class ExperimentPlan:
             exp_logger=exp_logger,
             n_jobs=section.n_jobs,
             log_level=section.log_level,
+            extend=extend,
         )
 
     def summary(self) -> str:
