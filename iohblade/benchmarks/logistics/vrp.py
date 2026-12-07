@@ -36,6 +36,7 @@ class VehicleRoutingProblem(Problem):
         self._readfile(benchmark_id)
 
         Problem.__init__(self, name=f"CVRP-{self.benchmark}", eval_timeout=eval_timeout)
+        self.dependencies += ["scipy>=1.10"]
 
         self.task_prompt = textwrap.dedent("""
 Write a python class with function `__call__`, that generate a solution for Capacitated Vehicle Routing Problem.

@@ -69,10 +69,11 @@ def prepare_namespace(code: str, allowed: list[str]) -> dict[str, Any]:
 
     Modules that are allowed (in `allowed` or a few standard library
     modules) are imported and put in the namespace; for any other module a
-    generic ``object`` placeholder is used. This only saves the generated
-    code from failing on the import statements themselves: it is **not** a
-    sandbox, the code still runs with full Python access. Isolation comes
-    from evaluating solutions in a separate subprocess (see
+    generic ``object`` placeholder is used. This is a convenience, **not** a
+    restriction: the import statements still run when the code is executed
+    and then bind the real modules, and the code runs with full Python
+    access. Isolation comes from evaluating solutions in a separate
+    subprocess, with a minimal environment and its own working folder (see
     ``Problem.__call__``).
 
     Star imports (``from math import *``) and relative imports
@@ -121,6 +122,32 @@ def prepare_namespace(code: str, allowed: list[str]) -> dict[str, Any]:
                 ns[imp["alias"] or imp["name"]] = obj
 
     return ns
+
+
+def code_namespace(
+    code: str, allowed: list[str] | None = None, imports: str = ""
+) -> dict[str, Any]:
+    """The starting globals for generated code, for :func:`run_as_module`.
+
+    Holds the names that the problem's ``imports`` block binds (the modules
+    the prompt tells the LLM it may use, e.g. ``np``), and the modules that
+    `code` imports (see :func:`prepare_namespace`). Every benchmark builds
+    the namespace of generated code this way.
+
+    Args:
+        code: The generated code.
+        allowed: Requirements whose modules are imported up front, as for
+            :func:`prepare_namespace` (typically ``Problem.dependencies``).
+        imports: Import statements run first, typically ``Problem.imports``.
+
+    Returns:
+        dict: The namespace.
+    """
+    namespace: dict[str, Any] = {}
+    if imports:
+        exec(compile(imports, "<problem.imports>", "exec"), namespace)
+    namespace.update(prepare_namespace(code, list(allowed or [])))
+    return namespace
 
 
 def clean_local_namespace(

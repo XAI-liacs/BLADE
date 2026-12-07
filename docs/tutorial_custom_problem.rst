@@ -40,6 +40,14 @@ Replace the objective in ``evaluate()`` by your own. Packages that only
 own evaluation environment, not in BLADE's. Code at the top of the file runs
 in BLADE's process, because the problem object is created there.
 
+``evaluate()`` runs in a subprocess with a minimal set of environment
+variables (no API keys; see ``iohblade.problem.EVAL_ENV_KEEP``) and in a
+fresh, empty working folder that is removed afterwards. Open data files with
+absolute paths, for example relative to ``__file__`` or made absolute in
+``__init__``, and list extra environment variables that ``evaluate()``
+needs in the problem's ``eval_env_passthrough``
+(``self.eval_env_passthrough = ("MY_SETTING",)``).
+
 Keep ``reference_solution.py`` a valid, simple solution of your task; the
 example in the prompt is built from it.
 

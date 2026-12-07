@@ -42,8 +42,25 @@ from iohblade.hpo import (
     run_smac,
     smac_output_dir,
 )
+from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import BASE_DEPENDENCIES, Problem
 from iohblade.solution import Solution
+
+# Names the generated code may use without importing them (see evaluate).
+_GENERATED_CODE_NAMES = (
+    "os",
+    "np",
+    "random",
+    "re",
+    "json",
+    "time",
+    "traceback",
+    "math",
+    "util",
+    "Searchspace",
+    "CostFunc",
+    "OptAlg",
+)
 
 
 class OverBudgetException(Exception):
@@ -116,6 +133,7 @@ class Kerneltuner(Problem):
                 "autotuning-methodology @ git+https://github.com/AutoTuningAssociation/autotuning_methodology.git@6a9a50a5a49bc104469b3b753fd43a5324241702",
                 "pandas==2.2.3",
                 "ioh==0.3.19",
+                "scipy>=1.10",
                 # smac and ConfigSpace are only installed with HPO, see
                 # enable_hpo and iohblade.hpo.HPO_DEPENDENCIES.
             ]
@@ -140,7 +158,9 @@ class Kerneltuner(Problem):
                 self.training_instances.append(f"{kernel}-{gpu}")
                 self.test_instances.append(f"{kernel}-{gpu}")
 
-        self.cache_dir = cache_dir
+        # Absolute (with a trailing separator): solutions are evaluated in
+        # their own working folder.
+        self.cache_dir = os.path.join(os.path.abspath(cache_dir), "")
 
         super().__init__(
             logger,
@@ -388,8 +408,12 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
         code = solution.code
         algorithm_name = solution.name
 
-        exec(code, globals())
-        strategy = globals()[algorithm_name]()
+        # The names the generated code may use without importing them, the
+        # same as in the code.py written below; not this module's globals.
+        namespace = {k: globals()[k] for k in _GENERATED_CODE_NAMES}
+        namespace.update(code_namespace(code, self.dependencies))
+        run_as_module(code, namespace)
+        strategy = namespace[algorithm_name]()
 
         # write the solution to a file
         alg_code = f"""

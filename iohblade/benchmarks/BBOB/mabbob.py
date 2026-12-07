@@ -20,7 +20,7 @@ from iohblade.hpo import (
     run_smac,
     smac_output_dir,
 )
-from iohblade.misc.prepare_namespace import run_as_module
+from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import BASE_DEPENDENCIES, Problem
 from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, aoc_logger, correct_aoc
@@ -91,6 +91,7 @@ class MA_BBOB(Problem):
             dependencies = [
                 "pandas==2.2.3",
                 "ioh==0.3.22",
+                "scipy>=1.10",
                 # smac and ConfigSpace are only installed with HPO, see
                 # enable_hpo and iohblade.hpo.HPO_DEPENDENCIES.
             ]
@@ -294,8 +295,8 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 
         code = solution.code
         algorithm_name = solution.name
-        safe_globals = {"np": np}
-        local_env = run_as_module(code, safe_globals)
+        namespace = code_namespace(code, self.dependencies, self.imports)
+        local_env = run_as_module(code, namespace)
         alg_cls = local_env[algorithm_name]
 
         # Small test run to catch code errors

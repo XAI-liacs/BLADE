@@ -81,7 +81,7 @@ class SumDifference(NumberTheoryBase, Problem):
         self.format_prompt = self.make_format_prompt()
 
         self.minimisation = False
-        self.dependencies += []
+        self.dependencies += ["scipy>=1.10"]
 
     def evaluate(self, solution: Solution, explogger=None) -> Solution:
         """

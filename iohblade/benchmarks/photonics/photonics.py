@@ -18,7 +18,7 @@ from iohblade.benchmarks.photonics.photonics_instances import (
     get_photonic_instance,
     problem_descriptions,
 )
-from iohblade.misc.prepare_namespace import run_as_module
+from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import BASE_DEPENDENCIES, Problem
 from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, aoc_logger, correct_aoc
@@ -68,6 +68,7 @@ class Photonics(Problem):
                 "ioh==0.3.22",
                 "pandas==2.2.3",
                 "pymoosh==4.0.1",
+                "scipy>=1.10",
             ]
         if imports is None:
             imports = "import numpy as np\nimport ioh\n"
@@ -173,8 +174,8 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 
         code = solution.code
         algorithm_name = solution.name
-        safe_globals = {"np": np}
-        local_env = run_as_module(code, safe_globals)
+        namespace = code_namespace(code, self.dependencies, self.imports)
+        local_env = run_as_module(code, namespace)
         algorithm = None
 
         # Small test run to catch code errors

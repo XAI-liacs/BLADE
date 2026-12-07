@@ -38,6 +38,7 @@ class CirclePacking(Problem):
         self.tolerance = tolerance
         self._read_file()
         Problem.__init__(self, name="circle_packing_n40", eval_timeout=eval_timeout)
+        self.dependencies += ["scipy>=1.10"]
         self.minimisation = False
         ## Prompts;
         self.task_prompt = textwrap.dedent(f"""

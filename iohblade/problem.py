@@ -219,14 +219,103 @@ def _harness_feedback(stderr: str, max_lines: int = 20) -> str:
     return HARNESS_ERROR_PREFIX + tail
 
 
+# Environment variables that the evaluation subprocess gets: what Python, the
+# numeric libraries, compilers and GPUs need. Everything else, above all the
+# API keys of the LLMs, stays out of reach of the generated code. A problem
+# can pass more with its ``eval_env_passthrough`` attribute.
+EVAL_ENV_KEEP = frozenset(
+    {
+        # POSIX
+        "PATH",
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "SHELL",
+        "LANG",
+        "LANGUAGE",
+        "TZ",
+        "TERM",
+        "TMPDIR",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "CC",
+        "CXX",
+        "MPLBACKEND",
+        "MPLCONFIGDIR",
+        "PYTHONHASHSEED",
+        "PYTHONIOENCODING",
+        "PYTHONUTF8",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "REQUESTS_CA_BUNDLE",
+        # Windows (Python and the C runtime need several of these)
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "WINDIR",
+        "COMSPEC",
+        "PATHEXT",
+        "TEMP",
+        "TMP",
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "PROGRAMDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "NUMBER_OF_PROCESSORS",
+        "PROCESSOR_ARCHITECTURE",
+    }
+)
+EVAL_ENV_KEEP_PREFIXES = (
+    "LC_",
+    "CUDA",
+    "NVIDIA_",
+    "NVCC",
+    "HIP_",
+    "ROCM",
+    "OMP_",
+    "KMP_",
+    "MKL_",
+    "OPENBLAS_",
+    "GOTO_",
+    "BLIS_",
+    "VECLIB_",
+    "NUMEXPR_",
+)
+
+
+def _eval_environment(problem, environ=None) -> dict[str, str]:
+    """Environment variables for the evaluation subprocess.
+
+    Only the variables in :data:`EVAL_ENV_KEEP`, those starting with one of
+    :data:`EVAL_ENV_KEEP_PREFIXES`, and those the problem names in its
+    ``eval_env_passthrough`` are passed on; PYTHONPATH is set by
+    :func:`_eval_pythonpath`. The generated code so cannot read the API keys
+    or other secrets of BLADE's own process.
+    """
+    environ = os.environ if environ is None else environ
+    keep = EVAL_ENV_KEEP | {
+        name.upper() for name in getattr(problem, "eval_env_passthrough", ()) or ()
+    }
+    env = {
+        name: value
+        for name, value in environ.items()
+        if name.upper() in keep or name.upper().startswith(EVAL_ENV_KEEP_PREFIXES)
+    }
+    env["PYTHONPATH"] = _eval_pythonpath(problem, environ.get("PYTHONPATH", ""))
+    return env
+
+
 def evaluate_in_subprocess(problem, conn, solution):
     """Evaluate a solution in a dedicated virtual environment."""
     proc = None
     temp_files = []
+    workdir = None
     started = False  # True once the evaluation script has finished
     try:
-        env_path = problem._env_path
-        python_bin = problem._python_bin
+        env_path = Path(os.path.abspath(problem._env_path))
+        python_bin = os.path.abspath(problem._python_bin)
 
         # Unique names per evaluation: runs executed in parallel (n_jobs > 1)
         # share env_path, and fixed names let one evaluation read another's
@@ -246,6 +335,10 @@ def evaluate_in_subprocess(problem, conn, solution):
         ]
         problem_copy = copy.deepcopy(problem)
         problem_copy.logger = None
+        # The code runs in its own working folder (below): paths of the
+        # problem must not depend on BLADE's working directory.
+        if getattr(problem_copy, "logger_dir", ""):
+            problem_copy.logger_dir = os.path.abspath(problem_copy.logger_dir)
         # Always write the problem, its state can change between evaluations.
         with open(problem_pickle, "wb") as f:
             cloudpickle.dump(problem_copy, f)
@@ -263,12 +356,13 @@ def evaluate_in_subprocess(problem, conn, solution):
             )
         )
 
-        env = os.environ.copy()
-        env["PYTHONPATH"] = _eval_pythonpath(problem, env.get("PYTHONPATH", ""))
-
+        # A fresh, empty working folder: files the code writes with relative
+        # paths do not end up in the run folder or the repository.
+        workdir = tempfile.mkdtemp(prefix="blade_eval_")
         proc = subprocess.Popen(
             [str(python_bin), str(script_path)],
-            env=env,
+            env=_eval_environment(problem),
+            cwd=workdir,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -340,6 +434,8 @@ def evaluate_in_subprocess(problem, conn, solution):
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
+        if workdir is not None:
+            shutil.rmtree(workdir, ignore_errors=True)
         conn.close()
 
 
@@ -350,6 +446,10 @@ class Problem(ABC):
     Attributes:
         minimisation (bool): Whether lower fitness is better. Subclasses set
             it in their constructor; the default is maximisation.
+        eval_env_passthrough (tuple[str, ...]): Extra environment variables
+            the evaluation subprocess gets. Generated code runs with a
+            minimal environment (no API keys) in a fresh temporary working
+            folder; see :data:`EVAL_ENV_KEEP`.
         show_best_known (bool): Whether the feedback of an evaluation, which
             the LLM sees, mentions the best known score of the problem (see
             :meth:`best_known_feedback`). Off by default: the value tells the
@@ -359,6 +459,9 @@ class Problem(ABC):
 
     minimisation: bool = False
     show_best_known: bool = False
+    # Names of extra environment variables passed on to the evaluation
+    # subprocess (see EVAL_ENV_KEEP); everything else is left out.
+    eval_env_passthrough: tuple[str, ...] = ()
     # Whether the problem can tune a solution's hyperparameters (its
     # ``configspace``) with SMAC; see enable_hpo and iohblade.hpo.
     supports_hpo: bool = False

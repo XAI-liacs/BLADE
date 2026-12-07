@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -53,6 +53,7 @@ class EuclidianSteinerTree(Problem):
             name=f"EuclidianSteinerTree-n{benchmark_id}",
             eval_timeout=eval_timeout,
         )
+        self.dependencies += ["scipy>=1.10"]
         self.best_so_far = [float("nan")] * len(self.points)
         self.minimisation = True
 
@@ -147,7 +148,7 @@ one-line description, describing the main idea. Give the response in the format:
         try:
             ns = prepare_namespace(code, self.dependencies)
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, ns, ns)
+            run_as_module(compiled_code, ns)
             cls = ns[name]
             fitness = {}
             for bench_id, points in self.points.items():
