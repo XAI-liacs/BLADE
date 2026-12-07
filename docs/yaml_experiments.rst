@@ -273,6 +273,48 @@ previous settings. (Resuming with another budget would compare runs with
 different budgets as if they were equal.) ``iohblade run --dry-run`` shows
 what resuming would do.
 
+.. _extending-runs:
+
+Extending runs
+~~~~~~~~~~~~~~
+
+``iohblade run --extend`` continues recorded runs instead of starting them
+again:
+
+- a finished run whose recorded ``budget`` is smaller than the configured
+  one is extended to the larger budget (for example from 100 to 200
+  evaluations, when the curves are still rising);
+- an unfinished run (stopped by a time limit, a crash or a preempted node)
+  continues where it stopped, instead of starting from scratch.
+
+This works for every method, without method-specific resume code. The run
+starts again with the same seed in its own folder, and while the method
+repeats what it did before, its LLM calls and evaluations are answered from
+the run's logs: an LLM call gets the next logged response, and an
+evaluation of logged code gets the logged score. Nothing is paid or
+evaluated twice. When the logs are used up the run continues with live LLM
+calls and evaluations up to the budget. The extended run is one run: one
+``log.jsonl``, one entry in ``experimentlog.jsonl`` and in the plots and
+the web app.
+
+The method rebuilds its own state (population, archive, best so far,
+adaptive parameters) by going through the same steps again. It ends up in
+the same state only if it behaves the same given the same responses.
+Methods with adaptive parameters can behave slightly differently: random
+choices that do not come from the seeded generators, or schedules that
+depend on the budget, which is now larger. A warning says so. Prompts that
+differ from the logged ones are counted; if the method evaluates code that
+is not the next logged one, replay stops there and the run continues live.
+
+What was replayed is recorded per run in ``progress.json``
+(``extensions``: the budgets before and after, the numbers of replayed LLM
+calls and evaluations, changed prompts, and where replay stopped early, if
+it did), and in the run's ``run.log``. The logs from before the extension
+are kept in ``<run folder>/before-extend-<k>/``.
+
+A smaller budget than the recorded one is refused, also with ``--extend``.
+In Python, pass ``extend=True`` to :class:`~iohblade.experiment.Experiment`.
+
 LLaMEA operators
 ----------------
 
