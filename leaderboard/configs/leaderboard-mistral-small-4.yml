@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Mistral Small 4: the same 8 methods, 28 problems
+# (`default` suite), budget 200 and seeds 0-4 as the Qwen3.8-27B
+# experiment (leaderboard.yml), with Mistral Small 4 instead of Qwen.
+#
+# The LLM is one vLLM server (leaderboard/scripts/start_vllm.sh, port 8436)
+# with mistralai/Mistral-Small-4-119B-2603-NVFP4 (119B MoE, ~6.5B active,
+# Mistral's official NVFP4 weights) in tensor parallel over GPUs 2 and 3,
+# without speculative decoding. Reasoning is off (reasoning_effort
+# none), as thinking was off for Qwen. Temperature 0.7: the top of the
+# range Mistral recommends without reasoning (0.0-0.7); Qwen used its own
+# recommended 1.0.
+#
+# Code: BLADE main at 8c5b837 (after v1.3.0). Compared with the Qwen runs,
+# generated code now runs as one module namespace (#273), so module-level
+# helpers no longer fail with a NameError (0.1-1.4% of Qwen's candidates
+# per method), and the prompts of these 28 problems are unchanged.
+#
+#   uv run iohblade validate leaderboard/configs/leaderboard-mistral-small-4.yml
+#   uv run iohblade check    leaderboard/configs/leaderboard-mistral-small-4.yml
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-mistral-small-4.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-mistral-small-4
+  output_dir: ../results/leaderboard-mistral-small-4
+  runs: 5
+  budget: 200
+  n_jobs: 103
+  log_level: INFO
+
+llms:
+  mistral-small-4:
+    provider: openai
+    model: mistral-small-4
+    params:
+      base_url: "http://localhost:8436/v1"
+      temperature: 0.7
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        reasoning_effort: none
+
+# All single-objective LLM-driven methods (MOEH is multi-objective and
+# left out), with their default settings unless noted.
+methods:
+  - type: llamea
+    name: "LLaMEA"
+    llm: mistral-small-4
+    params: {n_parents: 4, n_offspring: 12, elitism: true}
+  - type: random_search
+    name: "RandomSearch"
+    llm: mistral-small-4
+  - type: eoh
+    name: "EoH"
+    llm: mistral-small-4
+  - type: reevo
+    name: "ReEvo"
+    llm: mistral-small-4
+  - type: funsearch
+    name: "FunSearch"
+    llm: mistral-small-4
+  - type: lhns
+    name: "LHNS-VNS"
+    llm: mistral-small-4
+    params: {method: vns}
+  - type: mcts_ahd
+    name: "MCTS-AHD"
+    llm: mistral-small-4
+  - type: shinka_evolve
+    name: "ShinkaEvolve"
+    llm: mistral-small-4
+
+# The `default` suite (iohblade >= 1.2.1): the 5 BBOB function groups
+# (10-D), the 17 AlphaEvolve math problems and the 6 combinatorial problems
+# (28 problems).
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}
