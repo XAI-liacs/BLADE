@@ -159,8 +159,17 @@ class RunReplay:
         return (_no_replay, ())
 
     def attach(self, llm, problem) -> None:
-        """Answer ``llm``'s calls and ``problem``'s evaluations from the logs."""
-        for target in (llm, problem):
+        """Answer ``llm``'s calls and ``problem``'s evaluations from the logs.
+
+        The LLMs of a ``Multi_LLM`` get the replay too: some methods query
+        them directly (ShinkaEvolve's bandit over the LLMs).
+        """
+        targets, stack = [problem], [llm]
+        while stack:
+            current = stack.pop()
+            targets.append(current)
+            stack.extend(getattr(current, "llms", None) or [])
+        for target in targets:
             target._replay = self
             self._targets.append(target)
 
@@ -214,20 +223,43 @@ class RunReplay:
         with self._lock:
             if not self._active or not self._pending:
                 return None
-            for k, index in enumerate(self._pending[:MATCH_WINDOW]):
-                if self._evaluations[index].get("code") == solution.code:
-                    break
-            else:
+            k = self._match(solution.code)
+            if k is None:
                 self._diverge(
                     f"evaluation {self.summary.replayed_evaluations + 1} is of "
                     "code that is not the next logged one"
                 )
                 return None
-            self._pending.pop(k)
+            index = self._pending[k]
+            # Logged rows without code before the match are failed LLM calls
+            # that the method logged itself (MCTS-AHD, LHNS); it logs them
+            # again when the replayed call fails.
+            self._pending = [
+                i
+                for j, i in enumerate(self._pending)
+                if j > k or (j < k and self._evaluations[i].get("code"))
+            ]
             logged = self._evaluations[index]
             self.summary.replayed_evaluations += 1
             self._check_done()
         return _apply_logged(solution, logged)
+
+    def _match(self, code: str) -> int | None:
+        """Position in ``_pending`` of the logged evaluation of ``code``.
+
+        Looks at the next :data:`MATCH_WINDOW` logged evaluations; rows
+        without code (failed LLM calls) do not count towards the window.
+        """
+        seen = 0
+        for k, index in enumerate(self._pending):
+            logged_code = self._evaluations[index].get("code")
+            if logged_code == code:
+                return k
+            if logged_code:
+                seen += 1
+                if seen >= MATCH_WINDOW:
+                    return None
+        return None
 
     def _write_conversation(self, entry: dict) -> None:
         path = os.path.join(self.run_logger.dirname, "conversationlog.jsonl")
@@ -246,7 +278,9 @@ class RunReplay:
         )
 
     def _check_done(self) -> None:
-        if self._next_call >= len(self._calls) and not self._pending:
+        if self._next_call >= len(self._calls) and not any(
+            self._evaluations[i].get("code") for i in self._pending
+        ):
             self._active = False
             log.info(
                 "Replay of %s finished: %s. The run continues live.",

@@ -58,6 +58,7 @@ from .llm_costs import (
     ollama_usage,
     openai_usage,
 )
+from .replay import ReplayedLLMError
 from .solution import Solution
 from .utils import NoCodeException
 
@@ -354,8 +355,13 @@ class LLM(ABC):
 
         replay = getattr(self, "_replay", None)
         if replay is not None:  # an extended run repeats its logged calls
-            replayed, message = replay.llm_response(session)
+            try:
+                replayed, message = replay.llm_response(session)
+            except ReplayedLLMError:
+                self._skip_query()
+                raise
             if replayed:
+                self._skip_query()
                 return message
 
         self.last_usage = None
@@ -370,6 +376,14 @@ class LLM(ABC):
             self._log_call(session, message)
 
         return message
+
+    def _skip_query(self) -> None:
+        """Side effects of a query that a replayed call still needs.
+
+        A replayed call does not reach ``_query``; an LLM whose ``_query``
+        draws random numbers overrides this, so the random stream of an
+        extended run stays the same as in the logged run.
+        """
 
     def accepts_temperature(self) -> bool:
         """Whether ``query`` can pass a per-call ``temperature`` to the provider.
@@ -659,6 +673,9 @@ class Multi_LLM(LLM):
         self.log = True
         for llm in self.llms:
             llm.set_logger(logger)
+
+    def _skip_query(self) -> None:
+        self._pick_llm()  # the logged call drew its LLM
 
     def _query(self, session_messages, **kwargs):
         llm = self._pick_llm()

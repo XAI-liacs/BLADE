@@ -228,3 +228,52 @@ def test_replay_is_shared_by_copies_and_dropped_when_pickled(tmp_path):
     replay.detach()
     assert getattr(problem, "_replay", None) is None
     assert "_replay" not in problem.__dict__
+
+
+def test_replay_reaches_the_llms_of_a_multi_llm(tmp_path):
+    """ShinkaEvolve queries the LLMs of a Multi_LLM directly; a replayed call
+    still draws the LLM, so the random stream matches the logged run."""
+    import random
+
+    from iohblade.llm import Multi_LLM
+
+    with open(tmp_path / "conversationlog.jsonl", "w") as f:
+        for i in range(3):
+            f.write(json.dumps({"role": "client", "content": f"q{i}"}) + "\n")
+            f.write(json.dumps({"role": "fake-llm", "content": f"a{i}"}) + "\n")
+    logger = ExperimentLogger(str(tmp_path / "exp"))
+    run_logger = logger._create_run_logger("r", 2, None)
+    a, b = CountingLLM(), CountingLLM()
+    multi = Multi_LLM([a, b])
+    replay = RunReplay(str(tmp_path), run_logger)
+    replay.attach(multi, CodeLengthProblem(name="p"))
+    assert a._replay is replay and b._replay is replay
+
+    LIVE_CALLS.clear()
+    random.seed(1)
+    assert multi.query([{"role": "user", "content": "q0"}]) == "a0"
+    assert b.query([{"role": "user", "content": "q1"}]) == "a1"
+    after_replay = random.random()
+    random.seed(1)
+    multi._pick_llm()
+    assert after_replay == random.random()  # the logged call drew its LLM
+    assert LIVE_CALLS == []
+    replay.detach()
+    assert "_replay" not in a.__dict__ and "_replay" not in multi.__dict__
+
+
+def test_logged_failed_generations_do_not_stop_replay(tmp_path):
+    """MCTS-AHD and LHNS log failed LLM calls themselves, as rows without
+    code; many of them must not push a later evaluation out of the window."""
+    rows = [{"id": f"f{i}", "code": "", "fitness": -1.0} for i in range(10)]
+    rows.append({"id": "ok", "code": "x = 1", "fitness": 5.0})
+    with open(tmp_path / "log.jsonl", "w") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    logger = ExperimentLogger(str(tmp_path / "exp"))
+    run_logger = logger._create_run_logger("r", 20, None)
+    replay = RunReplay(str(tmp_path), run_logger)
+
+    s = replay.evaluation(Solution(code="x = 1"))
+    assert s is not None and s.id == "ok" and s.fitness == 5.0
+    assert replay.summary.diverged is None
+    assert not replay.active  # nothing with code is left to replay
