@@ -530,6 +530,14 @@ class Problem(ABC):
                 )
                 return solution  # Return early if budget is exhausted
 
+        replay = getattr(self, "_replay", None)
+        if replay is not None:  # an extended run repeats its logged evaluations
+            replayed = replay.evaluation(solution)
+            if replayed is not None:
+                if self.logger is not None:
+                    self.logger.log_individual(replayed)
+                return replayed
+
         # solution = self.evaluate(solution) #old fashioned way
         # Else create a new process for evaluation with timeout
         stdout = ""

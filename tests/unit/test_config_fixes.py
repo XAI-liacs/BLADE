@@ -177,6 +177,52 @@ def test_changed_budget_is_a_config_error(tmp_path, capsys):
     assert (out / "progress.json").read_text(encoding="utf-8") == progress
 
 
+def test_extend_allows_a_larger_budget(tmp_path, capsys):
+    path = write_yaml(tmp_path, base_config(runs=2))
+    out = tmp_path / "out"
+    out.mkdir()
+    _record_runs(out, [0, 1], finished=[0])  # recorded with budget 1
+
+    plan = load_plan(path, env={}, overrides=["experiment.budget=5"])
+    status = resume_status(plan, extend=True)
+    assert status.compatible and not status.budget_changed
+    assert status.extended == {("rs", "m", "c", 0): (1, 5)}
+    summary = "\n".join(status.summary())
+    assert "Extending 1 finished run(s)" in summary
+    assert "replays their logged LLM calls" in summary  # the warning
+
+    code = cli.main(
+        ["run", str(path), "--set", "experiment.budget=5", "--extend", "--dry-run"]
+    )
+    assert code == cli.EXIT_OK
+    assert "Extending 1 finished run(s)" in capsys.readouterr().out
+
+    plan = load_plan(path, env={}, overrides=["experiment.budget=5"])
+    with pytest.warns(UserWarning, match="replays their logged LLM calls"):
+        experiment = plan.make_experiment(extend=True)
+    assert experiment.extend and experiment.exp_logger.extend
+
+
+def test_extend_refuses_a_smaller_budget(tmp_path):
+    path = write_yaml(tmp_path, base_config(runs=2))
+    out = tmp_path / "out"
+    out.mkdir()
+    _record_runs(out, [0, 1], finished=[0], budget=5)
+    plan = load_plan(path, env={}, overrides=["experiment.budget=2"])
+    status = resume_status(plan, extend=True)
+    assert not status.compatible
+    assert "can only make runs longer" in status.mismatch_message()
+
+
+def test_changed_budget_suggests_extend(tmp_path):
+    path = write_yaml(tmp_path, base_config(runs=2))
+    out = tmp_path / "out"
+    out.mkdir()
+    _record_runs(out, [0, 1], finished=[0])
+    plan = load_plan(path, env={}, overrides=["experiment.budget=5"])
+    assert "--extend" in resume_status(plan).mismatch_message()
+
+
 def test_same_budget_still_resumes(tmp_path):
     path = write_yaml(tmp_path, base_config(runs=2))
     out = tmp_path / "out"

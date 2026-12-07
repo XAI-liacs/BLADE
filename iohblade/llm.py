@@ -352,6 +352,12 @@ class LLM(ABC):
         ):
             return "Budget exhausted."
 
+        replay = getattr(self, "_replay", None)
+        if replay is not None:  # an extended run repeats its logged calls
+            replayed, message = replay.llm_response(session)
+            if replayed:
+                return message
+
         self.last_usage = None
         try:
             message = self._query(session, **kwargs) if kwargs else self._query(session)

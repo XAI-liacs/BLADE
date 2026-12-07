@@ -4,6 +4,19 @@
 
 ### Changes
 
+- **Extend runs to a larger budget, and continue unfinished runs**
+  ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run
+  --extend` (or `Experiment(extend=True)`) continues recorded runs in their
+  own folders: finished runs with a smaller recorded budget are extended,
+  and unfinished runs continue where they stopped. It works for every
+  method: the method starts again with the same seed, and its logged LLM
+  calls and evaluations are replayed from the run's logs (new module
+  `iohblade.replay`), so nothing is paid twice, and then the run continues
+  live. Methods with adaptive parameters can behave slightly differently
+  than in the logged run; a warning says so, and what was replayed is
+  recorded in `progress.json`. Without `--extend`, a changed budget is
+  still refused.
+
 - **Online documentation only for v1.2.0 and later.** The site builds the
   docs of `main` and of releases from v1.2.0 on. Older tags produced
   hundreds of warnings and partly empty API pages (their modules need
