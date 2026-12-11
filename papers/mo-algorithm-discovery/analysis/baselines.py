@@ -28,7 +28,6 @@ import re
 from pathlib import Path
 
 import pandas as pd
-
 from fronts import OBJECTIVES, hypervolume, load_run, pareto_mask
 
 
@@ -93,7 +92,9 @@ def mo_runs(folders: list[Path]) -> tuple[pd.DataFrame, dict]:
         for log in sorted(folder.glob("run-*/log.jsonl")):
             df = load_run(log)
             valid = df.dropna(subset=list(OBJECTIVES))
-            valid = valid[valid.obj_a.map(math.isfinite) & valid.obj_b.map(math.isfinite)]
+            valid = valid[
+                valid.obj_a.map(math.isfinite) & valid.obj_b.map(math.isfinite)
+            ]
             pts = list(zip(valid.obj_a, valid.obj_b))
             pair = pair_key(run_problem(log.parent))
             points.setdefault(pair, []).extend(pts)
@@ -141,17 +142,21 @@ def main():
     print(so_sum.to_string())
 
     rs, _ = mo_runs([base / "rs"])
-    rs_sum = rs.groupby("pair").agg(
-        hv_med=("hv", "median"),
-        hv_min=("hv", "min"),
-        hv_max=("hv", "max"),
-        front_med=("front", "median"),
-        uniq_med=("uniq", "median"),
-        best_a=("best_a", "max"),
-        best_b=("best_b", "max"),
-        valid=("valid", "mean"),
-        n=("hv", "size"),
-    ).round(4)
+    rs_sum = (
+        rs.groupby("pair")
+        .agg(
+            hv_med=("hv", "median"),
+            hv_min=("hv", "min"),
+            hv_max=("hv", "max"),
+            front_med=("front", "median"),
+            uniq_med=("uniq", "median"),
+            best_a=("best_a", "max"),
+            best_b=("best_b", "max"),
+            valid=("valid", "mean"),
+            n=("hv", "size"),
+        )
+        .round(4)
+    )
     rs_sum.to_csv(base / "summary_rs.csv")
     print("\nRandomSearch (per pair):")
     print(rs_sum.to_string())

@@ -18,11 +18,15 @@ Reads ``main/shard-*`` (LLaMEA-MO), ``baselines/rs`` (RandomSearch) and
 * ``progress.json``: per run, the hypervolume of the front so far after every
   10 LLM calls;
 * ``specialists.json``: per function, the best training AOCC of each
-  single-function LLaMEA-SO run.
+  single-function LLaMEA-SO run;
+* ``human.json``: per pair, the scores of the human-designed baselines
+  (``results/human_baselines/aocc.csv`` of ``run_human_baselines.py``), one
+  row per algorithm and repetition.
 
 Normalised hypervolume divides each objective by the best AOCC any method
-reached on that function (training instances), so that pairs with a hard
-function (f15) are comparable with the others.
+(the human baselines included) reached on that function (training
+instances), so that pairs with a hard function (f15) are comparable with the
+others.
 """
 
 from __future__ import annotations
@@ -33,7 +37,10 @@ import re
 import sys
 from pathlib import Path
 
+import pandas as pd
 from fronts import hypervolume, load_run, pareto_mask
+
+from iohblade.benchmarks.BBOB.bbob_pair import BBOB_Pair
 
 STEP = 10  # LLM calls between progress points
 
@@ -109,7 +116,9 @@ def main():
                         "pair": pair,
                         "run": k,
                         "call": int(row["index"]) + 1,
-                        "gen": int(finite(row.generation)) if not math.isnan(finite(row.generation)) else None,
+                        "gen": int(finite(row.generation))
+                        if not math.isnan(finite(row.generation))
+                        else None,
                         "name": row["name"],
                         "a": round(row.obj_a, 5),
                         "b": round(row.obj_b, 5),
@@ -154,7 +163,11 @@ def main():
     for problem, k, best, entry in so_runs(results / "baselines" / "so"):
         if problem.startswith("BBOB_SO_"):
             specialists.append(
-                {"function": problem.removeprefix("BBOB_SO_"), "run": k, "best": round(best, 5)}
+                {
+                    "function": problem.removeprefix("BBOB_SO_"),
+                    "run": k,
+                    "best": round(best, 5),
+                }
             )
         elif entry is not None:
             aucs = mean_aucs(entry[1])
@@ -180,8 +193,40 @@ def main():
             p["front_pooled"] = bool(m)
     points += so_mean
 
+    # Human-designed baselines (run_human_baselines.py): one point per pair,
+    # algorithm and repetition, on the same instances as the objectives.
+    human = []
+    human_csv = results / "human_baselines" / "aocc.csv"
+    if human_csv.exists():
+        aocc = pd.read_csv(human_csv)
+        for pair_t in sorted({p["pair"] for p in points}):
+            fa, fb = (int(f[1:]) for f in pair_t.split("/"))
+            problem = BBOB_Pair(fid_a=fa, fid_b=fb, dims=[10])
+            inst = {
+                key: (fid, set(iids))
+                for key, fid, iids in problem._objective_instances(False)
+            }
+            for (alg, rep), g in aocc.groupby(["algorithm", "rep"]):
+                score = {
+                    key: g[(g.fid == fid) & g.iid.isin(iids)].aocc.mean()
+                    for key, (fid, iids) in inst.items()
+                }
+                human.append(
+                    {
+                        "algorithm": alg,
+                        "pair": pair_t,
+                        "rep": int(rep),
+                        "a": round(float(score["obj_a"]), 5),
+                        "b": round(float(score["obj_b"]), 5),
+                    }
+                )
+
     # Normalise each function by the best AOCC any method reached on it.
     best_f: dict[str, float] = {}
+    for h in human:
+        fa, fb = h["pair"].split("/")
+        best_f[fa] = max(best_f.get(fa, 0), h["a"])
+        best_f[fb] = max(best_f.get(fb, 0), h["b"])
     for p in points:
         fa, fb = p["pair"].split("/")
         best_f[fa] = max(best_f.get(fa, 0), p["a"])
@@ -195,18 +240,29 @@ def main():
         r["ref_a"], r["ref_b"] = round(best_f[fa], 5), round(best_f[fb], 5)
 
     meta = [
-        {"label": "export_dashboard.py", "value": code, "type": "code", "lang": "python"},
-        {"label": "Input", "value": "results/main/shard-*, results/baselines/{rs,so} run-*/log.jsonl"},
+        {
+            "label": "export_dashboard.py",
+            "value": code,
+            "type": "code",
+            "lang": "python",
+        },
+        {
+            "label": "Input",
+            "value": "results/main/shard-*, results/baselines/{rs,so} run-*/log.jsonl",
+        },
     ]
     for name, rows in [
         ("points", points),
         ("runs", runs),
         ("progress", progress),
         ("specialists", specialists),
+        ("human", human),
     ]:
         with open(out / f"{name}.json", "w") as fh:
             json.dump({"rows": rows, "meta": meta}, fh, separators=(",", ":"))
-        print(f"{name}: {len(rows)} rows, {(out / f'{name}.json').stat().st_size / 1e3:.0f} kB")
+        print(
+            f"{name}: {len(rows)} rows, {(out / f'{name}.json').stat().st_size / 1e3:.0f} kB"
+        )
 
 
 if __name__ == "__main__":
