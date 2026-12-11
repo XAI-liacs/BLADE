@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# Trial for leaderboard-inkling-2-mini.yml: all 8 methods on 4 problems,
+# 1 seed, budget 12. Checks the LLM settings, valid code and run time.
+version: 1
+
+experiment:
+  name: blade-trial-inkling-2-mini
+  output_dir: ../results/trial-inkling-2-mini
+  runs: 1
+  budget: 12
+  n_jobs: 32
+  log_level: INFO
+
+llms:
+  inkling-2-mini:
+    provider: openai
+    model: inkling-2-mini
+    params:
+      base_url: "http://localhost:8437/v1"
+      temperature: 1.0
+      timeout: 3600
+      extra_body:
+        max_tokens: 32768
+        chat_template_kwargs: {reasoning_effort: 0.0}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: inkling-2-mini
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+  - type: random_search
+    name: "RandomSearch"
+    llm: inkling-2-mini
+  - type: eoh
+    name: "EoH"
+    llm: inkling-2-mini
+  - type: reevo
+    name: "ReEvo"
+    llm: inkling-2-mini
+  - type: funsearch
+    name: "FunSearch"
+    llm: inkling-2-mini
+  - type: lhns
+    name: "LHNS-VNS"
+    llm: inkling-2-mini
+    params: {method: vns}
+  - type: mcts_ahd
+    name: "MCTS-AHD"
+    llm: inkling-2-mini
+  - type: shinka_evolve
+    name: "ShinkaEvolve"
+    llm: inkling-2-mini
+
+# Trial problems: one per type, from the `default` suite.
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, groups: [1]}
+  - type: auto_correlation_ineq1
+    params: {eval_timeout: 600}
+  - type: hexagon_packing
+    params: {n_hex: 12, best_known: 3.941912, eval_timeout: 600}
+  - type: graph_coloring
+    params: {benchmark_id: 1, eval_timeout: 300}

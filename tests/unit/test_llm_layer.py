@@ -381,3 +381,13 @@ problems: [{type: circle_packing}]
     llm = plan.llms["qwen"]
     assert str(llm.client.base_url).rstrip("/") == "http://localhost:8000/v1"
     assert llm.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_openai_reply_without_text_is_empty(monkeypatch):
+    # A reasoning model that used all its output tokens on reasoning returns
+    # content None; it must reach the methods as "", never as None, so the
+    # candidate fails like any reply without code instead of ending the run.
+    llm, _, _ = _openai_with([None], monkeypatch)
+    reply = llm._query([{"role": "user", "content": "x"}])
+    assert reply == ""
+    assert "Could not extract generated code" in llm.extract_algorithm_code(reply)

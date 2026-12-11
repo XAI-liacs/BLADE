@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Qwen3.8-27B with thinking: LLaMEA (5+5), EoH and random
+# search on the 28 problems of the `default` suite, budget 200, seeds 0-4,
+# to compare with the non-thinking runs of the same methods.
+# The LLM is the same Qwen3.8-27B-FP8 vLLM server as for the leaderboard
+# (leaderboard/scripts/start_vllm_qwen.sh, port 8438, 98,304-token context),
+# with thinking ON and reasoning effort medium, at most 32,768 output tokens
+# (16,384 without thinking). Sampling as in leaderboard.yml (temperature
+# 1.0, top-k 20, top-p 0.95), so thinking is the only change.
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.8-27b-thinking
+  output_dir: ../results/leaderboard-qwen3.8-27b-thinking
+  runs: 5
+  budget: 200
+  n_jobs: 128
+  log_level: INFO
+
+llms:
+  qwen3.8-27b-thinking:
+    provider: openai
+    model: qwen3.8-27b-thinking
+    params:
+      base_url: "http://localhost:8438/v1"
+      temperature: 1.0
+      timeout: 3600
+      extra_body:
+        max_tokens: 32768
+        chat_template_kwargs: {enable_thinking: true, reasoning_effort: medium}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: qwen3.8-27b-thinking
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+  - type: eoh
+    name: "EoH"
+    llm: qwen3.8-27b-thinking
+  - type: random_search
+    name: "RandomSearch"
+    llm: qwen3.8-27b-thinking
+
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}

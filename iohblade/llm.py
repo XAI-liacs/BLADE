@@ -788,7 +788,10 @@ class OpenAI_LLM(LLM):
                     **options,
                 )
                 self.last_usage = openai_usage(response)
-                return response.choices[0].message.content
+                # A reasoning model that spends all its output tokens on
+                # reasoning returns no answer text (content None): an empty
+                # reply, so the candidate fails (no code) instead of the run.
+                return response.choices[0].message.content or ""
 
             except openai.RateLimitError as err:
                 attempt += 1
