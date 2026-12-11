@@ -15,7 +15,12 @@ Usage::
 
 A later RESULTS_DIR replaces the runs of an earlier one for the same method
 and problem (e.g. a rerun after a fix). ``--exclude-method`` leaves a
-method out of the page (its runs stay in the results).
+method out of the page (its runs stay in the results): ``NAME`` is a method
+name (all LLMs) or ``"LLM | method"`` (that LLM only).
+
+Every view is computed per LLM (methods ranked against the other methods
+with the same LLM) and for all LLMs together (every LLM-method pair ranked
+against all others). LLM descriptions come from ``llms.json``.
 
 Definitions (also stated on the page):
 
@@ -33,7 +38,8 @@ Definitions (also stated on the page):
 * 95% CI per problem: Student t over the seeds. Aggregated views: a
   stratified bootstrap (seeds resampled within each problem).
 * Rank: per problem, methods ranked by mean AUC@200 (1 = best, ties
-  averaged); Friedman test and Nemenyi critical difference over problems.
+  averaged), within one LLM or over all LLMs; Friedman test and Nemenyi
+  critical difference over problems.
 """
 
 import argparse
@@ -51,18 +57,12 @@ HERE = Path(__file__).resolve().parent
 BUDGETS = (100, 200)
 MAX_BUDGET = 200
 N_BOOT = 2000
-# Studentized range q_{0.05, k} / sqrt(2) for the Nemenyi test (Demsar 2006).
-NEMENYI_Q05 = {
-    2: 1.960,
-    3: 2.343,
-    4: 2.569,
-    5: 2.728,
-    6: 2.850,
-    7: 2.949,
-    8: 3.031,
-    9: 3.102,
-    10: 3.164,
-}
+
+
+def nemenyi_q05(k: int) -> float:
+    """Studentized range q_{0.05, k} / sqrt(2) for the Nemenyi test (Demsar
+    2006): 2.343 for k = 3, 3.031 for k = 8."""
+    return float(stats.studentized_range.ppf(0.95, k, 1e9) / math.sqrt(2))
 
 
 def _float(value) -> float:
@@ -190,8 +190,11 @@ def rank_rows(means: dict[str, float]) -> dict[str, float]:
     return dict(zip(names, map(float, ranks)))
 
 
-def aggregate(scope_problems, per_cell, runs_by_cell, methods, rng):
+def aggregate(scope_problems, per_cell, runs_by_cell, methods):
     """Aggregated metrics of each method over ``scope_problems``."""
+    # A fresh generator per view and scope: adding an LLM or a method never
+    # changes the confidence intervals of the others.
+    rng = np.random.default_rng(0)
     out = {}
     if not scope_problems:
         return out
@@ -238,9 +241,58 @@ def aggregate(scope_problems, per_cell, runs_by_cell, methods, rng):
     friedman = None
     if k >= 3 and n >= 2:
         stat, pval = stats.friedmanchisquare(*np.array(matrix).T)
-        cd = NEMENYI_Q05.get(k, float("nan")) * math.sqrt(k * (k + 1) / (6 * n))
+        cd = nemenyi_q05(k) * math.sqrt(k * (k + 1) / (6 * n))
         friedman = {"chi2": float(stat), "p": float(pval), "cd": cd, "k": k, "n": n}
     return {"methods": out, "friedman": friedman}
+
+
+def compare_llms(llms, scopes, per_cell, methods, llm_of) -> list[dict]:
+    """Each LLM after the first against the first, per method and scope.
+
+    Paired over the problems of the scope: mean AUC@200 of each LLM, the
+    mean difference (other - first), on how many problems the other LLM is
+    better, and the Wilcoxon signed-rank p-value of the differences.
+    """
+    out = []
+    ref = llms[0] if llms else None
+    for other in llms[1:]:
+        names = {m.split(" | ", 1)[1] for m in methods if llm_of[m] == ref}
+        names &= {m.split(" | ", 1)[1] for m in methods if llm_of[m] == other}
+        for scope, ps in scopes.items():
+            for name in sorted(names):
+                a_key, b_key = f"{ref} | {name}", f"{other} | {name}"
+                pairs = [
+                    (
+                        per_cell[(a_key, p)]["auc200"]["mean"],
+                        per_cell[(b_key, p)]["auc200"]["mean"],
+                    )
+                    for p in ps
+                    if (a_key, p) in per_cell and (b_key, p) in per_cell
+                ]
+                if not pairs or len(pairs) < len(ps):
+                    continue
+                a, b = np.array(pairs).T
+                d = b - a
+                pval = (
+                    float(stats.wilcoxon(b, a).pvalue)
+                    if len(d) >= 5 and np.any(d != 0)
+                    else None
+                )
+                out.append(
+                    {
+                        "ref": ref,
+                        "other": other,
+                        "method": name,
+                        "scope": scope,
+                        "ref_auc200": float(a.mean()),
+                        "other_auc200": float(b.mean()),
+                        "delta": float(d.mean()),
+                        "other_better": int((d > 0).sum()),
+                        "problems": len(d),
+                        "wilcoxon_p": pval,
+                    }
+                )
+    return out
 
 
 def clean(obj):
@@ -261,7 +313,10 @@ def build(
 ) -> dict:
     anchors = yaml.safe_load(open(HERE / "anchors.yml"))
     problems_cfg = anchors["problems"]
-    rng = np.random.default_rng(0)
+
+    def excluded(meta) -> bool:
+        key = f'{meta["llm_name"]} | {meta["method_name"]}'
+        return meta["method_name"] in exclude or key in exclude
 
     runs_by_cell = defaultdict(list)  # (llm|method, problem) -> runs
     llm_of = {}
@@ -273,13 +328,13 @@ def build(
             {
                 "folder": rdir.name,
                 "start": progress.get("start_time"),
-                "runs": sum(r["method_name"] not in exclude for r in progress["runs"]),
+                "runs": sum(not excluded(r) for r in progress["runs"]),
                 "problems": sorted({r["problem_name"] for r in progress["runs"]}),
             }
         )
         seen_here = set()
         for meta in progress["runs"]:
-            if meta["method_name"] in exclude:
+            if excluded(meta):
                 continue
             pname = meta["problem_name"]
             if pname not in problems_cfg:
@@ -359,34 +414,45 @@ def build(
             }
         per_cell[(m, p)] = cell
 
+    # Views: all LLMs together, then each LLM on its own.
+    llms = list(dict.fromkeys(llm_of[m] for m in methods))
+    views = {"all": methods}
+    for llm in llms:
+        views[llm] = [m for m in methods if llm_of[m] == llm]
     for p in problems:
-        r = rank_rows(
-            {
-                m: per_cell[(m, p)]["auc200"]["mean"]
-                for m in methods
-                if (m, p) in per_cell
-            }
-        )
-        for m, v in r.items():
-            per_cell[(m, p)]["rank"] = v
+        for view, ms in views.items():
+            r = rank_rows(
+                {
+                    m: per_cell[(m, p)]["auc200"]["mean"]
+                    for m in ms
+                    if (m, p) in per_cell
+                }
+            )
+            for m, v in r.items():
+                per_cell[(m, p)].setdefault("rank", {})[view] = v
 
     included = [p for p in problems if problems_cfg[p].get("status", "ok") == "ok"]
     scopes = {"all": included}
     for t in anchors["types"]:
         scopes[t] = [p for p in included if problems_cfg[p]["type"] == t]
     aggregates = {
-        s: aggregate(ps, per_cell, runs_by_cell, methods, rng)
-        for s, ps in scopes.items()
+        view: {s: aggregate(ps, per_cell, runs_by_cell, ms) for s, ps in scopes.items()}
+        for view, ms in views.items()
     }
+
+    comparison = compare_llms(llms, scopes, per_cell, methods, llm_of)
 
     info_path = HERE / "methods.json"
     method_info = json.load(open(info_path)) if info_path.exists() else {}
     shown = {m.split(" | ", 1)[1] for m in methods}
     method_info = {k: v for k, v in method_info.items() if k in shown}
+    llms_path = HERE / "llms.json"
+    llm_info = json.load(open(llms_path)) if llms_path.exists() else {}
 
     data = {
         "budgets": list(BUDGETS),
         "method_info": method_info,
+        "llms": [dict(key=llm, **llm_info.get(llm, {})) for llm in llms],
         "experiments": experiments,
         "types": anchors["types"],
         "methods": [
@@ -397,6 +463,7 @@ def build(
         "scopes": scopes,
         "aggregates": aggregates,
         "cells": {f"{m}||{p}": c for (m, p), c in per_cell.items()},
+        "llm_comparison": comparison,
     }
     data = clean(data)
 
@@ -415,7 +482,8 @@ def build(
 def write_csv(data: dict, path: Path) -> None:
     import csv
 
-    cols = ["llm", "method", "problem", "type", "status", "runs", "failed_runs", "rank"]
+    cols = ["llm", "method", "problem", "type", "status", "runs", "failed_runs"]
+    cols += ["rank", "rank_all_llms"]
     for b in BUDGETS:
         cols += [
             f"auc{b}_mean",
@@ -441,7 +509,8 @@ def write_csv(data: dict, path: Path) -> None:
                 probs[p].get("status", "ok"),
                 c["runs"],
                 len(c["failed"]),
-                c.get("rank"),
+                c["rank"].get(meta[m]["llm"]),
+                c["rank"].get("all"),
             ]
             for b in BUDGETS:
                 row += [
@@ -471,23 +540,27 @@ def main():
         action="append",
         default=[],
         metavar="NAME",
-        help="leave out a method (its runs stay in the " "results); can be repeated",
+        help="leave out a method, by name or as 'LLM | method' (its runs stay "
+        "in the results); can be repeated",
     )
     args = parser.parse_args()
     data = build(args.results, args.out, tuple(args.exclude_method))
-    agg = data["aggregates"]["all"]
     print(
         f"{len(data['cells'])} cells, {len(data['problems'])} problems, "
         f"{len(data['scopes']['all'])} in the aggregate views"
     )
-    for m, r in sorted(agg["methods"].items(), key=lambda kv: kv[1]["avg_rank"]):
-        print(
-            f"  {m:32s} rank {r['avg_rank']:.2f}  AUC200 {r['auc200']['mean']:.3f}"
-            f" [{r['auc200']['lo']:.3f}, {r['auc200']['hi']:.3f}]"
-            f"  valid {r['valid_rate']:.2f}  tok/run "
-            f"{(r['tokens_in'] + r['tokens_out']) / 1e6:.2f}M"
-        )
-    print("Friedman:", agg["friedman"])
+    for view, aggs in data["aggregates"].items():
+        agg = aggs["all"]
+        print(f"View {view}:")
+        for m, r in sorted(agg["methods"].items(), key=lambda kv: kv[1]["avg_rank"]):
+            print(
+                f"  {m:36s} rank {r['avg_rank']:5.2f}  AUC200 "
+                f"{r['auc200']['mean']:.3f} [{r['auc200']['lo']:.3f}, "
+                f"{r['auc200']['hi']:.3f}]  valid {r['valid_rate']:.2f}  tok/run "
+                f"{(r['tokens_in'] + r['tokens_out']) / 1e6:.2f}M"
+                f"  failed {r['failed_runs']}"
+            )
+        print("  Friedman:", agg["friedman"])
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -176,9 +176,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -217,9 +217,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -365,9 +365,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "max_fe",
@@ -515,9 +515,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -634,9 +634,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -735,9 +735,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -867,9 +867,9 @@
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -1079,16 +1079,16 @@
   ]
  },
  "LLaMEA-5+5": {
-  "summary": "The same LLaMEA (mu+lambda) evolutionary algorithm over complete programs, configured as a (5+5) strategy with three mutation prompts: refine, new (a different algorithm) and simplify. Each offspring is made from one randomly chosen parent with one operator drawn uniformly at random. Added in the method rerun alongside the original LLaMEA row (4+12, refine only).",
+  "summary": "LLaMEA, the LLM-driven (mu+lambda) evolutionary algorithm over complete programs, configured as an elitist (5+5) strategy with LLaMEA's three default mutation prompts: refine, new (a different algorithm) and simplify. Each offspring is made from one randomly chosen parent with one operator drawn uniformly at random. This is the configuration shown for LLaMEA on the leaderboard.",
   "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
-  "implementation": "PyPI package llamea 1.6.1 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py (iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263).",
-  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200. All 140 runs logged exactly 200 evaluations.",
+  "implementation": "PyPI package llamea 1.6.1 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py. Qwen3.8-27B: iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263; Mistral Small 4: BLADE main at 8c5b837.",
+  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200. All 140 runs per LLM logged exactly 200 evaluations.",
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -1255,22 +1255,22 @@
    }
   ],
   "remarks": [
-   "Differs from the LLaMEA row in three ways at once: (5+5) instead of (4+12), three operators instead of one refine prompt, and llamea 1.6.1 instead of 1.5.0. The comparison with the LLaMEA row therefore does not isolate any one of them.",
+   "Both experiments first ran LLaMEA as a (4+12) strategy with a single refine prompt (llamea 1.5.0 for Qwen3.8-27B). The leaderboard shows the (5+5) configuration with the three default operators instead. AUC@200 of (4+12) against (5+5): 0.679 against 0.660 with Qwen3.8-27B, 0.434 against 0.467 with Mistral Small 4. The (4+12) runs are in the raw data.",
    "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\".",
-   "Run in the method rerun (2026-12-01 to 2026-12-04), same LLM, seeds, budget and problems as the first run."
+   "Qwen3.8-27B: run in the method rerun (2026-12-01 to 2026-12-04). Mistral Small 4: a separate experiment (2026-12-09 to 2026-12-11). Same seeds, budget and problems as the other methods."
   ]
  },
  "LLaMEA-HPO": {
   "summary": "LLaMEA with in-the-loop hyper-parameter optimisation (variant hpo): the LLM writes each algorithm together with a configuration space of its hyper-parameters, and the problem tunes them with SMAC before scoring the algorithm, so the LLM can spend its queries on structural changes. An elitist (5+5) strategy with three mutation prompts (refine, new, simplify); each offspring is made from one random parent with one operator drawn uniformly at random. Run on the five BBOB groups only, the problems of the suite that support HPO.",
   "reference": "N. van Stein, D. Vermetten and T. Bäck, \"In-the-loop Hyper-Parameter Optimization for LLM-Based Automated Design of Heuristics\", ACM Transactions on Evolutionary Learning and Optimization, 2025. doi:10.1145/3731567",
-  "implementation": "PyPI package llamea 1.6.1, variant llamea.LLaMEA_HPO (variant: hpo), called from the BLADE wrapper iohblade/methods/llamea.py (iohblade 1.2.2 with XAI-liacs/BLADE#263 and #264, which appends the request for a configuration space to the problem's format prompt).",
-  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200 evaluated algorithms (all 25 runs logged 200). Each evaluation includes a SMAC tuning of 100 target runs, so an evaluation takes longer; the LLM budget is the same.",
+  "implementation": "PyPI package llamea 1.6.1, variant llamea.LLaMEA_HPO (variant: hpo), called from the BLADE wrapper iohblade/methods/llamea.py (iohblade 1.2.2 with XAI-liacs/BLADE#263 and #264, which appends the request for a configuration space to the problem's format prompt) for Qwen3.8-27B; BLADE main at 8c5b837 for Mistral Small 4.",
+  "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200 evaluated algorithms (all 25 runs per LLM logged 200). Each evaluation includes a SMAC tuning of 100 target runs, so an evaluation takes longer; the LLM budget is the same.",
   "parameters": [
    {
     "name": "llm",
-    "value": "qwen3.8-27b: Qwen/Qwen3.8-27B-FP8 on vLLM, temperature 1.0, top_k 20, top_p 0.95 (server defaults), max_tokens 16384, thinking off",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
     "source": "yaml",
-    "description": "The LLM that generates every candidate (the same for all methods)."
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
    },
    {
     "name": "budget",
@@ -1450,9 +1450,9 @@
   ],
   "remarks": [
    "Only on the five BBOB groups, so it appears in the BBOB view but not in the overall aggregate or the other views.",
-   "Differs from the LLaMEA row in more than HPO: (5+5) instead of (4+12), three operators instead of one refine prompt, and llamea 1.6.1 instead of 1.5.0. The difference between the two rows is therefore not due to HPO alone.",
-   "4,974 of the 5,000 evaluated algorithms came with a configuration space.",
-   "A separate experiment (only BBOB supports HPO), with the same LLM server, seeds and budget."
+   "The same (5+5) strategy, three operators and llamea version as LLaMEA-5+5, so the difference between the two is the hyper-parameter tuning (and the request for a configuration space in the prompt).",
+   "Algorithms that came with a configuration space: 4,974 of 5,000 with Qwen3.8-27B, 4,961 of 5,000 with Mistral Small 4.",
+   "A separate experiment per LLM (only BBOB supports HPO), with the same LLM server, seeds and budget."
   ]
  }
 }
