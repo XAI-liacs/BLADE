@@ -279,7 +279,8 @@ folder; its README gives the build command.
 Downloads
 ---------
 
-- `Raw data of the Qwen3.8-27B experiments on Zenodo <https://doi.org/10.5281/zenodo.24820191>`_ (doi:10.5281/zenodo.24820191, 2.4 GB):
+- `Raw data on Zenodo <https://doi.org/10.5281/zenodo.25082696>`_ (doi:10.5281/zenodo.25082696; one
+  archive per LLM, 2.4 GB for Qwen3.8-27B and 1.1 GB for Mistral Small 4):
   every run's generated algorithms, scores, feedback and full LLM
   conversations, the experiment configurations and logs, and everything
   needed to rebuild the leaderboard.

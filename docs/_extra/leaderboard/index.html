@@ -816,7 +816,7 @@ function render() {
   if (r.view === "problem") wireLineChart(r.problem);
   const exp = DATA.experiments.map(e => `${e.folder} (started ${String(e.start).slice(0, 10)})`).join(", ");
   document.getElementById("foot").innerHTML = `<div>Data: ${esc(exp)}. Failed runs (ended early by the method) keep their best score so far.</div>
-    <div><a href="https://github.com/XAI-liacs/BLADE">BLADE on GitHub</a> · <a href="https://xai-liacs.github.io/BLADE/">Documentation</a> · <a href="https://doi.org/10.5281/zenodo.24820191">Raw data (Zenodo)</a></div>`;
+    <div><a href="https://github.com/XAI-liacs/BLADE">BLADE on GitHub</a> · <a href="https://xai-liacs.github.io/BLADE/">Documentation</a> · <a href="https://doi.org/10.5281/zenodo.25082696">Raw data (Zenodo)</a></div>`;
 }
 window.addEventListener("hashchange", () => {
   chosenBest = null;

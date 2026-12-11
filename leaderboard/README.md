@@ -45,8 +45,8 @@ the [YAML experiments guide](https://xai-liacs.github.io/BLADE/yaml_experiments.
 
 ## Build the page
 
-The raw results of the Qwen3.8-27B experiments (four folders) are on Zenodo:
-[doi:10.5281/zenodo.24820191](https://doi.org/10.5281/zenodo.24820191). Requires numpy, scipy and pyyaml (all
+The raw results (all seven folders, one archive per LLM) are on Zenodo:
+[doi:10.5281/zenodo.25082696](https://doi.org/10.5281/zenodo.25082696). Requires numpy, scipy and pyyaml (all
 installed with BLADE). With the result folders in `results/`:
 
 ```bash
