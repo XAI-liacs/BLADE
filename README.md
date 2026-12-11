@@ -40,6 +40,7 @@
 ## 🔥 News
 
 - 2026.12 ✨ **BLADE v1.3.0**: the BLADE leaderboard, LLaMEA variants (HPO, BO, SAGE, multi-objective), EoH, ReEvo, MCTS-AHD and LHNS aligned with their reference implementations, and fixed evaluators for the auto-correlation and hexagon packing problems.
+- 2026.12 🏆 **BLADE leaderboard with a second LLM**: Mistral Small 4 next to Qwen3.8-27B, with a tab that compares the LLMs method by method.
 - 2026.12 🏆 **[BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html)**: all built-in methods on the 28 problems of the `default` suite with Qwen3.8-27B, budget 200, 5 seeds; rankings, convergence curves and the best algorithms found.
 - 2026.11 ✨✨ **BLADE v1.2.0**: define experiments in YAML, use your own problems and methods without writing an experiment script, and check an experiment before spending LLM time (`iohblade init / validate / check / run`). New built-in methods **FunSearch** and **ShinkaEvolve**, reimplemented to run with any supported LLM.
 - 2025.03 ✨✨ **BLADE v0.0.1 released**!
@@ -205,20 +206,24 @@ For the final validation **BLADE** uses [**IOHprofiler**](https://iohprofiler.gi
 
 ## 🏆 Leaderboard
 
-The [BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html) compares the built-in methods on the 28 problems of the `default` suite (BBOB, AlphaEvolve mathematics, combinatorial optimisation) with the same LLM (Qwen3.8-27B), budget (200 evaluated algorithms) and seeds (5). Scores are normalized per problem with fixed anchors (0 = the example in the prompt, 1 = the reference value), so new methods and LLMs can be added without changing earlier results.
+The [BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html) compares the built-in methods on the 28 problems of the `default` suite (BBOB, AlphaEvolve mathematics, combinatorial optimisation) with the same budget (200 evaluated algorithms) and seeds (5), once with each LLM (Qwen3.8-27B and Mistral Small 4). Scores are normalized per problem with fixed anchors (0 = the example in the prompt, 1 = the reference value), so new methods and LLMs can be added without changing earlier results.
 
-| Method | Mean rank | AUC@200 (all 28 problems) |
-|---|---|---|
-| LLaMEA | 2.50 | 0.679 |
-| EoH | 3.36 | 0.632 |
-| MCTS-AHD | 3.54 | 0.630 |
-| FunSearch | 4.43 | 0.602 |
-| ShinkaEvolve | 4.79 | 0.593 |
-| ReEvo | 5.46 | 0.532 |
-| RandomSearch | 5.79 | 0.554 |
-| LHNS-VNS | 6.14 | 0.500 |
+Mean rank among the 8 methods of the same LLM, and AUC@200 over all 28 problems:
 
-The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/); the raw data (all runs, including every generated algorithm and LLM conversation) is on [Zenodo](https://doi.org/10.5281/zenodo.24820191).
+| Method | Qwen3.8-27B rank | AUC@200 | Mistral Small 4 rank | AUC@200 |
+|---|---|---|---|---|
+| LLaMEA | 2.89 | 0.660 | 3.27 | 0.467 |
+| EoH | 3.25 | 0.632 | 2.91 | 0.477 |
+| MCTS-AHD | 3.54 | 0.630 | 4.45 | 0.418 |
+| FunSearch | 4.39 | 0.602 | 5.39 | 0.388 |
+| ShinkaEvolve | 4.71 | 0.593 | 5.36 | 0.394 |
+| ReEvo | 5.43 | 0.532 | 4.52 | 0.417 |
+| RandomSearch | 5.71 | 0.554 | 4.43 | 0.423 |
+| LHNS-VNS | 6.07 | 0.500 | 5.68 | 0.366 |
+
+Every method scores lower with Mistral Small 4.
+
+The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/); the raw data (all runs, including every generated algorithm and LLM conversation) is on [Zenodo](https://doi.org/10.5281/zenodo.25082696).
 
 ## 🎁 Installation
 

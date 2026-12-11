@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Mistral Small 4: LLaMEA (5+5) with the three default
+# mutation operators (refine, new, simplify), on the full `default` suite.
+# The same configuration as LLaMEA-5+5 in leaderboard-methods.yml (Qwen).
+# Added while leaderboard-mistral-small-4.yml was running, because LLaMEA
+# (4+12, refine only) produced much invalid code with this LLM. LLM
+# settings, seeds, budget and problems as in leaderboard-mistral-small-4.yml.
+# n_jobs 25: takes the slots of the finished HPO experiment (103 + 25 = 128).
+#
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-mistral-small-4-llamea55.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-mistral-small-4-llamea55
+  output_dir: ../results/leaderboard-mistral-small-4-llamea55
+  runs: 5
+  budget: 200
+  n_jobs: 25
+  log_level: INFO
+
+llms:
+  mistral-small-4:
+    provider: openai
+    model: mistral-small-4
+    params:
+      base_url: "http://localhost:8436/v1"
+      temperature: 0.7
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        reasoning_effort: none
+
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: mistral-small-4
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}

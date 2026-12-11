@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Mistral Small 4: LLaMEA-HPO on the five BBOB groups,
+# as leaderboard-hpo.yml for Qwen (LLaMEA 5+5 with refine/new/simplify
+# operators and SMAC tuning; eval_timeout 1000 s). LLM settings as in
+# leaderboard-mistral-small-4.yml. n_jobs 25 + 103 = 128 runs in parallel,
+# as for Qwen.
+#
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-mistral-small-4-hpo.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-mistral-small-4-hpo
+  output_dir: ../results/leaderboard-mistral-small-4-hpo
+  runs: 5
+  budget: 200
+  n_jobs: 25
+  log_level: INFO
+
+llms:
+  mistral-small-4:
+    provider: openai
+    model: mistral-small-4
+    params:
+      base_url: "http://localhost:8436/v1"
+      temperature: 0.7
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        reasoning_effort: none
+
+methods:
+  - type: llamea
+    name: "LLaMEA-HPO"
+    llm: mistral-small-4
+    params:
+      variant: hpo
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, eval_timeout: 1000}
