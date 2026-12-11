@@ -42,22 +42,25 @@ elitist (5+5) strategy with the refine, new and simplify operators); the
 
 Run one with `uv run iohblade run leaderboard/configs/<config>.yml` (see
 the [YAML experiments guide](https://xai-liacs.github.io/BLADE/yaml_experiments.html)).
+`output_dir` is relative to the config file, so every experiment writes its
+results folder to `leaderboard/results/`.
 
 ## Build the page
 
 The raw results (all seven folders, one archive per LLM) are on Zenodo:
 [doi:10.5281/zenodo.25082696](https://doi.org/10.5281/zenodo.25082696). Requires numpy, scipy and pyyaml (all
-installed with BLADE). With the result folders in `results/`:
+installed with BLADE). With the result folders in `leaderboard/results/`, where
+the configs write them (unpack the Zenodo archives' `results/` folders there):
 
 ```bash
 uv run python leaderboard/build_leaderboard.py \
-  results/leaderboard-qwen3.8-27b \
-  results/leaderboard-qwen3.8-27b-evalfix \
-  results/leaderboard-qwen3.8-27b-methods \
-  results/leaderboard-qwen3.8-27b-hpo \
-  results/leaderboard-mistral-small-4 \
-  results/leaderboard-mistral-small-4-hpo \
-  results/leaderboard-mistral-small-4-llamea55 \
+  leaderboard/results/leaderboard-qwen3.8-27b \
+  leaderboard/results/leaderboard-qwen3.8-27b-evalfix \
+  leaderboard/results/leaderboard-qwen3.8-27b-methods \
+  leaderboard/results/leaderboard-qwen3.8-27b-hpo \
+  leaderboard/results/leaderboard-mistral-small-4 \
+  leaderboard/results/leaderboard-mistral-small-4-hpo \
+  leaderboard/results/leaderboard-mistral-small-4-llamea55 \
   --exclude-method "qwen3.8-27b | LLaMEA" \
   --exclude-method "mistral-small-4 | LLaMEA" \
   --rename "LLaMEA-5+5=LLaMEA" \
