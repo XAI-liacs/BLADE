@@ -35,9 +35,9 @@ mistralai/Mistral-Small-4-119B-2603-NVFP4 (BLADE main at 8c5b837):
 | `configs/leaderboard-mistral-small-4-hpo.yml` | `leaderboard-mistral-small-4-hpo` | LLaMEA-HPO on the 5 BBOB groups. |
 | `configs/leaderboard-mistral-small-4-llamea55.yml` | `leaderboard-mistral-small-4-llamea55` | LLaMEA-5+5. |
 
-The leaderboard shows LLaMEA as LLaMEA-5+5 (an elitist (5+5) strategy with
-the refine, new and simplify operators) for both LLMs; the (4+12) runs stay
-in the raw data. `scripts/` holds the run scripts of the Mistral experiment
+For both LLMs the leaderboard's LLaMEA is the LLaMEA-5+5 configuration (an
+elitist (5+5) strategy with the refine, new and simplify operators); the
+(4+12) runs stay in the raw data. `scripts/` holds the run scripts of the Mistral experiment
 (`start_vllm.sh` starts the server, `run_full.sh` runs a config).
 
 Run one with `uv run iohblade run leaderboard/configs/<config>.yml` (see
@@ -60,6 +60,7 @@ uv run python leaderboard/build_leaderboard.py \
   results/leaderboard-mistral-small-4-llamea55 \
   --exclude-method "qwen3.8-27b | LLaMEA" \
   --exclude-method "mistral-small-4 | LLaMEA" \
+  --rename "LLaMEA-5+5=LLaMEA" \
   -o leaderboard/build
 cp leaderboard/build/leaderboard.html docs/_extra/leaderboard/index.html
 cp leaderboard/build/metrics.csv docs/_extra/leaderboard/metrics.csv
@@ -68,7 +69,7 @@ cp leaderboard/build/metrics.csv docs/_extra/leaderboard/metrics.csv
 The order of the folders matters: a later folder replaces the earlier
 folders' runs of the same method and problem. `--exclude-method` takes a
 method name (all LLMs) or `"LLM | method"`; here it leaves out the (4+12)
-LLaMEA runs. This reproduces the published
+LLaMEA runs, and `--rename` then shows the (5+5) runs as LLaMEA. This reproduces the published
 page byte for byte. The build also writes `leaderboard_data.json`, all data
 of the page.
 

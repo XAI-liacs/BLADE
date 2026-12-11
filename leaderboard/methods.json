@@ -1,173 +1,4 @@
 {
- "LLaMEA": {
-  "summary": "LLaMEA is an LLM-driven (mu+lambda) evolutionary algorithm over complete programs. It asks the LLM for an initial population of algorithms, then repeatedly picks parents, shows the LLM the current population summary plus the parent's code, evaluation feedback and errors, and asks it to refine the parent. The best n_parents of parents plus offspring survive (elitism).",
-  "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
-  "implementation": "PyPI package llamea 1.5.0 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py.",
-  "budget_mapping": "4 initial individuals (n_parents), then generations of 12 offspring while fewer than 200 individuals exist: 4 + 16 x 12 = 196 after 16 generations, so a 17th generation is started; its first 4 offspring are evaluated and BLADE's budget check stops the other 8 (their LLM query returns 'Budget exhausted.' and they get the worst fitness without evaluation). Effective: 200 LLM generations and 200 evaluations over 17 generations (verified: 200 log entries and 200 prompts in run-LLaMEA-...-BBOB-g1-10d-0-1).",
-  "parameters": [
-   {
-    "name": "llm",
-    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
-    "source": "yaml",
-    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
-   },
-   {
-    "name": "budget",
-    "value": 200,
-    "source": "yaml",
-    "description": "Maximum number of evaluated algorithms per run (experiment.budget); LLaMEA loops while its run history holds fewer than this."
-   },
-   {
-    "name": "n_parents",
-    "value": 4,
-    "source": "yaml",
-    "description": "Population size mu: number of initial individuals and of survivors kept each generation (library default 5)."
-   },
-   {
-    "name": "n_offspring",
-    "value": 12,
-    "source": "yaml",
-    "description": "Offspring lambda generated per generation (library default 5)."
-   },
-   {
-    "name": "elitism",
-    "value": true,
-    "source": "yaml",
-    "description": "Plus-selection: survivors are the best n_parents of parents and offspring together (truncation by fitness)."
-   },
-   {
-    "name": "role_prompt",
-    "value": "You are an excellent Python programmer.",
-    "source": "set by BLADE",
-    "description": "Prepended to every prompt; replaces the library default 'You are a highly skilled computer scientist and Python expert.'"
-   },
-   {
-    "name": "task_prompt / example_prompt / output_format_prompt",
-    "value": "the problem's task_prompt, example_prompt and format_prompt",
-    "source": "set by BLADE",
-    "description": "Initial prompt = role + task + example + format; mutation prompt = role + task + population summary + selected parent (description, code, feedback, error) + operator prompt + format."
-   },
-   {
-    "name": "operators",
-    "value": [
-     {
-      "name": "mutation",
-      "prompt": "Refine the strategy of the selected solution to improve it.",
-      "weight": 1.0,
-      "number_of_parents": 1
-     }
-    ],
-    "source": "library default",
-    "description": "With no operators given, LLaMEA 1.5.0 uses this single one-parent refine operator for every offspring; there is no crossover and no separate 'generate a new / different algorithm' prompt."
-   },
-   {
-    "name": "operator_weight_updater",
-    "value": "DefaultWeightUpdater (weights stay 1.0)",
-    "source": "library default",
-    "description": "Operator weights never adapt; irrelevant here since there is a single operator."
-   },
-   {
-    "name": "parent_selection",
-    "value": "random",
-    "source": "library default",
-    "description": "Each offspring's parent is drawn uniformly at random, with replacement, from the current population of 4."
-   },
-   {
-    "name": "tournament_size",
-    "value": 3,
-    "source": "library default",
-    "description": "Only used with tournament parent selection, so not active."
-   },
-   {
-    "name": "adaptive_mutation",
-    "value": false,
-    "source": "library default",
-    "description": "No power-law 'change X% of the code' mutation-rate control."
-   },
-   {
-    "name": "adaptive_prompt",
-    "value": false,
-    "source": "library default",
-    "description": "The task prompt is not co-evolved."
-   },
-   {
-    "name": "feature_guided_mutation",
-    "value": false,
-    "source": "library default",
-    "description": "No AST-feature / XGBoost / TreeSHAP guidance in mutation prompts."
-   },
-   {
-    "name": "diff_mode",
-    "value": false,
-    "source": "library default",
-    "description": "The LLM writes complete code, not SEARCH/REPLACE diffs."
-   },
-   {
-    "name": "HPO",
-    "value": false,
-    "source": "library default",
-    "description": "No configuration space is asked for or tuned (no in-the-loop hyper-parameter optimisation)."
-   },
-   {
-    "name": "niching",
-    "value": null,
-    "source": "library default",
-    "description": "No fitness sharing, clearing, novelty search or MAP-Elites; niche_radius (0.5), novelty_k (5), map_elites_bins etc. are therefore inactive."
-   },
-   {
-    "name": "multi_objective",
-    "value": false,
-    "source": "library default",
-    "description": "Single-objective selection on the scalar fitness."
-   },
-   {
-    "name": "evaluate_population",
-    "value": false,
-    "source": "library default",
-    "description": "Each individual is evaluated on its own right after generation."
-   },
-   {
-    "name": "minimization",
-    "value": "problem.minimisation (False for BBOB, True for e.g. TSP/CVRP/Steiner tree)",
-    "source": "set by BLADE",
-    "description": "Optimisation direction taken from the problem."
-   },
-   {
-    "name": "worst fitness for failures",
-    "value": "-inf (maximisation) / +inf (minimisation)",
-    "source": "library default",
-    "description": "Individuals whose generation or evaluation fails get this fitness and stay in the history; they still appear in the population summary (Score: -inf)."
-   },
-   {
-    "name": "max_workers",
-    "value": 1,
-    "source": "set by BLADE",
-    "description": "Offspring are generated and evaluated sequentially (parallelism is across runs in BLADE instead)."
-   },
-   {
-    "name": "eval_timeout",
-    "value": 3600,
-    "source": "library default",
-    "description": "Only used as a joblib timeout, which does not apply with max_workers=1; the effective per-evaluation timeout is the problem's eval_timeout in BLADE (e.g. 500 s for BBOB-g1-10d)."
-   },
-   {
-    "name": "parallel_backend",
-    "value": "loky",
-    "source": "library default",
-    "description": "Not used in practice with max_workers=1."
-   },
-   {
-    "name": "_random",
-    "value": false,
-    "source": "library default",
-    "description": "Debug random-search mode is off."
-   }
-  ],
-  "remarks": [
-   "With no operators set, LLaMEA 1.5.0 creates every offspring with one single-parent prompt (\"Refine the strategy of the selected solution to improve it.\"); there is no crossover and no \"new algorithm\" prompt.",
-   "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\"; adaptive mutation, niching, HPO and diff mode are off."
-  ]
- },
  "RandomSearch": {
   "summary": "Baseline that asks the LLM 200 times, independently, to write an algorithm from the same problem prompt, evaluates each, and returns the best. There is no feedback, population or memory between samples.",
   "reference": null,
@@ -1078,8 +909,8 @@
    "BLADE's own port, adapted from ShinkaEvolve 0.0.8: novelty rejection, meta-recommendations, migration and text feedback are off, and the LLM bandit has a single model to choose from."
   ]
  },
- "LLaMEA-5+5": {
-  "summary": "LLaMEA, the LLM-driven (mu+lambda) evolutionary algorithm over complete programs, configured as an elitist (5+5) strategy with LLaMEA's three default mutation prompts: refine, new (a different algorithm) and simplify. Each offspring is made from one randomly chosen parent with one operator drawn uniformly at random. This is the configuration shown for LLaMEA on the leaderboard.",
+ "LLaMEA": {
+  "summary": "LLaMEA, the LLM-driven (mu+lambda) evolutionary algorithm over complete programs, configured as an elitist (5+5) strategy with LLaMEA's three default mutation prompts: refine, new (a different algorithm) and simplify. Each offspring is made from one randomly chosen parent with one operator drawn uniformly at random. In the raw data its runs are named LLaMEA-5+5.",
   "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
   "implementation": "PyPI package llamea 1.6.1 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py. Qwen3.8-27B: iohblade 1.2.2 with the method fixes of XAI-liacs/BLADE#263; Mistral Small 4: BLADE main at 8c5b837.",
   "budget_mapping": "5 initial individuals, then generations of 5 offspring: 5 + 39 x 5 = 200. All 140 runs per LLM logged exactly 200 evaluations.",
@@ -1450,9 +1281,178 @@
   ],
   "remarks": [
    "Only on the five BBOB groups, so it appears in the BBOB view but not in the overall aggregate or the other views.",
-   "The same (5+5) strategy, three operators and llamea version as LLaMEA-5+5, so the difference between the two is the hyper-parameter tuning (and the request for a configuration space in the prompt).",
+   "The same (5+5) strategy, three operators and llamea version as LLaMEA, so the difference between the two is the hyper-parameter tuning (and the request for a configuration space in the prompt).",
    "Algorithms that came with a configuration space: 4,974 of 5,000 with Qwen3.8-27B, 4,961 of 5,000 with Mistral Small 4.",
    "A separate experiment per LLM (only BBOB supports HPO), with the same LLM server, seeds and budget."
+  ]
+ },
+ "LLaMEA-4+12": {
+  "summary": "Not shown on the leaderboard: the first LLaMEA configuration of both experiments, a (4+12) strategy with a single refine prompt. Its runs are in the raw data under the name LLaMEA. LLaMEA is an LLM-driven (mu+lambda) evolutionary algorithm over complete programs. It asks the LLM for an initial population of algorithms, then repeatedly picks parents, shows the LLM the current population summary plus the parent's code, evaluation feedback and errors, and asks it to refine the parent. The best n_parents of parents plus offspring survive (elitism).",
+  "reference": "N. van Stein and T. Bäck, \"LLaMEA: A Large Language Model Evolutionary Algorithm for Automatically Generating Metaheuristics\", IEEE Transactions on Evolutionary Computation 29(2):331-345, 2025. doi:10.1109/TEVC.2024.3497793, https://arxiv.org/abs/2405.20132",
+  "implementation": "PyPI package llamea 1.5.0 (https://github.com/XAI-liacs/LLaMEA), class llamea.LLaMEA, called from the BLADE wrapper iohblade/methods/llamea.py.",
+  "budget_mapping": "4 initial individuals (n_parents), then generations of 12 offspring while fewer than 200 individuals exist: 4 + 16 x 12 = 196 after 16 generations, so a 17th generation is started; its first 4 offspring are evaluated and BLADE's budget check stops the other 8 (their LLM query returns 'Budget exhausted.' and they get the worst fitness without evaluation). Effective: 200 LLM generations and 200 evaluations over 17 generations (verified: 200 log entries and 200 prompts in run-LLaMEA-...-BBOB-g1-10d-0-1).",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b or mistral-small-4 (see the LLMs section above for their settings)",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Maximum number of evaluated algorithms per run (experiment.budget); LLaMEA loops while its run history holds fewer than this."
+   },
+   {
+    "name": "n_parents",
+    "value": 4,
+    "source": "yaml",
+    "description": "Population size mu: number of initial individuals and of survivors kept each generation (library default 5)."
+   },
+   {
+    "name": "n_offspring",
+    "value": 12,
+    "source": "yaml",
+    "description": "Offspring lambda generated per generation (library default 5)."
+   },
+   {
+    "name": "elitism",
+    "value": true,
+    "source": "yaml",
+    "description": "Plus-selection: survivors are the best n_parents of parents and offspring together (truncation by fitness)."
+   },
+   {
+    "name": "role_prompt",
+    "value": "You are an excellent Python programmer.",
+    "source": "set by BLADE",
+    "description": "Prepended to every prompt; replaces the library default 'You are a highly skilled computer scientist and Python expert.'"
+   },
+   {
+    "name": "task_prompt / example_prompt / output_format_prompt",
+    "value": "the problem's task_prompt, example_prompt and format_prompt",
+    "source": "set by BLADE",
+    "description": "Initial prompt = role + task + example + format; mutation prompt = role + task + population summary + selected parent (description, code, feedback, error) + operator prompt + format."
+   },
+   {
+    "name": "operators",
+    "value": [
+     {
+      "name": "mutation",
+      "prompt": "Refine the strategy of the selected solution to improve it.",
+      "weight": 1.0,
+      "number_of_parents": 1
+     }
+    ],
+    "source": "library default",
+    "description": "With no operators given, LLaMEA 1.5.0 uses this single one-parent refine operator for every offspring; there is no crossover and no separate 'generate a new / different algorithm' prompt."
+   },
+   {
+    "name": "operator_weight_updater",
+    "value": "DefaultWeightUpdater (weights stay 1.0)",
+    "source": "library default",
+    "description": "Operator weights never adapt; irrelevant here since there is a single operator."
+   },
+   {
+    "name": "parent_selection",
+    "value": "random",
+    "source": "library default",
+    "description": "Each offspring's parent is drawn uniformly at random, with replacement, from the current population of 4."
+   },
+   {
+    "name": "tournament_size",
+    "value": 3,
+    "source": "library default",
+    "description": "Only used with tournament parent selection, so not active."
+   },
+   {
+    "name": "adaptive_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No power-law 'change X% of the code' mutation-rate control."
+   },
+   {
+    "name": "adaptive_prompt",
+    "value": false,
+    "source": "library default",
+    "description": "The task prompt is not co-evolved."
+   },
+   {
+    "name": "feature_guided_mutation",
+    "value": false,
+    "source": "library default",
+    "description": "No AST-feature / XGBoost / TreeSHAP guidance in mutation prompts."
+   },
+   {
+    "name": "diff_mode",
+    "value": false,
+    "source": "library default",
+    "description": "The LLM writes complete code, not SEARCH/REPLACE diffs."
+   },
+   {
+    "name": "HPO",
+    "value": false,
+    "source": "library default",
+    "description": "No configuration space is asked for or tuned (no in-the-loop hyper-parameter optimisation)."
+   },
+   {
+    "name": "niching",
+    "value": null,
+    "source": "library default",
+    "description": "No fitness sharing, clearing, novelty search or MAP-Elites; niche_radius (0.5), novelty_k (5), map_elites_bins etc. are therefore inactive."
+   },
+   {
+    "name": "multi_objective",
+    "value": false,
+    "source": "library default",
+    "description": "Single-objective selection on the scalar fitness."
+   },
+   {
+    "name": "evaluate_population",
+    "value": false,
+    "source": "library default",
+    "description": "Each individual is evaluated on its own right after generation."
+   },
+   {
+    "name": "minimization",
+    "value": "problem.minimisation (False for BBOB, True for e.g. TSP/CVRP/Steiner tree)",
+    "source": "set by BLADE",
+    "description": "Optimisation direction taken from the problem."
+   },
+   {
+    "name": "worst fitness for failures",
+    "value": "-inf (maximisation) / +inf (minimisation)",
+    "source": "library default",
+    "description": "Individuals whose generation or evaluation fails get this fitness and stay in the history; they still appear in the population summary (Score: -inf)."
+   },
+   {
+    "name": "max_workers",
+    "value": 1,
+    "source": "set by BLADE",
+    "description": "Offspring are generated and evaluated sequentially (parallelism is across runs in BLADE instead)."
+   },
+   {
+    "name": "eval_timeout",
+    "value": 3600,
+    "source": "library default",
+    "description": "Only used as a joblib timeout, which does not apply with max_workers=1; the effective per-evaluation timeout is the problem's eval_timeout in BLADE (e.g. 500 s for BBOB-g1-10d)."
+   },
+   {
+    "name": "parallel_backend",
+    "value": "loky",
+    "source": "library default",
+    "description": "Not used in practice with max_workers=1."
+   },
+   {
+    "name": "_random",
+    "value": false,
+    "source": "library default",
+    "description": "Debug random-search mode is off."
+   }
+  ],
+  "remarks": [
+   "With no operators set, LLaMEA 1.5.0 creates every offspring with one single-parent prompt (\"Refine the strategy of the selected solution to improve it.\"); there is no crossover and no \"new algorithm\" prompt.",
+   "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\"; adaptive mutation, niching, HPO and diff mode are off."
   ]
  }
 }

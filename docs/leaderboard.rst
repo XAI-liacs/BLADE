@@ -36,7 +36,7 @@ then averaged.
      - Valid code
      - Tokens / run
      - Failed runs
-   * - LLaMEA-5+5
+   * - LLaMEA
      - 2.89
      - 0.660 [0.649, 0.670]
      - 67%
@@ -101,7 +101,7 @@ then averaged.
      - 60%
      - 0.50M
      - 0
-   * - LLaMEA-5+5
+   * - LLaMEA
      - 3.27
      - 0.467 [0.449, 0.486]
      - 50%
@@ -155,7 +155,7 @@ with Qwen3.8-27B: the mean AUC@200 over the eight methods is 0.419 against
 (FunSearch), significant for each method (Wilcoxon signed-rank over the 28
 problems, p < 0.01). Mistral Small 4 also writes less valid code (39-69%
 against 59-85%). The order of the methods changes too: EoH leads with
-Mistral Small 4, LLaMEA-5+5 with Qwen3.8-27B.
+Mistral Small 4, LLaMEA with Qwen3.8-27B.
 
 Per problem type (mean rank on AUC@200, best three):
 
@@ -163,11 +163,11 @@ Per problem type (mean rank on AUC@200, best three):
   ShinkaEvolve 3.0, EoH 4.0. Mistral Small 4: EoH 2.8, LLaMEA-HPO 3.0,
   RandomSearch 3.4. LLaMEA-HPO (LLaMEA with in-the-loop hyper-parameter
   tuning by SMAC) runs only on these problems.
-- **AlphaEvolve mathematics** (17 problems): Qwen3.8-27B: LLaMEA-5+5 2.65,
-  EoH 3.35, MCTS-AHD 3.71. Mistral Small 4: EoH 2.79, LLaMEA-5+5 3.68,
+- **AlphaEvolve mathematics** (17 problems): Qwen3.8-27B: LLaMEA 2.65,
+  EoH 3.35, MCTS-AHD 3.71. Mistral Small 4: EoH 2.79, LLaMEA 3.68,
   ReEvo 4.26.
-- **Combinatorial optimisation** (6 problems): Qwen3.8-27B: LLaMEA-5+5
-  1.83, MCTS-AHD 2.00, EoH 3.00. Mistral Small 4: LLaMEA-5+5 2.50,
+- **Combinatorial optimisation** (6 problems): Qwen3.8-27B: LLaMEA
+  1.83, MCTS-AHD 2.00, EoH 3.00. Mistral Small 4: LLaMEA 2.50,
   FunSearch 3.00, EoH 3.83.
 
 Set-up
@@ -186,8 +186,8 @@ Set-up
   combinatorial problems (Steiner trees, graph colouring, TSP, CVRP).
 - **Methods:** the built-in methods (see :doc:`methods_overview`) with their
   default settings. Exceptions: LLaMEA runs as an elitist (5+5) strategy
-  with its three default mutation prompts (refine, new, simplify), shown as
-  LLaMEA-5+5, and LHNS uses its VNS variant. The leaderboard's *Methods* tab
+  with its three default mutation prompts (refine, new, simplify), and LHNS
+  uses its VNS variant. The leaderboard's *Methods* tab
   lists every parameter as it ran.
 - **Budget:** 200 evaluated algorithms per run, 5 seeds (0-4) per method and
   problem.
@@ -219,7 +219,7 @@ The experiment is an ordinary YAML experiment (:doc:`yaml_experiments`):
            chat_template_kwargs: {enable_thinking: false}
    methods:
      - type: llamea
-       name: LLaMEA-5+5
+       name: LLaMEA
        llm: qwen3.8-27b
        params:
          n_parents: 5

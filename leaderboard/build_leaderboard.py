@@ -11,12 +11,13 @@ per-run ``log.jsonl`` and ``conversationlog.jsonl``) and the fixed anchors in
 Usage::
 
     python build_leaderboard.py RESULTS_DIR [RESULTS_DIR ...] [-o OUT_DIR]
-        [--exclude-method NAME ...]
+        [--exclude-method NAME ...] [--rename OLD=NEW ...]
 
 A later RESULTS_DIR replaces the runs of an earlier one for the same method
 and problem (e.g. a rerun after a fix). ``--exclude-method`` leaves a
 method out of the page (its runs stay in the results): ``NAME`` is a method
-name (all LLMs) or ``"LLM | method"`` (that LLM only).
+name (all LLMs) or ``"LLM | method"`` (that LLM only). ``--rename`` shows
+a method under another name (applied after the exclusions).
 
 Every view is computed per LLM (methods ranked against the other methods
 with the same LLM) and for all LLMs together (every LLM-method pair ranked
@@ -309,8 +310,12 @@ def clean(obj):
 
 
 def build(
-    results_dirs: list[Path], out_dir: Path, exclude: tuple[str, ...] = ()
+    results_dirs: list[Path],
+    out_dir: Path,
+    exclude: tuple[str, ...] = (),
+    rename: dict[str, str] | None = None,
 ) -> dict:
+    rename = rename or {}
     anchors = yaml.safe_load(open(HERE / "anchors.yml"))
     problems_cfg = anchors["problems"]
 
@@ -347,7 +352,8 @@ def build(
                 error=meta.get("error"),
                 log_dir=meta["log_dir"],
             )
-            key = f'{meta["llm_name"]} | {meta["method_name"]}'
+            method = rename.get(meta["method_name"], meta["method_name"])
+            key = f'{meta["llm_name"]} | {method}'
             llm_of[key] = meta["llm_name"]
             cell_key = (key, pname)
             if cell_key not in seen_here:
@@ -543,8 +549,16 @@ def main():
         help="leave out a method, by name or as 'LLM | method' (its runs stay "
         "in the results); can be repeated",
     )
+    parser.add_argument(
+        "--rename",
+        action="append",
+        default=[],
+        metavar="OLD=NEW",
+        help="show method OLD as NEW (after the exclusions); can be repeated",
+    )
     args = parser.parse_args()
-    data = build(args.results, args.out, tuple(args.exclude_method))
+    rename = dict(r.split("=", 1) for r in args.rename)
+    data = build(args.results, args.out, tuple(args.exclude_method), rename)
     print(
         f"{len(data['cells'])} cells, {len(data['problems'])} problems, "
         f"{len(data['scopes']['all'])} in the aggregate views"
