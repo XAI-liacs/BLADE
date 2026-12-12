@@ -1,6 +1,7 @@
 """Human-designed reference algorithms of the MO algorithm-discovery study.
 
-BIPOP-CMA-ES (modcma) and L-SHADE (modde), evaluated exactly as the
+BIPOP-CMA-ES (modcma) and L-SHADE (modde, initial population 50 = 5·D
+instead of the preset 18·D, see tune_lshade.py), evaluated exactly as the
 generated algorithms: ``BBOB_Pair``'s training instances, 10-D, budget
 2000·D, AOCC from the same logger, seeded per run. Each algorithm gets 5
 repetitions (base seeds 0-4) on every (function, instance set) that the 15
@@ -36,6 +37,8 @@ from run_main import PAIRS  # noqa: E402
 
 DIM = 10
 REPS = 5
+# Initial L-SHADE population, chosen with tune_lshade.py (preset: 18·D).
+LSHADE_LAMBDA0 = 50  # 5·D; tune_lshade.py, lshade_tuning*.csv
 
 
 class BIPOPCMAES:
@@ -67,9 +70,14 @@ class BIPOPCMAES:
 
 
 class LSHADE:
-    """L-SHADE (modde preset: 18·D initial population, linear reduction)."""
+    """L-SHADE (modde preset, linear population reduction).
+
+    ``lambda0`` is the initial population size; ``None`` keeps the preset's
+    18·D. ``tune_lshade.py`` chooses it for this budget.
+    """
 
     seed = None
+    lambda0 = LSHADE_LAMBDA0
 
     def __init__(self, budget, dim):
         self.budget, self.dim = budget, dim
@@ -85,21 +93,30 @@ class LSHADE:
             ub=np.asarray(func.bounds.ub),
             preset="L-SHADE",
             seed=self.seed,
+            **({"lambda0": self.lambda0} if self.lambda0 else {}),
         )
 
 
 ALGORITHMS = {"BIPOP-CMA-ES": BIPOPCMAES, "L-SHADE": LSHADE}
 
 
-def run_one(alg_name, fid, iid, rep):
+def run_one(alg_name, fid, iid, rep, **attrs):
+    """AOCC of one run; ``attrs`` override class attributes (``lambda0``)."""
     seed = run_seed(rep, fid, iid, DIM)
     np.random.seed(seed)
-    alg = type(alg_name, (ALGORITHMS[alg_name],), {"seed": seed})
+    alg = type(alg_name, (ALGORITHMS[alg_name],), {"seed": seed, **attrs})
     problem = BBOB_Pair(
         fid_a=fid, fid_b=fid, objective="a", dims=[DIM], budget_factor=2000
     )
     aocc = float(problem._run_once(alg, fid, iid, DIM, {}))
-    return {"algorithm": alg_name, "fid": fid, "iid": iid, "rep": rep, "aocc": aocc}
+    return {
+        "algorithm": alg_name,
+        "fid": fid,
+        "iid": iid,
+        "rep": rep,
+        "aocc": aocc,
+        **attrs,
+    }
 
 
 def tasks():

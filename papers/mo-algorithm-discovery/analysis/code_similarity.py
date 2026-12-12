@@ -11,7 +11,8 @@ directions, since CodeBLEU is not symmetric). Writes, each as ``{"rows",
 "meta"}`` JSON with this script's text in ``meta``:
 
 * ``sim_members.json``: the algorithms on the pooled front of each pair
-  (index in order of the score on function A, name, run, scores);
+  (index in order of the score on function A, short id ``r<run>.c<call>``
+  (line ``call`` of that run's ``log.jsonl``), name, run, scores);
 * ``sim_matrix.json``: CodeBLEU of every two pooled-front algorithms;
 * ``sim_summary.json``: per pair, the mean CodeBLEU of two run-front
   algorithms from the same run and from different runs, of two pooled-front
@@ -82,6 +83,7 @@ def front_members(results: Path) -> pd.DataFrame:
                     "pair": pair,
                     "run": run,
                     "name": r["name"],
+                    "call": int(r["index"]) + 1,
                     "a": r.obj_a,
                     "b": r.obj_b,
                     "code": r.code,
@@ -161,8 +163,10 @@ def main():
         {
             "pair": r.pair,
             "idx": int(r.idx),
+            "id": f"r{int(r.run)}.c{int(r.call)}",
             "name": r["name"],
             "run": int(r.run),
+            "call": int(r.call),
             "a": round(r.a, 5),
             "b": round(r.b, 5),
         }

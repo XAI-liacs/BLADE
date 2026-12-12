@@ -11,8 +11,10 @@ Reads ``main/shard-*`` (LLaMEA-MO), ``baselines/rs`` (RandomSearch) and
 
 * ``points.json``: every valid candidate (finite score on both functions) of
   the MO and RS runs, and the best candidate of each SO-mean run, with its
-  scores, generation, name, whether it is on its own run's front and on the
-  front pooled over all runs of that method and pair;
+  scores, generation, name, short id (``r<run>.c<call>``, ``so<run>.c<call>``
+  for LLaMEA-SO: line ``call`` of that run's ``log.jsonl``), whether it is on
+  its own run's front and on the front pooled over all runs of that method
+  and pair;
 * ``runs.json``: per run: hypervolume (raw and normalised), front size,
   distinct front points, valid share, best score per function;
 * ``progress.json``: per run, the hypervolume of the front so far after every
@@ -116,6 +118,7 @@ def main():
                         "pair": pair,
                         "run": k,
                         "call": int(row["index"]) + 1,
+                        "id": f"r{k}.c{int(row['index']) + 1}",
                         "gen": int(finite(row.generation))
                         if not math.isnan(finite(row.generation))
                         else None,
@@ -177,6 +180,7 @@ def main():
                     "pair": pair_of(problem),
                     "run": k,
                     "call": entry[0] + 1,
+                    "id": f"so{k}.c{entry[0] + 1}",
                     "gen": int(finite(entry[1].get("generation"))),
                     "name": entry[1].get("name"),
                     "a": round(aucs["obj_a"], 5),
