@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# Trial before the full Qwen3.5-9B leaderboard runs: the 8 methods of
+# leaderboard-qwen3.5-9b.yml with the same LLM settings, budget 12, 1 run,
+# on 4 problems (BBOB group 1, auto-correlation inequality 1, hexagon
+# packing, graph colouring). Only checks the setup and measures speed.
+version: 1
+
+experiment:
+  name: trial-qwen3.5-9b
+  output_dir: ../results/trial-qwen3.5-9b
+  runs: 1
+  budget: 12
+  n_jobs: 32
+  log_level: INFO
+
+llms:
+  qwen3.5-9b:
+    provider: openai
+    model: qwen3.5-9b
+    params:
+      base_url: "http://localhost:8502/v1"
+      temperature: 0.7
+      timeout: 3600
+      extra_body:
+        max_tokens: 16384
+        top_p: 0.8
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 1.5
+        repetition_penalty: 1.0
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: qwen3.5-9b
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+  - {type: random_search, name: "RandomSearch", llm: qwen3.5-9b}
+  - {type: eoh,           name: "EoH",          llm: qwen3.5-9b}
+  - {type: reevo,         name: "ReEvo",        llm: qwen3.5-9b}
+  - {type: funsearch,     name: "FunSearch",    llm: qwen3.5-9b}
+  - {type: lhns,          name: "LHNS-VNS",     llm: qwen3.5-9b, params: {method: vns}}
+  - {type: mcts_ahd,      name: "MCTS-AHD",     llm: qwen3.5-9b}
+  - {type: shinka_evolve, name: "ShinkaEvolve", llm: qwen3.5-9b}
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, groups: [1]}
+  - type: auto_correlation_ineq1
+    params: {eval_timeout: 600}
+  - type: hexagon_packing
+    params: {n_hex: 12, best_known: 3.941912, eval_timeout: 600}
+  - type: graph_coloring
+    params: {benchmark_id: 1, eval_timeout: 300}

@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Qwen3.5-9B: LLaMEA-HPO on the five BBOB groups, as
+# leaderboard-mistral-small-4-hpo.yml (LLaMEA 5+5 with refine/new/simplify
+# operators and SMAC tuning; eval_timeout 1000 s); only the LLM, the name
+# and the output directory differ. LLM, serving, sampling and BLADE commit
+# as in leaderboard-qwen3.5-9b.yml (Qwen/Qwen3.5-9B rev c2022362, fp16,
+# vLLM 0.35.0 on T4s, temperature 0.7, top_p 0.8, top_k 20, min_p 0.0,
+# presence_penalty 1.5, repetition_penalty 1.0, thinking off, BLADE b6a9e14).
+# n_jobs 25 + 40 = 65 runs in parallel per model (130 for both).
+#
+#   leaderboard/scripts/run_full_neocortex.sh leaderboard/configs/leaderboard-qwen3.5-9b-hpo.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.5-9b-hpo
+  output_dir: ../results/leaderboard-qwen3.5-9b-hpo
+  runs: 5
+  budget: 200
+  n_jobs: 25
+  log_level: INFO
+
+llms:
+  qwen3.5-9b:
+    provider: openai
+    model: qwen3.5-9b
+    params:
+      base_url: "http://localhost:8502/v1"
+      temperature: 0.7
+      timeout: 3600
+      extra_body:
+        max_tokens: 16384
+        top_p: 0.8
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 1.5
+        repetition_penalty: 1.0
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-HPO"
+    llm: qwen3.5-9b
+    params:
+      variant: hpo
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, eval_timeout: 1000}

@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Qwen3.5-9B: the 8 leaderboard methods (LLaMEA as
+# 5+5 with the refine, new and simplify operators), 28 problems (`default`
+# suite), budget 200 and seeds 0-4, as for Qwen3.8-27B and Mistral Small 4,
+# with Qwen/Qwen3.5-9B as the LLM. Part of a model-size comparison with
+# Qwen3.5-4B (leaderboard-qwen3.5-4b.yml, identical except the LLM).
+#
+# Model: Qwen/Qwen3.5-9B, revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
+# (official weights), unquantised, served in float16 (the T4 has no bf16;
+# the bf16 checkpoint is cast to fp16), text only (--language-model-only).
+# Hardware: Neocortex, NVIDIA Tesla T4 (16 GB, compute capability 7.5),
+# driver 580.196.11. Serving: vLLM 0.35.0 (torch 2.14.0+cu130), 3 replicas
+# x tensor parallel 2 on GPUs 4-9 behind one endpoint (port 8502),
+# prefix caching off (it halved throughput for this hybrid model on T4s),
+# max model length 65,536
+# (leaderboard/scripts/start_vllm_qwen3.5-9b.sh).
+#
+# Sampling: the model card's recommended non-thinking settings for general
+# tasks, identical for both sizes: temperature 0.7, top_p 0.8, top_k 20,
+# min_p 0.0, presence_penalty 1.5, repetition_penalty 1.0; at most 16,384
+# output tokens. Thinking off (enable_thinking: false), as for Qwen3.8-27B.
+# Timeout 3600 s per LLM call (1800 s on the faster GPUs of earlier runs).
+#
+# n_jobs 40 (+ 25 for the HPO experiment) per model, 130 runs in parallel
+# for both models on this 64-core machine (about the 128 of the earlier
+# runs): evaluation timeouts are wall-clock, so the CPUs must not be
+# oversubscribed. n_jobs changes no prompts, seeds or budgets.
+#
+# Code: BLADE main at b6a9e14 (the empty-reply fix, #277).
+#
+#   uv run iohblade validate leaderboard/configs/leaderboard-qwen3.5-9b.yml
+#   uv run iohblade check    leaderboard/configs/leaderboard-qwen3.5-9b.yml --llm
+#   leaderboard/scripts/run_full_neocortex.sh leaderboard/configs/leaderboard-qwen3.5-9b.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.5-9b
+  output_dir: ../results/leaderboard-qwen3.5-9b
+  runs: 5
+  budget: 200
+  n_jobs: 40
+  log_level: INFO
+
+llms:
+  qwen3.5-9b:
+    provider: openai
+    model: qwen3.5-9b
+    params:
+      base_url: "http://localhost:8502/v1"
+      temperature: 0.7
+      timeout: 3600
+      extra_body:
+        max_tokens: 16384
+        top_p: 0.8
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 1.5
+        repetition_penalty: 1.0
+        chat_template_kwargs: {enable_thinking: false}
+
+# All single-objective LLM-driven methods (MOEH is multi-objective and
+# left out), with their default settings unless noted.
+methods:
+  - type: llamea
+    name: "LLaMEA-5+5"
+    llm: qwen3.5-9b
+    params:
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+  - {type: random_search, name: "RandomSearch", llm: qwen3.5-9b}
+  - {type: eoh,           name: "EoH",          llm: qwen3.5-9b}
+  - {type: reevo,         name: "ReEvo",        llm: qwen3.5-9b}
+  - {type: funsearch,     name: "FunSearch",    llm: qwen3.5-9b}
+  - {type: lhns,          name: "LHNS-VNS",     llm: qwen3.5-9b, params: {method: vns}}
+  - {type: mcts_ahd,      name: "MCTS-AHD",     llm: qwen3.5-9b}
+  - {type: shinka_evolve, name: "ShinkaEvolve", llm: qwen3.5-9b}
+
+# The `default` suite: the 5 BBOB function groups (10-D), the 17
+# AlphaEvolve math problems and the 6 combinatorial problems (28 problems).
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}
