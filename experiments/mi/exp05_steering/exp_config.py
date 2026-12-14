@@ -750,3 +750,11 @@ LLAMEA_CAMPAIGNS["llamea-bragg2"] = LLaMEACampaign(
     seeds=list(range(410, 422)),
     problem="bragg2",
 )
+# Amendment 3 of PREREG_bragg2.md: 38 more seeds (50 in total) for the
+# four configurations other than fixed025.
+LLAMEA_CAMPAIGNS["llamea-bragg2-ext"] = LLaMEACampaign(
+    tag="llamea-bragg2-ext",
+    arms=[a for a in BRAGG2_ARMS if a.name != "fixed025"],
+    seeds=list(range(422, 460)),
+    problem="bragg2",
+)

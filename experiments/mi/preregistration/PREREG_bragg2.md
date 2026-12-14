@@ -94,3 +94,18 @@ steered initial prompts 50-59% (old 80-88%), and working initial
 algorithms score AOCC 0.26 (old 0.12). Decided after seeing these
 results: stage B runs as registered, without a further prompt revision.
 This is a change of the registered rule after seeing the data.
+
+## Amendment 3 (2026-12-14, after stage B, before the extension runs)
+
+Decided after seeing the 12-seed results (differences against control
+-0.06 to -0.09 AOCC, CIs crossing zero): stage B is extended to 50 seeds
+per configuration for control, adaptive, explore and exploit, with 38 new
+seeds (422-459, campaign `llamea-bragg2-ext`, same code, prompt, model and
+settings as `llamea-bragg2`). fixed025 is not extended. The number of
+seeds is fixed here and no test is run before all 38 are done.
+
+**Tests.** As in stage B, over the 50 seeds (410-459) pooled: each of
+adaptive, explore and exploit against control, two-sided paired t-tests,
+Holm-corrected over the three, with mean differences, 95% bootstrap CIs
+and seeds won. Additionally, equivalence (TOST) against control with a
+margin of +-0.05 AOCC. The 12-seed results stay reported as they are.
