@@ -1,0 +1,247 @@
+[
+  {
+    "case": "exception",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "step size became negative",
+    "stderr": ""
+  },
+  {
+    "case": "exception",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "step size became negative",
+    "stderr": "\nthread '<unnamed>' (5359) panicked at /root/.cache/iohblade/native/builds/rust-64e0a472f83eeca9/src/candidate.rs:7:33:\nstep size became negative\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "case": "exception",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "step size became negative",
+    "stderr": ""
+  },
+  {
+    "case": "index_out_of_range",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "vector::_M_range_check: __n (which is 5) >= this->size() (which is 2)",
+    "stderr": ""
+  },
+  {
+    "case": "index_out_of_range",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "index out of bounds: the len is 2 but the index is 5",
+    "stderr": "\nthread '<unnamed>' (5529) panicked at /root/.cache/iohblade/native/builds/rust-08608200fc69ecb4/src/candidate.rs:7:44:\nindex out of bounds: the len is 2 but the index is 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "case": "index_out_of_range",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "runtime error: index out of range [5] with length 2",
+    "stderr": ""
+  },
+  {
+    "case": "segfault",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": -11,
+    "last_event": "start",
+    "status": null,
+    "message": "",
+    "stderr": ""
+  },
+  {
+    "case": "segfault",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": -11,
+    "last_event": "start",
+    "status": null,
+    "message": "",
+    "stderr": ""
+  },
+  {
+    "case": "segfault",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "runtime error: invalid memory address or nil pointer dereference",
+    "stderr": ""
+  },
+  {
+    "case": "wrong_length",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "BlackBox: x has 3 values, expected 2",
+    "stderr": ""
+  },
+  {
+    "case": "wrong_length",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "assertion `left == right` failed: BlackBox::call: x has 3 values, expected 2\n  left: 3\n right: 2",
+    "stderr": "\nthread '<unnamed>' (5872) panicked at /root/.cache/iohblade/native/builds/rust-91d8abef021601c4/src/blade.rs:67:9:\nassertion `left == right` failed: BlackBox::call: x has 3 values, expected 2\n  left: 3\n right: 2\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "case": "wrong_length",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "failed",
+    "message": "BlackBox.Call: x has 3 values, expected 2",
+    "stderr": ""
+  },
+  {
+    "case": "catches_stop_signal",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 3,
+    "last_event": "run",
+    "status": "ignored_budget",
+    "message": "the algorithm kept evaluating after the budget was used up (it caught the stop signal)",
+    "stderr": ""
+  },
+  {
+    "case": "catches_stop_signal",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 3,
+    "last_event": "run",
+    "status": "ignored_budget",
+    "message": "the algorithm kept evaluating after the budget was used up (it caught the stop signal)",
+    "stderr": ""
+  },
+  {
+    "case": "catches_stop_signal",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 3,
+    "last_event": "run",
+    "status": "ignored_budget",
+    "message": "the algorithm kept evaluating after the budget was used up (it caught the stop signal)",
+    "stderr": ""
+  },
+  {
+    "case": "returns_early",
+    "language": "cpp",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "done",
+    "message": "",
+    "stderr": ""
+  },
+  {
+    "case": "returns_early",
+    "language": "rust",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "done",
+    "message": "",
+    "stderr": ""
+  },
+  {
+    "case": "returns_early",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": 0,
+    "last_event": "run",
+    "status": "done",
+    "message": "",
+    "stderr": ""
+  },
+  {
+    "case": "goroutine_panic",
+    "language": "go",
+    "build_ok": true,
+    "build_log": "",
+    "returncode": -6,
+    "last_event": "start",
+    "status": null,
+    "message": "",
+    "stderr": "panic: worker failed\n\ngoroutine 19 [running]:\nmain.(*Bad).Optimize.func1()\n\t/root/.cache/iohblade/native/builds/go-0009b663bb8dd478/candidate.go:6 +0x25\ncreated by main.(*Bad).Optimize in goroutine 17\n\t/root/.cache/iohblade/native/builds/go-0009b663bb8dd478/candidate.go:6 +0x5b\n"
+  },
+  {
+    "case": "compile_error",
+    "language": "cpp",
+    "build_ok": false,
+    "build_log": "/root/.cache/iohblade/native/builds/cpp-6c25038cd952fd8e/candidate.cpp: In member function \u2018void Bad::operator()(blade::BlackBox&)\u2019:\n/root/.cache/iohblade/native/builds/cpp-6c25038cd952fd8e/candidate.cpp:9:27: error: \u2018undefined_variable\u2019 was not declared in this scope\n    9 |         double y = f(x) + undefined_variable;\n      |                           ^~~~~~~~~~~~~~~~~~"
+  },
+  {
+    "case": "compile_error",
+    "language": "rust",
+    "build_ok": false,
+    "build_log": "error[E0425]: cannot find value `undefined_variable` in this scope\n --> /root/.cache/iohblade/native/builds/rust-6738cd10cafdd947/src/candidate.rs:7:35\n  |\n7 |         let y: f64 = f.call(&x) + undefined_variable;\n  |                                   ^^^^^^^^^^^^^^^^^^ not found in this scope\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0425`."
+  },
+  {
+    "case": "compile_error",
+    "language": "go",
+    "build_ok": false,
+    "build_log": "# bladecandidate\n./candidate.go:6:2: declared and not used: y\n./candidate.go:6:19: undefined: undefinedVariable"
+  },
+  {
+    "case": "type_error",
+    "language": "cpp",
+    "build_ok": false,
+    "build_log": "/root/.cache/iohblade/native/builds/cpp-a7214e82b2c2c1a3/candidate.cpp: In member function \u2018void Bad::operator()(blade::BlackBox&)\u2019:\n/root/.cache/iohblade/native/builds/cpp-a7214e82b2c2c1a3/candidate.cpp:9:44: error: conversion from \u2018vector<double>\u2019 to non-scalar type \u2018vector<int>\u2019 requested\n    9 |         int y = f(x); std::vector<int> z = x;\n      |                                            ^"
+  },
+  {
+    "case": "type_error",
+    "language": "rust",
+    "build_ok": false,
+    "build_log": "error[E0308]: mismatched types\n --> /root/.cache/iohblade/native/builds/rust-60acbf16bae9a60a/src/candidate.rs:7:22\n  |\n7 |         let y: i32 = f.call(&x);\n  |                ---   ^^^^^^^^^^ expected `i32`, found `f64`\n  |                |\n  |                expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`."
+  },
+  {
+    "case": "type_error",
+    "language": "go",
+    "build_ok": false,
+    "build_log": "# bladecandidate\n./candidate.go:6:6: declared and not used: y\n./candidate.go:6:14: cannot use f.Call(x) (value of type float64) as int value in variable declaration"
+  }
+]

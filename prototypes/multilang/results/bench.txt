@@ -1,0 +1,32 @@
+compile parity cpp          wall   0.39 s  cpu   0.38 s
+compile parity rust (rustc) wall   0.28 s  cpu   0.28 s
+compile parity rust (cargo) wall   0.31 s  cpu   0.28 s
+compile parity go           wall   0.67 s  cpu   0.74 s
+compile cmaes  cpp          wall   9.15 s  cpu   8.87 s
+compile cmaes  rust (rustc) wall   1.08 s  cpu   2.00 s
+compile cmaes  rust (cargo) wall   0.94 s  cpu   1.75 s
+compile cmaes  go           wall   0.81 s  cpu   0.90 s
+per-eval parity f1   5-D python                 9.506 us/eval  (run cpu 9.506 s)
+per-eval parity f1   5-D cpp                    0.088 us/eval  (run cpu 0.088 s)
+per-eval parity f1   5-D rust                   0.097 us/eval  (run cpu 0.097 s)
+per-eval parity f1   5-D go                     0.137 us/eval  (run cpu 0.137 s)
+per-eval parity f1   5-D ioh_function_only      0.076 us/eval  (run cpu 0.076 s)
+per-eval parity f15 20-D python                95.058 us/eval  (run cpu 95.058 s)
+per-eval parity f15 20-D cpp                    1.959 us/eval  (run cpu 1.959 s)
+per-eval parity f15 20-D rust                   2.105 us/eval  (run cpu 2.105 s)
+per-eval parity f15 20-D go                     2.331 us/eval  (run cpu 2.331 s)
+per-eval parity f15 20-D ioh_function_only      1.784 us/eval  (run cpu 1.784 s)
+per-eval cmaes  f1   5-D python                12.200 us/eval  (run cpu 1.220 s)
+per-eval cmaes  f1   5-D cpp                    0.598 us/eval  (run cpu 0.060 s)
+per-eval cmaes  f1   5-D rust                   0.516 us/eval  (run cpu 0.052 s)
+per-eval cmaes  f1   5-D go                     1.161 us/eval  (run cpu 0.116 s)
+per-eval cmaes  f15 20-D python                14.328 us/eval  (run cpu 1.433 s)
+per-eval cmaes  f15 20-D cpp                    3.962 us/eval  (run cpu 0.396 s)
+per-eval cmaes  f15 20-D rust                   3.868 us/eval  (run cpu 0.387 s)
+per-eval cmaes  f15 20-D go                     7.016 us/eval  (run cpu 0.702 s)
+stability cpp  mean 0.2127 s  CV 1.7%
+stability rust mean 0.2304 s  CV 1.4%
+stability go   mean 0.2628 s  CV 1.8%
+startup cpp  process 2.1 ms, dlopen 0.04 ms
+startup rust process 1.9 ms, dlopen 0.05 ms
+startup go   process 3.2 ms, dlopen 0.20 ms

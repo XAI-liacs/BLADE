@@ -1,0 +1,18 @@
+[package]
+name = "blade_candidate"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# The Rust library set: pinned, fetched once, built offline afterwards.
+[dependencies]
+rand = "=0.8.5"
+rand_distr = "=0.4.3"
+nalgebra = "=0.33.2"
+
+[profile.release]
+opt-level = 3
+panic = "unwind"

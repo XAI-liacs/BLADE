@@ -1,0 +1,54 @@
+{
+  "budget_factor": 1000,
+  "runs": 48,
+  "classes": {
+    "BBOB": {
+      "python_s": 1.9596054959999947,
+      "cpp": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.04395539400002235
+      },
+      "rust": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.050797321999880296
+      },
+      "go": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.059594397999944704
+      }
+    },
+    "SBOX": {
+      "python_s": 1.9191686689998733,
+      "cpp": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.04384902800006785
+      },
+      "rust": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.04487084900006266
+      },
+      "go": {
+        "max_abs_diff": 3.3306690738754696e-16,
+        "bit_identical": 47,
+        "compared": 48,
+        "missing": 0,
+        "driver_s": 0.06085850800013759
+      }
+    }
+  }
+}

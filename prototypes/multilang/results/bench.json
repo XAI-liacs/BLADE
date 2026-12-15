@@ -1,0 +1,292 @@
+{
+  "machine": {
+    "platform": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpus": 4
+  },
+  "toolchains": {
+    "g++": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "go": "go version go1.24.7 linux/amd64"
+  },
+  "compile": [
+    {
+      "candidate": "parity",
+      "language": "cpp",
+      "wall_s_median": 0.38930654000000686,
+      "cpu_s_median": 0.38192099999999995,
+      "repeats": 3
+    },
+    {
+      "candidate": "parity",
+      "language": "rust (rustc)",
+      "wall_s_median": 0.28112625699986893,
+      "cpu_s_median": 0.2750950000000003,
+      "repeats": 3
+    },
+    {
+      "candidate": "parity",
+      "language": "rust (cargo)",
+      "wall_s_median": 0.31155611500003033,
+      "cpu_s_median": 0.2846960000000003,
+      "repeats": 3
+    },
+    {
+      "candidate": "parity",
+      "language": "go",
+      "wall_s_median": 0.6674166640000294,
+      "cpu_s_median": 0.7413020000000001,
+      "repeats": 3
+    },
+    {
+      "candidate": "cmaes",
+      "language": "cpp",
+      "wall_s_median": 9.153926054000067,
+      "cpu_s_median": 8.867887000000001,
+      "repeats": 3
+    },
+    {
+      "candidate": "cmaes",
+      "language": "rust (rustc)",
+      "wall_s_median": 1.0789437599999019,
+      "cpu_s_median": 1.9988930000000025,
+      "repeats": 3
+    },
+    {
+      "candidate": "cmaes",
+      "language": "rust (cargo)",
+      "wall_s_median": 0.9363433789999362,
+      "cpu_s_median": 1.7493949999999998,
+      "repeats": 3
+    },
+    {
+      "candidate": "cmaes",
+      "language": "go",
+      "wall_s_median": 0.8095126629998504,
+      "cpu_s_median": 0.8974419999999981,
+      "repeats": 3
+    }
+  ],
+  "per_eval": [
+    {
+      "candidate": "parity",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 1000000,
+      "language": "python",
+      "cpu_s": 9.506068838,
+      "us_per_eval": 9.506068838,
+      "aocc": 0.9998434927394227
+    },
+    {
+      "candidate": "parity",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 1000000,
+      "language": "cpp",
+      "cpu_s": 0.0879914,
+      "us_per_eval": 0.0879914,
+      "aocc": 0.9998434927394227
+    },
+    {
+      "candidate": "parity",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 1000000,
+      "language": "rust",
+      "cpu_s": 0.09739974,
+      "us_per_eval": 0.09739974,
+      "aocc": 0.9998434927394227
+    },
+    {
+      "candidate": "parity",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 1000000,
+      "language": "go",
+      "cpu_s": 0.136709254,
+      "us_per_eval": 0.136709254,
+      "aocc": 0.9998434927394227
+    },
+    {
+      "candidate": "parity",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 1000000,
+      "language": "ioh_function_only",
+      "cpu_s": 0.076415464,
+      "us_per_eval": 0.076415464,
+      "aocc": null
+    },
+    {
+      "candidate": "parity",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 1000000,
+      "language": "python",
+      "cpu_s": 95.05784896600001,
+      "us_per_eval": 95.05784896600001,
+      "aocc": 1.0000000000287557e-06
+    },
+    {
+      "candidate": "parity",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 1000000,
+      "language": "cpp",
+      "cpu_s": 1.959409291,
+      "us_per_eval": 1.959409291,
+      "aocc": 1.0000000000287557e-06
+    },
+    {
+      "candidate": "parity",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 1000000,
+      "language": "rust",
+      "cpu_s": 2.10463367,
+      "us_per_eval": 2.10463367,
+      "aocc": 1.0000000000287557e-06
+    },
+    {
+      "candidate": "parity",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 1000000,
+      "language": "go",
+      "cpu_s": 2.331102904,
+      "us_per_eval": 2.331102904,
+      "aocc": 1.0000000000287557e-06
+    },
+    {
+      "candidate": "parity",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 1000000,
+      "language": "ioh_function_only",
+      "cpu_s": 1.784396292,
+      "us_per_eval": 1.784396292,
+      "aocc": null
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 100000,
+      "language": "python",
+      "cpu_s": 1.2200012409999914,
+      "us_per_eval": 12.200012409999912,
+      "aocc": 0.9969474285336991
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 100000,
+      "language": "cpp",
+      "cpu_s": 0.059805378,
+      "us_per_eval": 0.59805378,
+      "aocc": 0.995926268182964
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 100000,
+      "language": "rust",
+      "cpu_s": 0.051552955,
+      "us_per_eval": 0.5155295499999999,
+      "aocc": 0.9970989504872623
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 1,
+      "dim": 5,
+      "evaluations": 100000,
+      "language": "go",
+      "cpu_s": 0.116146519,
+      "us_per_eval": 1.16146519,
+      "aocc": 0.99641705173485
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 100000,
+      "language": "python",
+      "cpu_s": 1.4328461890000028,
+      "us_per_eval": 14.328461890000028,
+      "aocc": 0.052737950217713214
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 100000,
+      "language": "cpp",
+      "cpu_s": 0.396217362,
+      "us_per_eval": 3.96217362,
+      "aocc": 0.04239055166831973
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 100000,
+      "language": "rust",
+      "cpu_s": 0.386836401,
+      "us_per_eval": 3.86836401,
+      "aocc": 0.046919644295269514
+    },
+    {
+      "candidate": "cmaes",
+      "fid": 15,
+      "dim": 20,
+      "evaluations": 100000,
+      "language": "go",
+      "cpu_s": 0.701638944,
+      "us_per_eval": 7.01638944,
+      "aocc": 0.0669028924759677
+    }
+  ],
+  "stability": [
+    {
+      "language": "cpp",
+      "cpu_s_mean": 0.2126881404,
+      "cv": 0.017265720503756053,
+      "repeats": 5,
+      "evaluations": 200000
+    },
+    {
+      "language": "rust",
+      "cpu_s_mean": 0.23042051759999999,
+      "cv": 0.013920966030239216,
+      "repeats": 5,
+      "evaluations": 200000
+    },
+    {
+      "language": "go",
+      "cpu_s_mean": 0.2628438486,
+      "cv": 0.017777466063860443,
+      "repeats": 5,
+      "evaluations": 200000
+    }
+  ],
+  "startup": [
+    {
+      "language": "cpp",
+      "process_wall_s": 0.0021040159999756725,
+      "dlopen_wall_s": 3.8561e-05
+    },
+    {
+      "language": "rust",
+      "process_wall_s": 0.0019349780000084138,
+      "dlopen_wall_s": 4.9005e-05
+    },
+    {
+      "language": "go",
+      "process_wall_s": 0.003200311000000511,
+      "dlopen_wall_s": 0.000203557
+    }
+  ]
+}
