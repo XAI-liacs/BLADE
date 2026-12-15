@@ -1,9 +1,10 @@
 # Native candidates for BBOB / SBOX-COST: design note (Phase 0)
 
 Issue: [#279](https://github.com/XAI-liacs/BLADE/issues/279). Scope: Linux,
-`BBOB_SBOX` only, candidates in C++, Rust and Go next to Python. This
-directory is a prototype: nothing in `iohblade` uses it yet. Phase 1 moves
-the driver, the preludes and the build code into the package.
+`BBOB_SBOX` only, candidates in C++, Rust and Go next to Python. Written in
+Phase 0; since Phase 1 the files named below are in
+`iohblade/native/sources/` (`driver.cpp`, `blade_native.h`, `cpp/`, `rust/`,
+`go/`) and the build code is `iohblade.native`.
 
 ## Architecture
 
@@ -20,7 +21,7 @@ BBOB_SBOX.evaluate()                 (Python, inside the evaluation subprocess)
                              export of blade_optimize
 ```
 
-* The **driver** (`driver/driver.cpp`) is the only implementation of the
+* The **driver** (`driver.cpp`) is the only implementation of the
   evaluation loop. It owns the IOH problem, the budget, the AOCC and the
   timing. It is built once per IOH version and compiler (~27 s).
 * The **candidate** is a shared library loaded with `dlopen`. Linking IOH
@@ -32,7 +33,7 @@ BBOB_SBOX.evaluate()                 (Python, inside the evaluation subprocess)
 * No stdio protocol: a round-trip costs ~36 µs, against 0.08–2 µs for a BBOB
   evaluation (see README).
 
-## C ABI (`include/blade_native.h`, version 1)
+## C ABI (`blade_native.h`, version 1)
 
 ```c
 typedef int (*blade_eval_fn)(void *ctx, const double *x, double *y);
@@ -138,8 +139,8 @@ the process died in that run (signal in the exit status).
 | Rust | `rustc --edition 2021 --crate-type cdylib -C opt-level=3 -C panic=unwind src/lib.rs -L dependency=... --extern rand=... --extern rand_distr=... --extern nalgebra=...` | Against the crates pre-built once in the workspace. As fast as `cargo build`, but without Cargo's target-directory lock, so parallel evaluations do not block each other. Phase 1: take the rlib paths from `cargo build --message-format=json`, not from a glob. |
 | Go | `go build -buildmode=c-shared` with `GOFLAGS=-mod=mod GOPROXY=off` | Module cache and build cache are shared and safe for concurrent use. |
 
-Pinned: IOH v0.4.2, Eigen 3.4.0, `preludes/rust/Cargo.lock`,
-`preludes/go/go.sum`. Toolchains used here: g++ 13.3, rustc 1.97.0,
+Pinned: IOH v0.4.2, Eigen 3.4.0, `rust/Cargo.lock`,
+`go/go.sum`. Toolchains used here: g++ 13.3, rustc 1.97.0,
 go 1.24.7 (Phase 4: pin them for the experiment machine).
 
 ## Failures (`scripts/errors.py`, `results/errors.json`)
@@ -162,6 +163,10 @@ which function it happened. Like a Python exception, a failed run ends the
 evaluation.
 
 ## Decisions for Phase 1
+
+Phase 1 implements 1–3 (paths are stripped by compiling inside the build
+folder with relative paths, and Go with `-trimpath`) and only disables core
+dumps of the driver; 4–5 come with the `BBOB_SBOX` integration in Phase 2.
 
 1. Driver + `dlopen` + C ABI v1 as above; one driver binary per
    (IOH version, compiler), in the `envs.py` cache.

@@ -35,12 +35,9 @@ def version(cmd):
 
 def compile_times(repeats):
     rows = []
-    variants = [
-        ("cpp", {}),
-        ("rust", {"mode": "rustc"}),
-        ("rust", {"mode": "cargo"}),
-        ("go", {}),
-    ]
+    # Phase 0 also timed Rust builds with cargo (as fast as rustc); the
+    # package builds with rustc only.
+    variants = [("cpp", {}), ("rust", {}), ("go", {})]
     for name in ("parity", "cmaes"):
         for lang, kw in variants:
             walls, cpus = [], []

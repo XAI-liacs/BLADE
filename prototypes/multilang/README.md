@@ -6,13 +6,14 @@ IOHexperimenter evaluates algorithms written in C++, Rust or Go, scored
 exactly like BLADE's Python path. See [DESIGN.md](DESIGN.md) for the design
 and the decisions for Phase 1. Linux only.
 
+Since Phase 1 the driver, the C ABI header and the preludes live in the
+package, `iohblade/native/sources/`, and the build code is `iohblade.native`
+(setup: `iohblade native setup`). This folder keeps the Phase 0 candidates,
+scripts and results.
+
 ```
-include/blade_native.h      C ABI between driver and candidate
-driver/driver.cpp           BBOB/SBOX driver: runs, budget, AOCC, timing
-preludes/{cpp,rust,go}/     what a candidate is compiled with (BlackBox, export)
 candidates/                 parity (1+1)-ES and a CMA-ES in Python, C++, Rust, Go
-scripts/setup_deps.sh       fetch IOH/Eigen/crates/gonum, build the driver
-scripts/native.py           build a candidate, run the driver
+scripts/native.py           the scripts' interface to iohblade.native
 scripts/parity.py           native vs Python AOCC
 scripts/errors.py           how failures show up
 scripts/bench.py            compile times, cost per evaluation, stability
@@ -24,7 +25,7 @@ results/                    output of the scripts on the machine below
 Needs g++, rustc/cargo and go, and network access once.
 
 ```bash
-prototypes/multilang/scripts/setup_deps.sh          # ~1 min, into ~/.cache/iohblade/native
+uv run iohblade native setup                         # ~1 min, into ~/.cache/iohblade/native
 uv run python prototypes/multilang/scripts/parity.py
 uv run python prototypes/multilang/scripts/errors.py
 uv run python prototypes/multilang/scripts/bench.py  # add --quick for a short run
@@ -44,7 +45,7 @@ language (BBOB and SBOX-COST, f1–f24, iids 1–3, dims 2/5/10, budget factor
 
 **Build time per candidate** (median of 3, wall-clock):
 
-| Candidate | C++ | Rust (`rustc`) | Rust (`cargo`) | Go |
+| Candidate | C++ | Rust (`rustc`) | Rust (`cargo`, Phase 0 only) | Go |
 |---|---|---|---|---|
 | (1+1)-ES, std only | 0.39 s | 0.28 s | 0.31 s | 0.67 s |
 | CMA-ES with the library set | 9.2 s (Eigen) | 1.1 s (nalgebra) | 0.9 s | 0.8 s (gonum) |
