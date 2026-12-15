@@ -11,6 +11,7 @@ from iohblade.config import load_plan
 from iohblade.llm import Dummy_LLM
 from iohblade.methods import LLaMEA
 from iohblade.methods.llamea import (
+    ANY_NAME,
     DEFAULT_STATIC_CHECK,
     ProblemStaticCheck,
     predefined_names,
@@ -52,13 +53,30 @@ def _problem(imports="import numpy as np\n", names=()):
 # region checker
 def test_predefined_names_from_imports_and_problem():
     problem = _problem(
-        "import numpy as np\nimport os.path\nfrom math import pi as PI, sqrt\n"
-        "from foo import *\n",
+        "import numpy as np\nimport os.path\nfrom math import pi as PI, sqrt\n",
         names=("OptAlg",),
     )
     assert predefined_names(problem) == {"np", "os", "PI", "sqrt", "OptAlg"}
     assert predefined_names(_problem(imports="import (")) == set()
     assert predefined_names(SimpleNamespace()) == set()
+
+
+def test_predefined_names_only_from_module_level():
+    imports = (
+        "try:\n    import scipy\nexcept ImportError:\n    scipy = None\n"
+        "if True:\n    import json\n"
+        "def helper():\n    import math\n"
+        "class Helper:\n    import re\n"
+    )
+    assert predefined_names(_problem(imports)) == {"scipy", "json"}
+
+
+def test_star_import_reports_no_undefined_names():
+    names = predefined_names(_problem("import numpy as np\nfrom foo import *\n"))
+    assert ANY_NAME in names
+    check = ProblemStaticCheck("ruff", names)
+    assert check("def f():\n    return bar\n") is None
+    assert check("def f(:\n").startswith("SyntaxError")
 
 
 def test_ruff_check_accepts_predefined_names_only():

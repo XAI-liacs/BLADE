@@ -30,26 +30,43 @@ DEFAULT_STATIC_CHECK = "ruff"
 _UNDEFINED_NAME = re.compile(r"F821 Undefined name `([^`]+)`")
 
 
+#: Returned by :func:`predefined_names` in place of a name when the
+#: problem's ``imports`` contain a star import: the names it binds are not
+#: known, so no undefined name is reported.
+ANY_NAME = "*"
+
+
+def _module_level(statements):
+    """Statements that run at module level: ``if``/``try``/``with`` bodies
+    included, function and class bodies not."""
+    for node in statements:
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        for field in ("body", "orelse", "finalbody", "handlers"):
+            yield from _module_level(getattr(node, field, None) or [])
+
+
 def predefined_names(problem) -> set[str]:
     """Names that generated code may use without defining them.
 
-    The names bound by the problem's ``imports`` block (``np`` for the
-    default ``import numpy as np``), which the evaluation runs first, and
-    the problem's ``predefined_names``.
+    The names that the problem's ``imports`` block (``np`` for the default
+    ``import numpy as np``), which the evaluation runs first, binds at
+    module level, and the problem's ``predefined_names``. A star import
+    binds unknown names; the result then contains :data:`ANY_NAME`.
     """
     names = set(getattr(problem, "predefined_names", None) or ())
     try:
         tree = ast.parse(getattr(problem, "imports", None) or "")
     except SyntaxError:
         return names
-    for node in ast.walk(tree):
+    for node in _module_level(tree.body):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 names.add(alias.asname or alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom):
             for alias in node.names:
-                if alias.name != "*":
-                    names.add(alias.asname or alias.name)
+                names.add(ANY_NAME if alias.name == "*" else alias.asname or alias.name)
     return names
 
 
@@ -59,7 +76,8 @@ class ProblemStaticCheck:
     The same as LLaMEA's, except that an undefined name that the problem
     defines for generated code (see :func:`predefined_names`) is not an
     error: ruff checks the code on its own and would reject working code
-    that uses, e.g., ``np`` without importing it.
+    that uses, e.g., ``np`` without importing it. With :data:`ANY_NAME`
+    among the names (a star import), no undefined name is reported.
 
     Args:
         mode: ``"basic"`` (compile the code) or ``"ruff"``.
@@ -81,7 +99,7 @@ class ProblemStaticCheck:
         lines = []
         for line in report.splitlines():
             match = _UNDEFINED_NAME.search(line)
-            if match and match.group(1) in self.names:
+            if match and (ANY_NAME in self.names or match.group(1) in self.names):
                 continue
             lines.append(line)
         return "\n".join(lines) or None
