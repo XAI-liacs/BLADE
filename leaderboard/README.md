@@ -45,6 +45,11 @@ the [YAML experiments guide](https://xai-liacs.github.io/BLADE/yaml_experiments.
 `output_dir` is relative to the config file, so every experiment writes its
 results folder to `leaderboard/results/`.
 
+The LLaMEA methods in these configs set `static_check: null`. The published
+runs predate LLaMEA's static check, which BLADE's `llamea` method turns on by
+default since llamea 1.7.0, so the configs keep it off to reproduce (and
+`--extend`) them.
+
 ## Build the page
 
 The raw results (all seven folders, one archive per LLM) are on Zenodo:

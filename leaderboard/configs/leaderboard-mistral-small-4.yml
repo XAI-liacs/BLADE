@@ -47,7 +47,7 @@ methods:
   - type: llamea
     name: "LLaMEA"
     llm: mistral-small-4
-    params: {n_parents: 4, n_offspring: 12, elitism: true}
+    params: {n_parents: 4, n_offspring: 12, elitism: true, static_check: null}
   - type: random_search
     name: "RandomSearch"
     llm: mistral-small-4
