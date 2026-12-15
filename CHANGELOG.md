@@ -5,7 +5,7 @@
 ### Changes
 
 - **LLaMEA checks generated code before evaluating it, by default**
-  (llamea 1.7.0). BLADE's `llamea` method now sets LLaMEA's new
+  (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
   `static_check: ruff`: each candidate is checked with ruff's fatal pyflakes
   rules (syntax errors, undefined names, ...), and code that fails is sent
   back to the LLM with the error report, at most `static_check_repairs`
@@ -20,7 +20,8 @@
     appear in the run's LLM log and cost. `static_check: null` turns the
     check off, e.g. to compare with or extend runs made before this change;
     `static_check: basic` only compiles the code.
-  - BLADE now needs `llamea[lint]>=1.7.0` (which installs ruff).
+  - BLADE now needs `llamea[lint]>=1.7.1` (which installs ruff; 1.7.1
+    passes the code to ruff as UTF-8, which 1.7.0 did not on Windows).
 
 - **Extend runs to a larger budget, and continue unfinished runs**
   ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run

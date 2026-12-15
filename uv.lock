@@ -2478,7 +2478,7 @@ requires-dist = [
     { name = "jsonlines", specifier = ">=4.0.0,<5" },
     { name = "jsonschema", specifier = ">=4.24.0,<5" },
     { name = "lizard", specifier = ">=1.17.31" },
-    { name = "llamea", extras = ["lint"], specifier = ">=1.7.0,<2" },
+    { name = "llamea", extras = ["lint"], specifier = ">=1.7.1,<2" },
     { name = "mlflow", specifier = ">=3.1.0,<4" },
     { name = "networkx", specifier = ">=3.5" },
     { name = "numpy", specifier = ">=2,<3" },
@@ -2528,7 +2528,7 @@ extraproblems = [
     { name = "openml", specifier = ">=0.14" },
     { name = "pymoosh", specifier = "==4.0.1" },
 ]
-feature-guidance = [{ name = "llamea", extras = ["feature-guidance"], specifier = ">=1.7.0,<2" }]
+feature-guidance = [{ name = "llamea", extras = ["feature-guidance"], specifier = ">=1.7.1,<2" }]
 hpo = [{ name = "smac", specifier = ">=2.4.1,<2.5" }]
 kerneltuner = [
     { name = "autotuning-methodology", git = "https://github.com/AutoTuningAssociation/autotuning_methodology.git?rev=5536c5a4a82fa6f3f14d36e38b8e32baf00b6347" },
@@ -3298,7 +3298,7 @@ wheels = [
 
 [[package]]
 name = "llamea"
-version = "1.7.0"
+version = "1.7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anthropic" },
@@ -3316,9 +3316,9 @@ dependencies = [
     { name = "pymoo" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/30/98a511dac133aaf2dfaa77c57ca5d70d20c5431067fc64c38e456e1e05b7/llamea-1.7.0.tar.gz", hash = "sha256:dfe0ab136284f1d635e437bdb633e069aa701865c07ce28f9f104408055a271e", size = 8995890, upload-time = "2026-12-15T12:57:13.717Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/cc/3fe3a914290e21cf7618cee9616aeda9fbd809e9e1448ac3ce0cc4afd551/llamea-1.7.1.tar.gz", hash = "sha256:34e32bf50ef70ba2cb2aece96162d6da1b587b4867ac11ac281877dd8c75be05", size = 8996888, upload-time = "2026-12-15T16:56:41.514Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/45/69/715b050680d2ae28d26fea17f95c600e0466a4d0a2bf24d1cc4eb9cd6822/llamea-1.7.0-py3-none-any.whl", hash = "sha256:8ab0708cb88dc1d6d8b999e6f7b0d266f1d7e1933fd462c7927bcfdd9b8adae0", size = 67355, upload-time = "2026-12-15T12:57:11.664Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/ca/a9949de123edb461761d33e6236be2f66c2bdebc05795f6e16f2ec75ec4a/llamea-1.7.1-py3-none-any.whl", hash = "sha256:2bf2dc0e6dd734c3cc6dde89fa3d39f1ad19f8819c66f269fddb68341b65e170", size = 67462, upload-time = "2026-12-15T16:56:40.217Z" },
 ]
 
 [package.optional-dependencies]

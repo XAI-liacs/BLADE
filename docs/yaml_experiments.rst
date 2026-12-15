@@ -426,7 +426,7 @@ Static check (LLaMEA)
 ---------------------
 
 LLaMEA checks every generated algorithm before it is evaluated
-(``static_check``, LLaMEA 1.7.0 or later). In BLADE this is on by default,
+(``static_check``, LLaMEA 1.7.1 or later). In BLADE this is on by default,
 with ``static_check: ruff``: the code is checked with ruff's fatal pyflakes
 rules (syntax errors, undefined names, ...). Code that fails goes back to the
 LLM with the error report, at most ``static_check_repairs`` times (default

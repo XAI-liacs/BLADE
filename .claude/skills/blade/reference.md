@@ -217,7 +217,7 @@ member with the best mean objective.
 
 ## LLaMEA static check
 
-On by default (`static_check: ruff`, llamea>=1.7.0): candidates are checked
+On by default (`static_check: ruff`, llamea>=1.7.1): candidates are checked
 with ruff's fatal pyflakes rules before evaluation, and failing code goes back
 to the LLM with the report, at most `static_check_repairs` times (default 2);
 code that still fails gets the worst fitness without being evaluated. Repairs

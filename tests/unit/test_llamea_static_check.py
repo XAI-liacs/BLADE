@@ -1,4 +1,4 @@
-"""LLaMEA's static check (llamea>=1.7.0) as BLADE uses it by default."""
+"""LLaMEA's static check (llamea>=1.7.1) as BLADE uses it by default."""
 
 import os
 import pickle
