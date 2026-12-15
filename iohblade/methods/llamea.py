@@ -1,12 +1,14 @@
 import ast
 import importlib.util
 import re
+import shutil
+import subprocess
 import textwrap
 from typing import Any, Iterable
 
 from llamea import LLaMEA as LLAMEA_Algorithm
 from llamea import get_variant
-from llamea.static_check import basic_check, ruff_check
+from llamea.static_check import FATAL_RUFF_RULES, basic_check
 
 from ..llm import LLM
 from ..method import Method
@@ -28,6 +30,69 @@ UNSUPPORTED_VARIANTS: dict[str, str] = {}
 DEFAULT_STATIC_CHECK = "ruff"
 
 _UNDEFINED_NAME = re.compile(r"F821 Undefined name `([^`]+)`")
+
+
+def _ruff_binary() -> str | None:
+    try:
+        from ruff.__main__ import find_ruff_bin
+
+        return find_ruff_bin()
+    except (ImportError, FileNotFoundError):
+        return shutil.which("ruff")
+
+
+def ruff_check(code: str) -> str | None:
+    """LLaMEA's ``"ruff"`` check: :func:`llamea.static_check.basic_check`,
+    then ruff's fatal pyflakes rules (``FATAL_RUFF_RULES``).
+
+    The same as ``llamea.static_check.ruff_check``, except that the code is
+    passed to ruff as UTF-8. llamea 1.7.0 uses the locale's encoding, which
+    fails on Windows (cp1252) for code with characters such as ``⊂``.
+
+    Returns:
+        str | None: The error report, or None if the code passes.
+
+    Raises:
+        ImportError: If ruff is not installed.
+        RuntimeError: If ruff itself fails.
+    """
+    report = basic_check(code)
+    if report is not None:
+        return report
+    ruff = _ruff_binary()
+    if ruff is None:
+        raise ImportError(
+            'static_check="ruff" requires ruff. Install it with: '
+            'pip install "llamea[lint]" (or pip install ruff)'
+        )
+    result = subprocess.run(
+        [
+            ruff,
+            "check",
+            "--isolated",
+            "--no-cache",
+            "--select",
+            ",".join(FATAL_RUFF_RULES),
+            "--output-format",
+            "concise",
+            "--stdin-filename",
+            "solution.py",
+            "-",
+        ],
+        input=code,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if result.returncode == 0:
+        return None
+    if result.returncode != 1:
+        raise RuntimeError(f"ruff failed: {result.stderr.strip()}")
+    lines = [
+        line for line in result.stdout.splitlines() if line.startswith("solution.py:")
+    ]
+    return "\n".join(lines) or result.stdout.strip()
 
 
 #: Returned by :func:`predefined_names` in place of a name when the

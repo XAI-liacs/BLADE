@@ -1,6 +1,8 @@
 """LLaMEA's static check (llamea>=1.7.0) as BLADE uses it by default."""
 
+import os
 import pickle
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -86,6 +88,27 @@ def test_ruff_check_accepts_predefined_names_only():
     report = check(code.replace("np.ones(2)", "np.ones(n)"))
     assert "F821" in report and "`n`" in report and "`np`" not in report
     assert check("def f(:\n").startswith("SyntaxError")
+
+
+def test_ruff_check_handles_non_ascii_code_in_any_locale():
+    """The code goes to ruff as UTF-8, whatever the locale's encoding (on
+    Windows cp1252, which cannot encode e.g. the subset sign)."""
+    script = (
+        "from iohblade.methods.llamea import ProblemStaticCheck\n"
+        "check = ProblemStaticCheck('ruff')\n"
+        "assert check(\"x = 'a \\u2282 b'\\n\") is None\n"
+        "report = check(\"def f():\\n    return '\\u2282' + missing\\n\")\n"
+        "assert 'F821' in report and 'missing' in report, report\n"
+    )
+    env = {**os.environ, "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0"}
+    env["PYTHONCOERCECLOCALE"] = "0"
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8=0", "-c", script],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_basic_check_and_bad_mode():
