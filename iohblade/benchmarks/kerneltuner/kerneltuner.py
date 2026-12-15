@@ -79,6 +79,8 @@ class Kerneltuner(Problem):
     """
 
     supports_hpo = True
+    # The evaluation runs generated code with these names already defined.
+    predefined_names = _GENERATED_CODE_NAMES
 
     def __init__(
         self,

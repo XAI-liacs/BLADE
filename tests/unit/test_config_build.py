@@ -58,7 +58,8 @@ def test_method_is_expanded_per_llm_with_name_template():
     assert [m.name for m in plan.methods] == ["L-a", "L-b"]
     assert plan.method_llm_names == ["a", "b"]
     assert all(m.budget == 3 for m in plan.methods)
-    assert plan.methods[0].kwargs == {"n_parents": 1}
+    # static_check: the default of BLADE's LLaMEA method (llamea>=1.7.0)
+    assert plan.methods[0].kwargs == {"n_parents": 1, "static_check": "ruff"}
 
 
 def test_name_is_set_on_methods_without_name_parameter():

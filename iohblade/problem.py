@@ -455,6 +455,11 @@ class Problem(ABC):
             :meth:`best_known_feedback`). Off by default: the value tells the
             LLM the target and can identify the benchmark instance. Set it
             on an instance (``problem.show_best_known = True``) to enable it.
+        predefined_names (tuple[str, ...]): Names that generated code may use
+            without importing or defining them, because the evaluation puts
+            them in its namespace. Names bound by :attr:`imports` count too;
+            list only the others. Static checks (LLaMEA's ``static_check``)
+            treat them as defined.
     """
 
     minimisation: bool = False
@@ -462,6 +467,9 @@ class Problem(ABC):
     # Names of extra environment variables passed on to the evaluation
     # subprocess (see EVAL_ENV_KEEP); everything else is left out.
     eval_env_passthrough: tuple[str, ...] = ()
+    # Names the evaluation defines for generated code, besides those bound
+    # by ``imports`` (see the class docstring).
+    predefined_names: tuple[str, ...] = ()
     # Whether the problem can tune a solution's hyperparameters (its
     # ``configspace``) with SMAC; see enable_hpo and iohblade.hpo.
     supports_hpo: bool = False

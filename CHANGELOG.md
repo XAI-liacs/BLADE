@@ -4,6 +4,24 @@
 
 ### Changes
 
+- **LLaMEA checks generated code before evaluating it, by default**
+  (llamea 1.7.0). BLADE's `llamea` method now sets LLaMEA's new
+  `static_check: ruff`: each candidate is checked with ruff's fatal pyflakes
+  rules (syntax errors, undefined names, ...), and code that fails is sent
+  back to the LLM with the error report, at most `static_check_repairs`
+  times (default 2). A candidate that still fails is not evaluated and gets
+  the worst fitness.
+  - Names a problem defines for generated code are not reported as
+    undefined: those bound by its `imports` (`np` by default) and the new
+    `Problem.predefined_names` (set by `kerneltuner` for `OptAlg` and the
+    other names its evaluation provides). Every built-in problem's example
+    passes the check.
+  - Repair queries are LLM calls that do not count against `budget`; they
+    appear in the run's LLM log and cost. `static_check: null` turns the
+    check off, e.g. to compare with or extend runs made before this change;
+    `static_check: basic` only compiles the code.
+  - BLADE now needs `llamea[lint]>=1.7.0` (which installs ruff).
+
 - **Extend runs to a larger budget, and continue unfinished runs**
   ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run
   --extend` (or `Experiment(extend=True)`) continues recorded runs in their

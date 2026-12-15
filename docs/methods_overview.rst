@@ -113,6 +113,11 @@ Comparing fairly
   noisy, and one run says little.
 - **Same LLM.** Compare methods with the same LLM, or compare LLMs with the
   same method, not both at once.
+- **LLM calls.** ``budget`` counts evaluated algorithms, not LLM calls.
+  LLaMEA's static check (on by default) can spend extra LLM calls on
+  repairing code before it is evaluated, and some methods query the LLM for
+  other purposes (reflections, thoughts); compare the LLM cost of the runs
+  as well. ``static_check: null`` turns LLaMEA's check off.
 - **Baseline.** Include ``random_search``. A method that does not beat it
   with the same budget is not using the feedback.
 
