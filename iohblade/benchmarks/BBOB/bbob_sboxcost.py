@@ -114,7 +114,7 @@ class BBOB_SBOX(Problem):
         if dependencies is None:
             dependencies = [
                 "pandas==2.2.3",
-                "ioh==0.3.22",
+                "ioh==0.4.2",
                 "scipy>=1.10",
                 # smac and ConfigSpace are only installed with HPO, see
                 # enable_hpo and iohblade.hpo.HPO_DEPENDENCIES.
