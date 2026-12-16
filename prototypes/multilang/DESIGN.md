@@ -183,3 +183,33 @@ dumps of the driver; 4–5 come with the `BBOB_SBOX` integration in Phase 2.
    iid, dim) (`run_seed`), reported as `seed` in the run's JSON line.
    Python candidates stay unseeded, as before.
 7. Open: rlimits (CPU/memory) on the driver process.
+
+## Phase 2: `BBOB_SBOX(language=...)`
+
+```python
+from iohblade.benchmarks import BBOB_SBOX
+problem = BBOB_SBOX(language="rust", dims=[2, 5], budget_factor=2000)
+```
+
+- **Prompt:** the Python prompt's task text, with the language's
+  interface (`iohblade.native.api_description`, which asks to seed the
+  generator with `seed()`), a seeded random search as the example
+  (`example_solution`) and the language's code fence in the answer format.
+- **Evaluation:** `evaluate()` routes to `iohblade.native.evaluate_bbob`
+  inside the usual evaluation subprocess, over the same (dim, instance)
+  order as the Python path. Compile errors, crashes and budget violations
+  give the failure fitness and feedback for the LLM. Setting up the
+  toolchain, IOH and library set happens in `_ensure_env` (a harness error
+  when it fails); the subprocess gets the cache and toolchain variables
+  (`ENV_PASSTHROUGH`).
+- **Seeds:** `seed` (default 0) is the evaluation seed; each run gets
+  `run_seed(seed, fid, iid, dim)`, so an evaluation is reproducible.
+- **Metadata:** `performance_data` per run with `auc`, `cpu_s`, `wall_s`
+  and (native) `seed`; `build` with the compile CPU/wall time and whether
+  it came from the cache. The Python path also records `cpu_s` and `wall_s`
+  per run; scores are unchanged.
+- **Not supported natively:** HPO and IOH Analyzer logs (`ioh_dir`,
+  `full_ioh_log`) raise a `ValueError` when combined with a native language.
+- **Methods** do not pass the language to the LLM yet (Phase 3), so
+  `iohblade check` passes the problem but not the method for a native
+  language.
