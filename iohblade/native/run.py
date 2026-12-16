@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import resource
 import signal
 import subprocess
 import tempfile
@@ -12,6 +11,28 @@ from pathlib import Path
 
 # Candidate output kept (it can be very long).
 OUTPUT_TAIL_CHARS = 4000
+
+_MASK = (1 << 64) - 1
+
+
+def _splitmix64(z: int) -> int:
+    z = (z + 0x9E3779B97F4A7C15) & _MASK
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK
+    return z ^ (z >> 31)
+
+
+def run_seed(seed: int, fid: int, iid: int, dim: int) -> int:
+    """The seed the driver gives the candidate (``BlackBox`` ``seed()``) in
+    the run (fid, iid, dim) of an evaluation with ``seed``.
+
+    Every run has its own seed, and the same evaluation seed gives the
+    same seeds again (as ``run_seed`` in ``sources/driver.cpp``).
+    """
+    z = _splitmix64(seed & _MASK)
+    for part in (fid, iid, dim):
+        z = _splitmix64(z ^ part)
+    return z
 
 
 @dataclass
@@ -60,6 +81,8 @@ class DriverResult:
 
 
 def _no_core_dumps() -> None:  # pragma: no cover - runs in the child
+    import resource  # Unix only
+
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
@@ -90,7 +113,8 @@ def run_bbob(
         runs: (function id, instance id, dimension) per run, in order.
         problem_class: ``"BBOB"`` or ``"SBOX"`` (SBOX-COST).
         budget_factor: Budget per run is ``budget_factor * dim``.
-        seed: Passed to the candidate (``BlackBox`` seed).
+        seed: Evaluation seed; run (fid, iid, dim) gets
+            :func:`run_seed` as its ``BlackBox`` seed.
         timeout: Seconds before the process is stopped (None: no limit).
         profile: Also measure the CPU time spent in the BBOB function.
     """

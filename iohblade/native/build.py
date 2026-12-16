@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import resource
 import shutil
 import subprocess
 import time
@@ -89,6 +88,8 @@ def _shorten(log: str) -> str:
 
 
 def _children_cpu() -> float:
+    import resource  # Unix only; imported here so the module imports anywhere
+
     r = resource.getrusage(resource.RUSAGE_CHILDREN)
     return r.ru_utime + r.ru_stime
 

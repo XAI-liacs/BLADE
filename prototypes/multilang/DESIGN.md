@@ -177,5 +177,9 @@ dumps of the driver; 4–5 come with the `BBOB_SBOX` integration in Phase 2.
 5. Not supported natively (clear error): HPO (SMAC, configuration spaces),
    IOH Analyzer logs (`full_ioh_log`, test runs; the driver can attach
    `ioh::logger::Analyzer` later).
-6. Open: whether to expose `seed()` in the prompts (Python candidates are
-   not seeded); rlimits (CPU/memory) on the driver process.
+6. Seeds (decided): the prompts tell native algorithms to seed their
+   generator with `seed()` (`iohblade.native.api_description`). Each run
+   gets its own reproducible seed, SplitMix64 over (evaluation seed, fid,
+   iid, dim) (`run_seed`), reported as `seed` in the run's JSON line.
+   Python candidates stay unseeded, as before.
+7. Open: rlimits (CPU/memory) on the driver process.

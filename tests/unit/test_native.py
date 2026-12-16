@@ -18,6 +18,7 @@ from iohblade.benchmarks import BBOB_SBOX
 from iohblade.native import (
     DriverResult,
     NativeSetupError,
+    api_description,
     build_feedback,
 )
 from iohblade.native import cache as native_cache
@@ -27,6 +28,7 @@ from iohblade.native import (
     find_toolchain,
     ioh_version_from,
     run_feedback,
+    run_seed,
     toolchains,
 )
 from iohblade.native.build import BuildResult
@@ -92,6 +94,29 @@ def test_materialise_is_atomic(monkeypatch, tmp_path):
     assert calls == [1] and (target / "file").read_text() == "ok"
 
 
+def test_run_seed_is_reproducible_and_per_run():
+    assert run_seed(0, 1, 1, 2) == run_seed(0, 1, 1, 2)
+    seeds = {
+        run_seed(s, f, i, d)
+        for s in (0, 1)
+        for f in (1, 2)
+        for i in (1, 2)
+        for d in (2, 5)
+    }
+    assert len(seeds) == 16
+    assert all(0 <= x < 2**64 for x in seeds)
+    assert run_seed(2**64 + 3, 1, 1, 2) == run_seed(3, 1, 1, 2)
+
+
+def test_api_description_mentions_seed():
+    assert "f.seed()" in api_description("c++")
+    assert "f.seed() -> u64" in api_description("rust")
+    assert "f.Seed() uint64" in api_description("golang")
+    assert "blade_register!" in api_description("rust")
+    with pytest.raises(ValueError, match="not a native language"):
+        api_description("python")
+
+
 def _result(*events, returncode=0, stderr="", timed_out=False):
     return DriverResult(
         returncode=returncode,
@@ -109,6 +134,7 @@ def _run(status, **extra):
     return {"event": "run", "fid": 1, "iid": 1, "dim": 2, "status": status, **extra}
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
 def test_run_feedback_mapping():
     assert run_feedback("cpp", _result(START, _run("stopped"))) == ""
     assert run_feedback("cpp", _result(START, _run("done"))) == ""
@@ -135,6 +161,7 @@ def test_run_feedback_mapping():
     assert "f1" not in crash and "fid" not in crash
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
 def test_driver_result_helpers():
     r = _result(START, _run("done"), dict(START, fid=2), returncode=-11)
     assert r.signal_name == "SIGSEGV"
@@ -240,6 +267,28 @@ def test_build_is_cached(native_envs, language):
     assert second.build.cpu_s == 0
     meta = first.build.to_metadata()
     assert meta["language"] == language and meta["build_wall_s"] > 0
+
+
+SEEDED = {"cpp": "seeded.cpp", "rust": "seeded.rs", "go": "seeded.go"}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_seed_reaches_the_algorithm(native_envs, language):
+    """The candidate follows the prompt (api_description) and seeds its
+    generator with seed(): same seed, same result; each run its own seed."""
+    _env(native_envs, language)
+    code = (DATA / SEEDED[language]).read_text()
+    runs = [(1, 1, 2), (1, 2, 2), (15, 1, 5)]
+
+    def evaluate(seed):
+        result = evaluate_bbob(code, language, runs, budget_factor=50, seed=seed)
+        assert result.ok, result.feedback
+        return result.runs
+
+    first, again, other = evaluate(7), evaluate(7), evaluate(8)
+    assert [r["seed"] for r in first] == [run_seed(7, *run) for run in runs]
+    assert [r["best_y"] for r in first] == [r["best_y"] for r in again]
+    assert [r["best_y"] for r in first] != [r["best_y"] for r in other]
 
 
 FAILING = {

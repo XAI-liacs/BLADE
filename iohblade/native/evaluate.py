@@ -140,7 +140,8 @@ def evaluate_bbob(
         ioh_version: IOH version of the driver; use the version of the
             Python evaluation (``ioh_version_from(problem.dependencies)``).
         timeout: Seconds for all runs together (None: no limit).
-        seed: Passed to the candidate.
+        seed: Evaluation seed; each run's ``BlackBox`` seed is derived from
+            it (:func:`~iohblade.native.run.run_seed`).
         use_cache: Reuse a cached build of the same code.
 
     Raises:

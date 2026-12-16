@@ -9,6 +9,7 @@
 // Usage:
 //   blade_bbob_driver CANDIDATE.so --out FILE [--class BBOB|SBOX]
 //       [--budget-factor N] [--runs fid:iid:dim,...] [--seed N]
+//       (each run gets its own seed derived from N, see run_seed)
 //       [--profile-evals]
 //
 // Exit status: 0 when all runs finished (a candidate error is reported in the
@@ -47,6 +48,22 @@ double cpu_seconds() {
 struct RunSpec {
     int fid, iid, dim;
 };
+
+// Seed of one run: SplitMix64 over (seed, fid, iid, dim), so every run has
+// its own reproducible seed (iohblade.native.run.run_seed computes the same).
+static unsigned long long splitmix64(unsigned long long z) {
+    z += 0x9E3779B97F4A7C15ULL;
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31);
+}
+
+static unsigned long long run_seed(unsigned long long seed, const RunSpec &spec) {
+    unsigned long long z = splitmix64(seed);
+    z = splitmix64(z ^ static_cast<unsigned long long>(spec.fid));
+    z = splitmix64(z ^ static_cast<unsigned long long>(spec.iid));
+    return splitmix64(z ^ static_cast<unsigned long long>(spec.dim));
+}
 
 // State of one run, passed to the candidate as the opaque ctx.
 struct Run {
@@ -277,7 +294,7 @@ int main(int argc, char **argv) {
         task.budget = run.budget;
         task.lower = lower.data();
         task.upper = upper.data();
-        task.seed = seed;
+        task.seed = run_seed(seed, spec);
         task.ctx = &run;
         task.eval = blade_driver_eval;
         task.error = error.data();
@@ -302,10 +319,11 @@ int main(int argc, char **argv) {
         std::fprintf(out,
                      "{\"event\":\"run\",\"fid\":%d,\"iid\":%d,\"dim\":%d,\"status\":\"%s\","
                      "\"aocc\":%s,\"evaluations\":%lld,\"budget\":%lld,\"best_y\":%s,"
-                     "\"cpu_s\":%.9f,\"wall_s\":%.9f",
+                     "\"cpu_s\":%.9f,\"wall_s\":%.9f,\"seed\":%llu",
                      spec.fid, spec.iid, spec.dim, status_name, json_number(corrected_aocc(run)).c_str(),
                      static_cast<long long>(run.problem->state().evaluations), run.budget,
-                     json_number(run.problem->state().current_best_internal.y).c_str(), cpu, wall);
+                     json_number(run.problem->state().current_best_internal.y).c_str(), cpu, wall,
+                     task.seed);
         if (profile) std::fprintf(out, ",\"eval_cpu_s\":%.9f", run.eval_cpu);
         if (status != BLADE_DONE && status != BLADE_STOPPED) {
             error.back() = '\0';

@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -96,7 +97,11 @@ def _file_digest(*paths: Path) -> str:
 
 @contextlib.contextmanager
 def _locked(name: str) -> Iterator[None]:
-    import fcntl  # Unix only; imported here so the module imports anywhere
+    try:
+        import fcntl  # Unix only; native evaluation is Linux only
+    except ImportError:  # pragma: no cover - e.g. Windows
+        yield
+        return
 
     locks = native_root() / "locks"
     locks.mkdir(parents=True, exist_ok=True)
@@ -142,6 +147,25 @@ def _run(cmd: list[str], what: str, cwd: Path | None = None, env=None) -> str:
     return proc.stdout
 
 
+# Newer git versions start auto-maintenance in the background after a fetch,
+# which can still be writing to .git while we delete it.
+GIT_CONFIG = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
+
+
+def _rmtree(path: Path, attempts: int = 5) -> None:
+    """Remove ``path``, retrying briefly if something still writes into it."""
+    for attempt in range(attempts):
+        try:
+            shutil.rmtree(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.2 * (attempt + 1))
+
+
 def _git_clone(url: str, tag: str, dest: Path, what: str) -> None:
     git = tool_path("git")
     if git is None:
@@ -150,6 +174,7 @@ def _git_clone(url: str, tag: str, dest: Path, what: str) -> None:
         _run(
             [
                 git,
+                *GIT_CONFIG,
                 "-c",
                 "advice.detachedHead=false",
                 "clone",
@@ -191,6 +216,7 @@ def ensure_ioh(version: str = DEFAULT_IOH_VERSION) -> Path:
         _run(
             [
                 tool_path("git") or "git",
+                *GIT_CONFIG,
                 "-C",
                 str(src),
                 "submodule",
@@ -207,7 +233,7 @@ def ensure_ioh(version: str = DEFAULT_IOH_VERSION) -> Path:
         for name in os.listdir(src):
             if name not in ("include", "src", "external", "LICENSE.md", "VERSION"):
                 path = src / name
-                shutil.rmtree(path) if path.is_dir() else path.unlink()
+                _rmtree(path) if path.is_dir() else path.unlink()
         for name in os.listdir(src / "external"):
             if name != "fmt":
                 shutil.rmtree(src / "external" / name, ignore_errors=True)
@@ -290,7 +316,7 @@ def ensure_eigen() -> Path:
         )
         os.replace(tmp / "eigen" / "Eigen", tmp / "Eigen")
         os.replace(tmp / "eigen" / "COPYING.MPL2", tmp / "COPYING.MPL2")
-        shutil.rmtree(tmp / "eigen")
+        _rmtree(tmp / "eigen")
 
     return _materialise(
         native_root() / f"eigen-{EIGEN_VERSION}", build, {"eigen": EIGEN_VERSION}

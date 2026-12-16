@@ -27,7 +27,8 @@ from .cache import (
     status,
 )
 from .evaluate import NativeEvaluation, build_feedback, evaluate_bbob, run_feedback
-from .run import DriverResult, run_bbob
+from .prompt import api_description
+from .run import DriverResult, run_bbob, run_seed
 from .toolchains import NativeSetupError, Toolchain, find_toolchain
 
 __all__ = [
@@ -38,6 +39,7 @@ __all__ = [
     "NativeEvaluation",
     "NativeSetupError",
     "Toolchain",
+    "api_description",
     "build_candidate",
     "build_feedback",
     "clear",
@@ -48,5 +50,6 @@ __all__ = [
     "native_root",
     "run_bbob",
     "run_feedback",
+    "run_seed",
     "status",
 ]
