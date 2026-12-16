@@ -93,6 +93,16 @@ def _solution_name(code: str, language: str) -> str:
     return algorithm_name(code, language) or "Solution"
 
 
+def _toolchain_note(language: str) -> str:
+    """The compiler versions used for a native language (for the record)."""
+    if language == "python":
+        return ""
+    from ..native import find_toolchain
+
+    versions = find_toolchain(language).versions
+    return " [" + "; ".join(versions.values()) + "]" if versions else ""
+
+
 def reference_solution(problem, smoke: Path | None) -> tuple[str | None, str]:
     """The code to evaluate for ``problem`` and where it came from."""
     if smoke is not None:
@@ -221,6 +231,7 @@ def check_problem(
     message = f"evaluated {origin} in {seconds:.1f}s"
     if score is not None:
         message += f", fitness {score:.6g}"
+    message += _toolchain_note(language)
     if score is not None and not math.isfinite(score):
         feedback = _tail(getattr(result, "feedback", "") or "", 3)
         return (

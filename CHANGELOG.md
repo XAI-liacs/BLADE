@@ -4,6 +4,19 @@
 
 ### Changes
 
+- **Algorithms in C++, Rust and Go for BBOB and SBOX-COST**
+  ([#279](https://github.com/XAI-liacs/BLADE/issues/279)).
+  `BBOB_SBOX(language="cpp" | "rust" | "go")` (YAML: `params: {language:
+  rust}`) asks the LLM for the algorithm in that language, compiles it and
+  runs it natively (Linux only) with the same AOCC as Python, to 1e-12.
+  New: `iohblade.languages`, `iohblade.native`, `Solution.language`,
+  `Problem.language` and the `iohblade native status|setup|clear` command.
+  LLaMEA and RandomSearch generate the problem's language; other methods
+  are refused for such problems by `validate` and `Experiment`. Each run's
+  CPU and wall-clock time (also for Python), its seed and the compile time
+  are recorded in the solution metadata. See `docs/multilang.rst`,
+  and `examples/configs/multilang_bbob.yml`.
+
 - **Extend runs to a larger budget, and continue unfinished runs**
   ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run
   --extend` (or `Experiment(extend=True)`) continues recorded runs in their

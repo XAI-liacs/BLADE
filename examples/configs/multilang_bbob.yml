@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=./experiment.schema.json
+# Multi-language study (issue #279): LLaMEA and random search design
+# optimisation algorithms for BBOB and SBOX-COST in Python, C++, Rust and Go.
+# Only the number of evaluations is a budget; the CPU and wall-clock time of
+# every run, the seed and the compile time are logged in log.jsonl
+# (performance_data and build in each solution's metadata).
+#
+# Native languages need Linux with g++, rustc/cargo and go
+# (`iohblade native status`); build IOH and the library sets once with
+#   uv run iohblade native setup
+#   uv run iohblade check examples/configs/multilang_bbob.yml
+#   uv run iohblade run examples/configs/multilang_bbob.yml
+# See docs/multilang.rst for setting up a server (Ubuntu or Rocky Linux).
+#
+# The LLM is Qwen3.8-27B served by vLLM on an OpenAI-compatible endpoint,
+# as for the leaderboard, for example:
+#   vllm serve Qwen/Qwen3.8-27B-FP8 --served-model-name qwen3.8-27b \
+#       --port 8435
+# Thinking is off (with thinking on, Qwen 3.8 writes ~7x more tokens).
+version: 1
+
+experiment:
+  output_dir: ../../results/multilang_bbob   # relative to this file
+  runs: 5
+  budget: 100
+  # Timings are only comparable within one machine: keep n_jobs fixed and
+  # the machine otherwise idle.
+  n_jobs: 1
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b              # vLLM's --served-model-name
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-{llm}"
+    llm: qwen3.8-27b
+    params:
+      n_parents: 4
+      n_offspring: 12
+      elitism: true
+  - type: random_search
+    name: "RandomSearch-{llm}"
+    llm: qwen3.8-27b
+
+# The same benchmark in each language. Every evaluation runs the algorithm
+# on 24 functions x 5 instances in 5 dimensions; eval_timeout only guards
+# against hanging code (it is not a time budget), so it is generous.
+problems:
+  - type: bbob_sbox
+    name: BBOB-python
+    params: &bbob
+      problem_type: BBOB
+      dims: [5]
+      budget_factor: 2000
+      eval_timeout: 1800
+      language: python
+  - type: bbob_sbox
+    name: BBOB-cpp
+    params: {<<: *bbob, language: cpp}
+  - type: bbob_sbox
+    name: BBOB-rust
+    params: {<<: *bbob, language: rust}
+  - type: bbob_sbox
+    name: BBOB-go
+    params: {<<: *bbob, language: go}
+  - type: bbob_sbox
+    name: SBOX-python
+    params: &sbox
+      problem_type: SBOX
+      dims: [5]
+      budget_factor: 2000
+      eval_timeout: 1800
+      language: python
+  - type: bbob_sbox
+    name: SBOX-cpp
+    params: {<<: *sbox, language: cpp}
+  - type: bbob_sbox
+    name: SBOX-rust
+    params: {<<: *sbox, language: rust}
+  - type: bbob_sbox
+    name: SBOX-go
+    params: {<<: *sbox, language: go}

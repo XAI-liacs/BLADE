@@ -12,6 +12,7 @@ Full guide: https://xai-liacs.github.io/BLADE/yaml_experiments.html.
 - [LLaMEA operators](#llamea-operators)
 - [LLaMEA variants](#llamea-variants)
 - [LLaMEA HPO](#llamea-hpo)
+- [Algorithms in C++, Rust and Go](#algorithms-in-c-rust-and-go)
 - [Python API](#python-api)
 - [Troubleshooting](#troubleshooting)
 
@@ -226,6 +227,24 @@ budget: problem params `hpo_trials` (`bbob_sbox` 100, `ma_bbob` and
 `kerneltuner` 50) and `hpo_instances` (12); tuning makes evaluations
 slower, so raise `eval_timeout`.
 
+## Algorithms in C++, Rust and Go
+
+`bbob_sbox` takes `params: {language: cpp | rust | go}` (default `python`):
+the LLM writes the algorithm in that language, BLADE compiles and runs it
+natively and scores it with the same AOCC. Linux only, with `g++` (and
+`rustc`/`cargo`, `go`); `iohblade native status` shows the compilers,
+`iohblade native setup` builds IOH and the library sets once (needs network
+access). Only `llamea` (without `HPO`, `variant: hpo|bo|sage` or
+`feature_guided_mutation`) and `random_search` can generate native code;
+`validate` refuses other methods at the problem's `language`. Not with
+`hpo` or `ioh_dir`. Each run's `cpu_s`, `wall_s` and `seed`, and the
+compile time (`build`), are in the solution metadata. Example:
+`examples/configs/multilang_bbob.yml`; docs: `docs/multilang.rst`.
+
+```yaml
+- {type: bbob_sbox, name: SBOX-rust, params: {dims: [5], language: rust}}
+```
+
 ## Python API
 
 `from iohblade.experiment import Experiment; Experiment.from_yaml("experiment.yml")()`
@@ -243,6 +262,8 @@ runs a YAML file from Python. Scripts that start BLADE themselves must set
 | Environment build fails (exit 3) | See `<output_dir>/env-errors/`; fix `dependencies`; add `swig`/`cmake` for source builds; `iohblade cache clear` for a corrupt cache |
 | `[FAIL] problem ...` in `check` | Harness or reference solution broken; fix the problem code |
 | `[FAIL] method ...` in `check` | Method crashes with a valid solution; fix the method |
+| `... asks for C++ code, but EoH only generates Python code` | Use `llamea` or `random_search` for problems with a `language`, or drop the `language` |
+| `Cannot evaluate Rust code: ...` (harness error) | A compiler is missing or not on PATH; install it, then `iohblade native setup` |
 | `check --llm` fails | Wrong key, model name or server not running (`ollama serve`) |
 | Local model on vLLM/SGLang | `provider: openai`, `params: {base_url: "http://localhost:8000/v1"}` (no `api_key` needed); several GPUs: one server each, combined with `provider: multi` |
 | Run stops with `HarnessError` | 3 harness errors in a row; see the run's `error.txt` and `run.log` |

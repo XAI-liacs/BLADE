@@ -8,6 +8,10 @@ on: [pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Native (C++, Rust, Go) evaluation: IOH, the driver and the library
+      # sets are built once into this cache (tests/unit/test_native.py).
+      IOHBLADE_NATIVE_CACHE: ${{ github.workspace }}/.native-cache
     strategy:
       matrix:
         python-version: ['3.11', '3.12', '3.13']
@@ -43,6 +47,16 @@ jobs:
       - name: Install dependencies
         if: steps.cached-uv-dependencies.outputs.cache-hit != 'true'
         run: uv sync --dev --no-group apple-silicon
+      #----------------------------------------------
+      #  native evaluation cache (IOH, driver, libraries)
+      #----------------------------------------------
+      - name: Load cached native builds
+        uses: actions/cache@v4
+        with:
+          path: .native-cache
+          key: native-${{ runner.os }}-${{ hashFiles('iohblade/native/sources/**', 'iohblade/native/cache.py') }}
+      - name: Show compilers
+        run: g++ --version | head -1; rustc --version; cargo --version; go version
       #----------------------------------------------
       #              run black
       #----------------------------------------------

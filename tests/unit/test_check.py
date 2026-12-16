@@ -11,6 +11,7 @@ from iohblade.config.check import (
     SKIP,
     WARN,
     ReplayLLM,
+    _toolchain_note,
     check_method,
     check_problem,
     ping_llm,
@@ -92,6 +93,27 @@ def test_check_problem_results(tmp_path):
         and "smoke_test_solution" in result.message
         and code is None
     )
+
+
+def test_toolchain_note(monkeypatch):
+    import iohblade.native as native
+    from iohblade.native import Toolchain
+
+    assert _toolchain_note("python") == ""
+
+    chains = {
+        "cpp": Toolchain("cpp", {"g++": "/usr/bin/g++"}, {"g++": "g++ 13.3.0"}),
+        "go": Toolchain(
+            "go",
+            {"go": "/usr/bin/go", "gcc": "/usr/bin/gcc"},
+            {"go": "go1.24.7", "gcc": "gcc 13.3.0"},
+        ),
+        "rust": Toolchain("rust", {"cargo": None}, {}),
+    }
+    monkeypatch.setattr(native, "find_toolchain", chains.__getitem__)
+    assert _toolchain_note("cpp") == " [g++ 13.3.0]"
+    assert _toolchain_note("go") == " [go1.24.7; gcc 13.3.0]"
+    assert _toolchain_note("rust") == ""
 
 
 def test_check_problem_environment_failure(monkeypatch):

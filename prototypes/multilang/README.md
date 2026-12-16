@@ -11,6 +11,10 @@ package, `iohblade/native/sources/`, and the build code is `iohblade.native`
 (setup: `iohblade native setup`). This folder keeps the Phase 0 candidates,
 scripts and results.
 
+[NEXT_STEPS_PROMPT.md](NEXT_STEPS_PROMPT.md) is a prompt for an agent that
+continues the study (setup, pilot, main study, analysis) on the experiment
+machine.
+
 ```
 candidates/                 parity (1+1)-ES and a CMA-ES in Python, C++, Rust, Go
 scripts/native.py           the scripts' interface to iohblade.native

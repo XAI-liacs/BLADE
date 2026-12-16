@@ -13,6 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from iohblade.assets import LOGO_DARK_B64, LOGO_LIGHT_B64
+from iohblade.languages import get_language
 from iohblade.loggers import ExperimentLogger
 from iohblade.plots import (
     CEG_FEATURE_LABELS,
@@ -598,7 +599,8 @@ def run() -> None:
                 with st.expander(m):
                     for i, (_, row) in enumerate(top.iterrows()):
                         sol = row["solution"]
-                        fname = f"{sol.get('name','sol')}.py"
+                        spec = get_language(sol.get("language") or "python")
+                        fname = f"{sol.get('name', 'sol')}.{spec.extension}"
                         st.write(
                             f"{row['problem_name']}: {sol.get('name')} - "
                             f"{sol.get('fitness')}"
@@ -607,7 +609,11 @@ def run() -> None:
                             label=f"Download {fname}",
                             data=sol.get("code", ""),
                             file_name=fname,
-                            mime="text/x-python",
+                            mime=(
+                                "text/x-python"
+                                if spec.name == "python"
+                                else "text/plain"
+                            ),
                             key=f"download_{m}_{i}_{sol.get('id', 'id')}",
                         )
 
