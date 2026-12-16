@@ -422,6 +422,42 @@ parameter in ``params`` overrides the preset:
 In Python: ``LLaMEA(llm, budget=100, variant="bo")``. Variants need
 ``llamea>=1.6.0``, and ``mo`` needs ``llamea>=1.6.1``.
 
+Static check (LLaMEA)
+---------------------
+
+LLaMEA checks every generated algorithm before it is evaluated
+(``static_check``, LLaMEA 1.7.1 or later). In BLADE this is on by default,
+with ``static_check: ruff``: the code is checked with ruff's fatal pyflakes
+rules (syntax errors, undefined names, ...). Code that fails goes back to the
+LLM with the error report, at most ``static_check_repairs`` times (default
+2); a candidate that still fails is not evaluated and gets the worst
+fitness.
+
+.. code-block:: yaml
+
+    methods:
+      - type: llamea
+        llm: gemma                                    # static_check: ruff
+      - type: llamea
+        llm: gemma
+        name: LLaMEA-basic
+        params: {static_check: basic, static_check_repairs: 1}  # compile only
+      - type: llamea
+        llm: gemma
+        name: LLaMEA-nocheck
+        params: {static_check: null}                  # no check
+
+* Names that a problem defines for generated code are not reported as
+  undefined: those bound by the problem's ``imports`` (``np`` by default)
+  and its ``predefined_names`` (a class attribute of
+  :class:`~iohblade.problem.Problem`; set it in your own problem if its
+  evaluation puts other names in the namespace of the code).
+* Repair queries are LLM calls that do not count against ``budget`` (which
+  counts evaluated algorithms). They are in the run's LLM log and cost, and
+  each solution's ``metadata["static_check"]`` records its repairs.
+* Use ``static_check: null`` to compare with, or to extend
+  (``iohblade run --extend``), runs made without the check.
+
 Hyperparameter tuning (HPO)
 ---------------------------
 
