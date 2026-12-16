@@ -684,8 +684,9 @@ class LanguageLLM:
     For methods from other packages (such as LLaMEA) that call
     ``llm.sample_solution`` and ``llm.query`` without a language: the
     wrapper passes ``language`` to :meth:`LLM.sample_solution` and, for a
-    language other than Python, changes the ```` ```python ```` fences in the
-    prompts (around the code of parents) to the language's fence. Every
+    language other than Python, changes the Markdown code fences tagged
+    ``python`` in the prompts (around the code of parents) to the language's
+    fence. Every
     other attribute is the wrapped LLM's.
 
     Args:
