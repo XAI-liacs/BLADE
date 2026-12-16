@@ -667,6 +667,24 @@ class _Builder:
                 if reason:
                     self.issue(path, reason)
 
+    def check_languages(self, methods: list, problems: list) -> None:
+        """Report methods that cannot write code in a problem's language
+        (see :func:`iohblade.method.check_languages`); the issue points at
+        the problem's ``language`` parameter."""
+        from ..method import check_languages
+
+        for j, problem in enumerate(problems):
+            try:
+                check_languages(methods, [problem])
+            except ValueError as e:
+                i = self.problem_specs[j]
+                params = self.config.problems[i].params or {}
+                path = ("problems", i) + (
+                    ("params", "language") if "language" in params else ()
+                )
+                for line in str(e).splitlines():
+                    self.issue(path, line)
+
     def construct(self, target, kwargs: dict, path: Path_, what: str):
         try:
             return target(**kwargs)
@@ -840,6 +858,7 @@ class _Builder:
 
         problems = []
         self.smoke_tests: list[Path | None] = []
+        self.problem_specs: list[int] = []  # config index of each problem
         for i, spec in enumerate(self.config.problems):
             path = ("problems", i)
             smoke = None
@@ -877,6 +896,7 @@ class _Builder:
                     self._configure(item)
                 problems.extend(items)
                 self.smoke_tests.extend([smoke] * len(items))
+                self.problem_specs.extend([i] * len(items))
                 continue
             cls, loaded = self.resolve_spec("problem", spec.type, spec, path, "type")
             if cls is None:
@@ -907,6 +927,7 @@ class _Builder:
             self._configure(problem)
             problems.append(problem)
             self.smoke_tests.append(smoke)
+            self.problem_specs.append(i)
         names: dict[str, int] = {}
         for problem in problems:
             names[problem.name] = names.get(problem.name, 0) + 1
@@ -980,6 +1001,7 @@ def build_plan(source: LoadedConfig) -> ExperimentPlan:
     builder.check_logger()
     builder.check_bo_problems(problems)
     builder.check_mo_problems(problems)
+    builder.check_languages(methods, problems)
     if builder.issues:
         raise ConfigError(builder.issues)
     # Enable HPO now, so that `iohblade check` builds the right environments
