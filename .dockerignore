@@ -1,0 +1,6 @@
+.git
+.venv
+.native-cache
+results
+docs/_build
+**/__pycache__

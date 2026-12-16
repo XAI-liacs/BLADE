@@ -29,6 +29,9 @@ Installing BLADE adds two commands: ``iohblade`` for experiments and
      - Install the BLADE skill for coding agents.
    * - ``iohblade cache list|clear``
      - Show or delete the cached evaluation environments.
+   * - ``iohblade native status|setup|clear``
+     - Compilers and native cache for algorithms in C++, Rust and Go (see
+       :doc:`multilang`).
    * - ``iohblade-webapp``
      - Browse the experiments in ``./results`` (see :doc:`webapp`).
 
@@ -160,6 +163,19 @@ iohblade cache
 Evaluation environments are cached and shared between problems with the
 same dependencies, in ``$IOHBLADE_CACHE_DIR/envs`` or the user cache folder.
 
+iohblade native
+---------------
+
+.. code-block:: text
+
+   iohblade native {status,setup,clear} [-l cpp,rust,go] [--ioh-version X]
+
+For algorithms in C++, Rust and Go (Linux only, see :doc:`multilang`).
+``status`` shows the compilers and what is built; ``setup`` downloads and
+builds IOH, the evaluation driver and the library sets once (exit code 3
+when that fails, e.g. a missing compiler); ``clear`` deletes the native
+cache.
+
 Environment variables
 ---------------------
 
@@ -168,6 +184,14 @@ Environment variables
 
 ``IOHBLADE_ENV_CACHE``
    ``0`` turns the cache off: every problem gets a temporary environment.
+
+``IOHBLADE_NATIVE_CACHE``
+   Where IOH, the driver, the libraries and compiled candidates for C++,
+   Rust and Go are cached (default: ``native`` next to the environment
+   cache).
+
+``IOHBLADE_CXX``
+   The C++ compiler for native candidates (default ``g++``).
 
 ``IOHBLADE_USE_UV``
    ``0`` installs evaluation environments with pip instead of ``uv pip``.
