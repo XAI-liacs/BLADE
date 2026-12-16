@@ -50,6 +50,7 @@ import subprocess
 import psutil
 from cpuinfo import get_cpu_info
 
+from .languages import algorithm_name, extract_code, get_language
 from .llm_costs import (
     TokenUsage,
     anthropic_usage,
@@ -194,6 +195,8 @@ def get_hardware_info() -> Dict:
 _DEFAULT_CODE_PATTERN = r"```(?:python)?\n(.*?)\n```"
 _DEFAULT_NAME_PATTERN = "class\\s*(\\w*)(?:\\(\\w*\\))?\\:"
 _DEFAULT_DESC_PATTERN = r"#\s*Description\s*:\s*(.*)"
+# C++, Rust and Go comment with //.
+_NATIVE_DESC_PATTERN = r"(?:#|//)\s*Description\s*:\s*(.*)"
 _DEFAULT_CS_PATTERN = r"space\s*:\s*\n*```\n*(?:python)?\n(.*?)\n```"
 
 # A fenced block: an opening fence at the start of a line with an optional
@@ -486,6 +489,7 @@ class LLM(ABC):
         HPO=False,
         base_code: str | None = None,
         diff_mode: bool = False,
+        language: str = "python",
         **kwargs,
     ):
         """
@@ -499,6 +503,10 @@ class LLM(ABC):
                 LLaMEA; not used.
             diff_mode (bool, optional): Only accepted for compatibility with
                 LLaMEA; not supported (a warning is shown).
+            language (str, optional): Programming language of the expected
+                code (see :mod:`iohblade.languages`), default ``"python"``.
+                Selects the code block and how the name is found; stored
+                in ``Solution.language``.
             **kwargs: Additional LLM settings that can be used at query time.
 
         Returns:
@@ -518,9 +526,10 @@ class LLM(ABC):
             )
         message = self.query(session_messages, **kwargs)
 
-        code = self.extract_algorithm_code(message)
-        name = self.extract_classname(code)
-        desc = self.extract_algorithm_description(message)
+        language = get_language(language).name
+        code = self.extract_algorithm_code(message, language=language)
+        name = self.extract_classname(code, language=language)
+        desc = self.extract_algorithm_description(message, language=language)
         cs = None
         if HPO:
             cs = self.extract_configspace(message)
@@ -530,19 +539,26 @@ class LLM(ABC):
             configspace=cs,
             code=code,
             parent_ids=parent_ids,
+            language=language,
         )
 
         return new_individual
 
-    def extract_classname(self, code):
-        """Extract the Python class name from a given code string (if possible).
+    def extract_classname(self, code, language: str = "python"):
+        """Extract the algorithm's name from a given code string (if possible).
 
         Args:
             code (string): The code string to extract from.
+            language (str, optional): Language of the code (default
+                ``"python"``: the main class). For C++, Rust and Go see
+                :func:`iohblade.languages.algorithm_name`.
 
         Returns:
-            classname (string): The Python class name or empty string.
+            classname (string): The class (or type) name or empty string.
         """
+        spec = get_language(language)
+        if spec.native:
+            return algorithm_name(code, spec)
         if self.name_pattern != _DEFAULT_NAME_PATTERN:
             try:
                 return re.findall(self.name_pattern, code, re.IGNORECASE)[0]
@@ -579,19 +595,28 @@ class LLM(ABC):
                 pass
         return c
 
-    def extract_algorithm_code(self, message):
+    def extract_algorithm_code(self, message, language: str = "python"):
         """
         Extracts algorithm code from a given message string using regular expressions.
 
         Args:
             message (str): The message string containing the algorithm code.
+            language (str, optional): Language of the expected code (default
+                ``"python"``). For another language the first block tagged
+                with it is used (a custom ``code_pattern`` still applies).
 
         Returns:
-            str: Extracted algorithm code.
-
-        Raises:
-            NoCodeException: If no code block is found within the message.
+            str: Extracted algorithm code. Without code, a placeholder in
+            ``language`` that fails with a message asking for a fenced block.
         """
+        spec = get_language(language)
+        if spec.native:
+            if self.code_pattern != _DEFAULT_CODE_PATTERN:
+                match = re.search(self.code_pattern, message, re.DOTALL | re.IGNORECASE)
+                code = match.group(1) if match else None
+            else:
+                code = extract_code(message, spec)
+            return code if code is not None else spec.no_code
         if self.code_pattern != _DEFAULT_CODE_PATTERN:
             match = re.search(self.code_pattern, message, re.DOTALL | re.IGNORECASE)
             code = match.group(1) if match else None
@@ -602,17 +627,23 @@ class LLM(ABC):
         else:
             return """raise Exception("Could not extract generated code. The code should be encapsulated with ``` in your response.")"""  # trick to later raise this exception when the algorithm is evaluated.
 
-    def extract_algorithm_description(self, message):
+    def extract_algorithm_description(self, message, language: str = "python"):
         """
         Extracts algorithm description from a given message string using regular expressions.
 
         Args:
             message (str): The message string containing the algorithm name and code.
+            language (str, optional): Language of the code (default
+                ``"python"``). For C++, Rust and Go the default pattern also
+                accepts a ``// Description:`` line.
 
         Returns:
             str: Extracted algorithm name or empty string.
         """
-        match = re.search(self.desc_pattern, message, re.IGNORECASE)
+        pattern = self.desc_pattern
+        if pattern == _DEFAULT_DESC_PATTERN and get_language(language).native:
+            pattern = _NATIVE_DESC_PATTERN
+        match = re.search(pattern, message, re.IGNORECASE)
         if match:
             return match.group(1)
         else:

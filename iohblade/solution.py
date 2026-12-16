@@ -24,6 +24,7 @@ class Solution:
         parent_ids=None,
         operator=None,
         task_prompt="",
+        language="python",
     ):
         """
         Initializes an individual with optional attributes.
@@ -37,6 +38,9 @@ class Solution:
             parent_ids (list): UUID of the parent individuals in a list.
             operator (str): Optional identifier of the LLM operation that created this individual.
             task_prompt (str): The task prompt used to generate this solution.
+            language (str): The programming language of ``code`` (see
+                :mod:`iohblade.languages`): ``"python"`` (default),
+                ``"cpp"``, ``"rust"`` or ``"go"``.
         """
         self.id = str(uuid.uuid4())  # Unique ID for this individual
         self.code = code
@@ -52,6 +56,7 @@ class Solution:
         self.operator = operator
         self.operator_id = None  # Operator.id, set by set_operator()
         self.task_prompt = task_prompt
+        self.language = language
 
     def __getstate__(self):
         return self.to_dict()
@@ -62,6 +67,7 @@ class Solution:
         # every pickle round-trip, breaking Pareto comparisons in search methods.
         state = dict(state)  # don't mutate the incoming state
         state.setdefault("operator_id", None)  # older pickles lack this field
+        state.setdefault("language", "python")  # older pickles are Python
         fitness_data = state.get("fitness")
         if isinstance(fitness_data, dict):
             state["fitness"] = Fitness.from_dict(fitness_data)
@@ -201,6 +207,7 @@ class Solution:
             parent_ids=[self.id],  # Link this solution as the parent
             operator=self.operator,
             task_prompt=self.task_prompt,
+            language=self.language,
         )
         new_solution.feedback = self.feedback
         new_solution.error = self.error
@@ -223,6 +230,7 @@ class Solution:
             generation=self.generation + 1,
             parent_ids=[self.id],  # Link this solution as the parent
             operator=self.operator,
+            language=self.language,
         )
         return new_solution
 
@@ -259,6 +267,7 @@ class Solution:
             "operator_id": self.operator_id,
             "metadata": self.metadata,
             "task_prompt": self.task_prompt,
+            "language": self.language,
         }
 
     def from_dict(self, data):
@@ -299,6 +308,8 @@ class Solution:
         self.operator_id = data.get("operator_id")
         self.metadata = data.get("metadata", {})
         self.task_prompt = data.get("task_prompt", "")
+        # Logs written before multi-language support hold Python code.
+        self.language = data.get("language") or "python"
 
     def to_json(self):
         """

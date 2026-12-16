@@ -12,6 +12,8 @@ Commands:
                                        environments.
     iohblade skill [dir]               Install the BLADE skill for coding
                                        agents (default: .claude/skills).
+    iohblade native status|setup|clear Toolchains and cache for C++, Rust and
+                                       Go candidates (Linux only).
 
 Exit codes: 0 success, 1 runs or checks failed, 2 invalid configuration or
 usage, 3 an evaluation environment could not be built.
@@ -147,6 +149,31 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument("--force", action="store_true", help="Overwrite existing files.")
+
+    p = sub.add_parser(
+        "native",
+        help="Toolchains and cache for C++, Rust and Go candidates (Linux only).",
+    )
+    p.add_argument(
+        "action",
+        choices=["status", "setup", "clear"],
+        help=(
+            "status: show toolchains and what is cached; setup: fetch and "
+            "build IOH, the driver and the library sets (needs network "
+            "access once); clear: delete the native cache."
+        ),
+    )
+    p.add_argument(
+        "--languages",
+        "-l",
+        default="cpp,rust,go",
+        help="Languages to set up, comma-separated (default: cpp,rust,go).",
+    )
+    p.add_argument(
+        "--ioh-version",
+        default=None,
+        help="IOH version of the driver (default: the one BBOB_SBOX evaluates with).",
+    )
     return parser
 
 
@@ -323,6 +350,46 @@ def _cmd_skill(args) -> int:
     return EXIT_OK
 
 
+def _cmd_native(args) -> int:
+    from . import native
+
+    if args.action == "clear":
+        print(f"Removed the native cache {native.clear()}.")
+        return EXIT_OK
+    if args.action == "status":
+        info = native.status()
+        print(f"Native cache: {info['root']}")
+        for name, lang in info["languages"].items():
+            versions = "; ".join(lang["versions"].values()) or "-"
+            state = "ok" if lang["ok"] else f"NOT AVAILABLE: {lang['problem']}"
+            print(f"  {name:5s} {state}\n        {versions}")
+        print(f"  git   {info['git'] or 'not found (needed for setup)'}")
+        print(f"  IOH sources: {', '.join(info['ioh']) or '-'}")
+        print(
+            f"  drivers: {len(info['drivers'])}, Eigen: {', '.join(info['eigen']) or '-'},"
+            f" Rust library sets: {len(info['rust'])}, Go library sets: {len(info['go'])}"
+        )
+        print(f"  cached candidate builds: {info['candidate_builds']}")
+        return EXIT_OK
+    version = args.ioh_version
+    if version is None:
+        from .benchmarks import BBOB_SBOX
+
+        version = native.ioh_version_from(BBOB_SBOX(name="setup").dependencies)
+    failed = 0
+    for language in [s.strip() for s in args.languages.split(",") if s.strip()]:
+        try:
+            env = native.ensure_language(language, version)
+        except (native.NativeSetupError, ValueError) as e:
+            print(f"{language}: FAILED\n  {e}", file=sys.stderr)
+            failed += 1
+            continue
+        print(
+            f"{env.language}: ready (IOH {version}; {'; '.join(env.versions.values())})"
+        )
+    return EXIT_ENVIRONMENT if failed else EXIT_OK
+
+
 _COMMANDS = {
     "check": _cmd_check,
     "init": _cmd_init,
@@ -332,6 +399,7 @@ _COMMANDS = {
     "list": _cmd_list,
     "schema": _cmd_schema,
     "skill": _cmd_skill,
+    "native": _cmd_native,
 }
 
 
