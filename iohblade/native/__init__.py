@@ -27,14 +27,15 @@ from .cache import (
     status,
 )
 from .evaluate import NativeEvaluation, build_feedback, evaluate_bbob, run_feedback
-from .prompt import api_description
+from .prompt import api_description, example_solution
 from .run import DriverResult, run_bbob, run_seed
-from .toolchains import NativeSetupError, Toolchain, find_toolchain
+from .toolchains import ENV_PASSTHROUGH, NativeSetupError, Toolchain, find_toolchain
 
 __all__ = [
     "BuildResult",
     "DEFAULT_IOH_VERSION",
     "DriverResult",
+    "ENV_PASSTHROUGH",
     "NativeEnv",
     "NativeEvaluation",
     "NativeSetupError",
@@ -45,6 +46,7 @@ __all__ = [
     "clear",
     "ensure_language",
     "evaluate_bbob",
+    "example_solution",
     "find_toolchain",
     "ioh_version_from",
     "native_root",

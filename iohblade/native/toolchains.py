@@ -46,6 +46,21 @@ _VERSION_ARGS = {
 }
 
 
+# Environment variables the evaluation subprocess needs for native builds
+# (it otherwise gets a minimal environment, see iohblade.problem).
+ENV_PASSTHROUGH = (
+    "IOHBLADE_NATIVE_CACHE",
+    "IOHBLADE_CACHE_DIR",
+    "XDG_CACHE_HOME",
+    "IOHBLADE_CXX",
+    "RUSTUP_HOME",
+    "RUSTUP_TOOLCHAIN",
+    "CARGO_HOME",
+    "GOROOT",
+    "GOPATH",
+)
+
+
 @dataclass
 class Toolchain:
     """The tools of one native language.

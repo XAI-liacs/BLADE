@@ -11,6 +11,7 @@ import re
 
 import pytest
 
+from iohblade.languages import algorithm_name, extract_code
 from iohblade.registry import registry
 from iohblade.solution import Solution
 from iohblade.utils import first_class_name
@@ -56,6 +57,17 @@ def _problem_instances():
                 dims=[2], training_instances=[(1, 1)], test_instances=[(1, 2)]
             )
         ],
+        **{
+            f"bbob_sbox:{language}": lambda language=language: [
+                registry.resolve("problem", "bbob_sbox")(
+                    dims=[2],
+                    training_instances=[(1, 1)],
+                    test_instances=[(1, 2)],
+                    language=language,
+                )
+            ]
+            for language in ("cpp", "rust", "go")
+        },
         "ma_bbob": lambda: [
             registry.resolve("problem", "ma_bbob")(
                 dims=[2], training_instances=[1], test_instances=[2]
@@ -102,9 +114,28 @@ def test_every_builtin_problem_is_covered():
     assert not missing, f"Add these problems to CASES: {missing}"
 
 
+def _require_toolchain(language):
+    """Skip a native example without its compiler (on CI: Linux only)."""
+    from iohblade.native import find_toolchain
+
+    chain = find_toolchain(language)
+    if not chain.ok:
+        pytest.skip(chain.problem())
+
+
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_example_in_prompt_evaluates(key):
     for problem in CASES[key]():
+        language = getattr(problem, "language", "python")
+        if language != "python":
+            _require_toolchain(language)
+            code = extract_code(problem.example_prompt or "", language)
+            assert code, f"{problem.name}: no {language} block in example_prompt"
+            name = algorithm_name(code, language)
+            result = problem.evaluate(Solution(code=code, name=name))
+            assert not result.error, f"{problem.name}: {result.error}"
+            assert math.isfinite(float(result.fitness)), result.feedback
+            continue
         match = CODE.search(problem.example_prompt or "")
         assert match, f"{problem.name}: no ```python block in example_prompt"
         code = match.group(1)

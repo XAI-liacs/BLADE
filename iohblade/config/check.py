@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from ..languages import algorithm_name, extract_code, get_language
 from ..llm import LLM
 from ..problem import HARNESS_ERROR_PREFIX
 from ..solution import Solution
@@ -65,13 +66,14 @@ class CheckResult:
 class ReplayLLM(LLM):
     """Offline LLM that always answers with the same code (for checks)."""
 
-    def __init__(self, code: str, model: str = "smoke-test"):
+    def __init__(self, code: str, model: str = "smoke-test", language="python"):
         super().__init__("", model)
         self.code = code
-        name = first_class_name(code) or "Solution"
+        name = _solution_name(code, language)
+        fence = get_language(language).fence_tag
         self.response = (
             f"# Description: {name}, the reference solution of the smoke test.\n"
-            f"# Code:\n```python\n{code}\n```\n"
+            f"# Code:\n```{fence}\n{code}\n```\n"
         )
 
     def _query(self, session, **kwargs):
@@ -81,10 +83,26 @@ class ReplayLLM(LLM):
         return [{"model": self.model, "provider": "replay"}]
 
 
+def _language(problem) -> str:
+    return getattr(problem, "language", None) or "python"
+
+
+def _solution_name(code: str, language: str) -> str:
+    if language == "python":
+        return first_class_name(code) or "Solution"
+    return algorithm_name(code, language) or "Solution"
+
+
 def reference_solution(problem, smoke: Path | None) -> tuple[str | None, str]:
     """The code to evaluate for ``problem`` and where it came from."""
     if smoke is not None:
         return smoke.read_text(encoding="utf-8"), f"smoke_test_solution {smoke.name}"
+    language = _language(problem)
+    if language != "python":
+        code = extract_code(getattr(problem, "example_prompt", "") or "", language)
+        if code:
+            return code, "the example in the problem's prompt"
+        return None, ""
     match = _CODE.search(getattr(problem, "example_prompt", "") or "")
     if match:
         return match.group(1), "the example in the problem's prompt"
@@ -162,7 +180,13 @@ def check_problem(
     evaluated = copy.deepcopy(problem)
     evaluated.logger = None
     evaluated.max_harness_errors = None  # report, do not raise
-    solution = Solution(code=code, name=first_class_name(code) or "Reference")
+    language = _language(problem)
+    algorithm = _solution_name(code, language)
+    solution = Solution(
+        code=code,
+        name="Reference" if algorithm == "Solution" else algorithm,
+        language=language,
+    )
     eval_start = time.monotonic()
     result = evaluated(solution)
     seconds = time.monotonic() - eval_start
@@ -230,7 +254,7 @@ def check_method(method, problem, code: str, budget: int = 2) -> CheckResult:
     """Run ``method`` briefly with an LLM that replays ``code``."""
     start = time.monotonic()
     trial = copy.deepcopy(method)
-    trial.llm = ReplayLLM(code)
+    trial.llm = ReplayLLM(code, language=_language(problem))
     trial.budget = budget
     target = copy.deepcopy(problem)
     target.logger = None
