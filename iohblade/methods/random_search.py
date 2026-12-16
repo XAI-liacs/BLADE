@@ -2,11 +2,13 @@ from typing import Any
 
 from ..fitness import is_better
 from ..llm import LLM
-from ..method import Method
+from ..method import ALL_LANGUAGES, Method, problem_language
 from ..problem import Problem
 
 
 class RandomSearch(Method):
+    languages = ALL_LANGUAGES
+
     def __init__(self, llm: LLM, budget, name="RandomSearch", **kwargs):
         """
         Initializes the LLaMEA algorithm within the benchmarking framework.
@@ -30,10 +32,12 @@ class RandomSearch(Method):
         minimization = getattr(problem, "minimisation", False)
         self.minimisation = minimization
 
+        language = problem_language(problem)
         best_solution = None
         for i in range(self.budget):
             solution = self.llm.sample_solution(
-                [{"role": "user", "content": problem.get_prompt()}]
+                [{"role": "user", "content": problem.get_prompt()}],
+                language=language,
             )
             solution = problem(solution)
             # Keep the first solution, then only strict improvements; failed

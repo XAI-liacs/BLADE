@@ -254,6 +254,10 @@ class Experiment(ABC):
         # LLaMEA variants need suitable problems (raises ValueError
         # otherwise); LLaMEA-BO adds packages to their environments.
         self._configure_llamea()
+        # Every method must write code in every problem's language.
+        from .method import check_languages
+
+        check_languages(self.methods, self.problems)
 
     def _configure_hpo(self) -> tuple[list[str], list[str]]:
         """Enable HPO on the problems of methods that sample with HPO.

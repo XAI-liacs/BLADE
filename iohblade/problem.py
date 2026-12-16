@@ -446,6 +446,10 @@ class Problem(ABC):
     Attributes:
         minimisation (bool): Whether lower fitness is better. Subclasses set
             it in their constructor; the default is maximisation.
+        language (str): The programming language of the generated code
+            (``"python"`` by default; e.g. ``"cpp"`` for
+            ``BBOB_SBOX(language="cpp")``). Methods ask for code in it; see
+            :func:`iohblade.method.check_languages`.
         eval_env_passthrough (tuple[str, ...]): Extra environment variables
             the evaluation subprocess gets. Generated code runs with a
             minimal environment (no API keys) in a fresh temporary working
@@ -459,6 +463,9 @@ class Problem(ABC):
 
     minimisation: bool = False
     show_best_known: bool = False
+    # Language the generated code is written in (see iohblade.languages);
+    # methods ask the LLM for code in this language.
+    language: str = "python"
     # Names of extra environment variables passed on to the evaluation
     # subprocess (see EVAL_ENV_KEEP); everything else is left out.
     eval_env_passthrough: tuple[str, ...] = ()

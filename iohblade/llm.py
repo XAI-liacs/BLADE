@@ -678,6 +678,53 @@ class LLM(ABC):
         pass
 
 
+class LanguageLLM:
+    """An LLM that asks for code in one language.
+
+    For methods from other packages (such as LLaMEA) that call
+    ``llm.sample_solution`` and ``llm.query`` without a language: the
+    wrapper passes ``language`` to :meth:`LLM.sample_solution` and, for a
+    language other than Python, changes the Markdown code fences tagged
+    ``python`` in the prompts (around the code of parents) to the language's
+    fence. Every
+    other attribute is the wrapped LLM's.
+
+    Args:
+        llm: The LLM to wrap.
+        language: The language (see :mod:`iohblade.languages`).
+    """
+
+    def __init__(self, llm, language: str):
+        self.llm = llm
+        self.language = get_language(language).name
+
+    def __getattr__(self, name):
+        if name in ("llm", "language") or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(self.llm, name)
+
+    def _messages(self, session_messages):
+        if self.language == "python":
+            return session_messages
+        fence = "```" + get_language(self.language).fence_tag
+        fixed = []
+        for message in session_messages:
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, str) and "```python" in content:
+                message = dict(message, content=re.sub(r"```python\b", fence, content))
+            fixed.append(message)
+        return fixed
+
+    def sample_solution(self, session_messages, *args, **kwargs):
+        kwargs.setdefault("language", self.language)
+        return self.llm.sample_solution(
+            self._messages(session_messages), *args, **kwargs
+        )
+
+    def query(self, session_messages, **kwargs):
+        return self.llm.query(self._messages(session_messages), **kwargs)
+
+
 class Multi_LLM(LLM):
     def __init__(self, llms: list[LLM]):
         """

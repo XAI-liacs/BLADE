@@ -6,8 +6,9 @@ from typing import Any, Iterable
 from llamea import LLaMEA as LLAMEA_Algorithm
 from llamea import get_variant
 
-from ..llm import LLM
-from ..method import Method
+from ..languages import get_language
+from ..llm import LLM, LanguageLLM
+from ..method import ALL_LANGUAGES, Method, problem_language
 from ..problem import Problem
 from .prompt_utils import task_prompt_with_context
 
@@ -329,6 +330,28 @@ class LLaMEA(Method):
             return False
         return bool(self._variant_cls.default_config().get("HPO"))
 
+    languages = ALL_LANGUAGES
+
+    def language_error(self, language: str) -> str | None:
+        """LLaMEA generates code in any language, except with options that
+        rely on Python code: feature-guided mutation (Python AST features),
+        HPO (configuration spaces of Python code) and the ``bo`` variant."""
+        if get_language(language).name == "python":
+            return None
+        preset = self._variant_cls.default_config() if self.variant != "llamea" else {}
+        if self.kwargs.get(
+            "feature_guided_mutation", preset.get("feature_guided_mutation")
+        ):
+            return (
+                f"{self.name} uses feature-guided mutation, which analyses "
+                "Python code"
+            )
+        if self.uses_hpo:
+            return f"{self.name} uses HPO, which tunes Python algorithms"
+        if self.variant == "bo":
+            return f"{self.name} designs Bayesian optimisation in Python"
+        return None
+
     @property
     def is_multi_objective(self) -> bool:
         """True for ``variant="mo"`` or ``multi_objective=True``."""
@@ -347,6 +370,14 @@ class LLaMEA(Method):
         """
         # Get optimisation direction/ set default as maximisaiton.
         minimization = getattr(problem, "minimisation", False)
+        language = problem_language(problem)
+        reason = self.language_error(language)
+        if reason:
+            raise ValueError(reason + ".")
+        spec = get_language(language)
+        # The language reaches the LLM's sample_solution, and the fences of
+        # LLaMEA's own prompts (around the parents' code) match it.
+        llm = self.llm if language == "python" else LanguageLLM(self.llm, language)
         task_prompt = task_prompt_with_context(problem)
         kwargs = dict(self.kwargs)
         if self.is_multi_objective:
@@ -369,8 +400,8 @@ class LLaMEA(Method):
 
         self.llamea_instance = algorithm(
             f=problem,  # Ensure evaluation integrates with our framework
-            llm=self.llm,
-            role_prompt="You are an excellent Python programmer.",  # not needed, it is part of the task prompt.
+            llm=llm,
+            role_prompt=f"You are an excellent {spec.display_name} programmer.",  # not needed, it is part of the task prompt.
             task_prompt=task_prompt,
             example_prompt=problem.example_prompt,
             output_format_prompt=format_prompt,
