@@ -3,6 +3,7 @@ import math
 import os
 import random
 import textwrap
+import time
 import traceback
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +22,7 @@ from iohblade.hpo import (
     run_smac,
     smac_output_dir,
 )
+from iohblade.languages import get_language
 from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import BASE_DEPENDENCIES, Problem
 from iohblade.solution import Solution
@@ -28,6 +30,12 @@ from iohblade.utils import OverBudgetException, aoc_logger, correct_aoc
 
 if TYPE_CHECKING:  # ConfigSpace is only installed for HPO (iohblade.hpo)
     from ConfigSpace import Configuration
+
+
+_NATIVE_HPO_ERROR = (
+    "Hyperparameter tuning (HPO) is only supported for Python algorithms, "
+    "not for language '{language}'."
+)
 
 
 class BBOB_SBOX(Problem):
@@ -46,6 +54,10 @@ class BBOB_SBOX(Problem):
 
     Supports hyperparameter tuning (HPO) of solutions with a configuration
     space, see ``hpo`` and :mod:`iohblade.hpo`.
+
+    With ``language`` set to ``"cpp"``, ``"rust"`` or ``"go"`` the LLM writes
+    the algorithm in that language, and it is compiled and run natively
+    (Linux only, see :mod:`iohblade.native`), scored with the same AOCC.
     """
 
     supports_hpo = True
@@ -69,6 +81,8 @@ class BBOB_SBOX(Problem):
         hpo: bool = False,
         hpo_trials: int = 100,
         hpo_instances: int | None = 12,
+        language: str = "python",
+        seed: int = 0,
     ):
         """
         Initializes the BBOB / SBOX-COST problem instance.
@@ -110,7 +124,30 @@ class BBOB_SBOX(Problem):
                 of them). With 100 trials, SMAC's intensification only
                 compares configurations on a few instances each, so a small
                 fixed set gives more comparable costs.
+            language (str): The language the algorithm is written in:
+                ``"python"`` (default), or ``"cpp"``, ``"rust"`` or ``"go"``
+                for native evaluation (Linux only; needs the compiler, see
+                ``iohblade native status``). Native languages do not support
+                HPO or IOH Analyzer logs (``ioh_dir``) yet.
+            seed (int): Native languages only: the evaluation seed. Each run
+                passes its own seed derived from it to the algorithm
+                (``seed()`` of the black box,
+                :func:`iohblade.native.run_seed`), so evaluations are
+                reproducible. Python algorithms are not seeded.
         """
+        self.language = get_language(language).name
+        self.seed = int(seed)
+        if self.native:
+            if ioh_dir or full_ioh_log:
+                raise ValueError(
+                    "IOH Analyzer logs (ioh_dir, full_ioh_log) are not "
+                    f"supported for language '{self.language}' yet."
+                )
+            if hpo:
+                raise ValueError(_NATIVE_HPO_ERROR.format(language=self.language))
+            from iohblade.native import ENV_PASSTHROUGH
+
+            self.eval_env_passthrough = ENV_PASSTHROUGH
         if dependencies is None:
             dependencies = [
                 "pandas==2.2.3",
@@ -223,6 +260,10 @@ class BBOB_SBOX(Problem):
         else:
             extra_prompt = f"The optimization algorithm should work on different instances of noiseless {box_constrained} functions."
 
+        if self.native:
+            self._native_prompts(extra_prompt)
+            return
+
         self.task_prompt = textwrap.dedent(f"""
 You are a Python expert working on a new optimization algorithm. You can use numpy v2 and some other standard libraries.
 Your task is to develop a novel heuristic optimization algorithm for continuous optimization problems.
@@ -265,13 +306,58 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 ```
 """)
 
+    @property
+    def native(self) -> bool:
+        """Whether algorithms are written in a native language (not Python)."""
+        return getattr(self, "language", "python") != "python"
+
+    def _native_prompts(self, extra_prompt: str) -> None:
+        from iohblade.native import api_description, example_solution
+
+        spec = get_language(self.language)
+        self.task_prompt = f"""
+You are a {spec.display_name} expert working on a new optimization algorithm.
+Your task is to develop a novel heuristic optimization algorithm for continuous optimization problems.
+{extra_prompt} Your task is to write the optimization algorithm in {spec.display_name} code.
+Each of the optimization functions has a search space between -5.0 (lower bound) and 5.0 (upper bound). The dimensionality can be varied.
+{api_description(self.language)}
+"""
+        self.example_prompt = f"""
+An example of such code (a simple random search), is as follows:
+```{spec.fence_tag}
+{example_solution(self.language)}```
+"""
+        self.format_prompt = f"""
+Give an excellent and novel heuristic algorithm to solve this task and also give it a one-line description, describing the main idea. Give the response in the format:
+# Description: <short-description>
+# Code:
+```{spec.fence_tag}
+<code>
+```
+"""
+
+    def enable_hpo(self, enabled: bool = True) -> None:
+        if enabled and self.native:
+            raise ValueError(_NATIVE_HPO_ERROR.format(language=self.language))
+        super().enable_hpo(enabled)
+
+    def _ensure_env(self):
+        """The evaluation environment and, for a native language, the
+        compiler, IOH and library set (built once; a failure is a harness
+        error, before the generated code is used)."""
+        super()._ensure_env()
+        if self.native:
+            from iohblade.native import ensure_language, ioh_version_from
+
+            ensure_language(self.language, ioh_version_from(self.dependencies))
+
     def get_prompt(self):
         """
         Returns the problem description and answer format.
         """
         return self.task_prompt + self.example_prompt + self.format_prompt
 
-    def _run_once(self, alg_cls, fid, iid, dim, config, analyzer_id=None):
+    def _run_once(self, alg_cls, fid, iid, dim, config, analyzer_id=None, timing=None):
         """Run the algorithm once on one function instance.
 
         Args:
@@ -283,6 +369,9 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
                 keyword arguments.
             analyzer_id (str, optional): If given, also log the run with an
                 IOH Analyzer logger under this name.
+            timing (dict, optional): Receives the CPU time (``cpu_s``) and
+                wall-clock time (``wall_s``) of the algorithm's run, in
+                seconds (measurement only).
 
         Returns:
             float: The normalised AOCC of the run (higher is better).
@@ -307,11 +396,16 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
         else:
             f_new.attach_logger(l2)
 
+        cpu, wall = time.process_time(), time.perf_counter()
         try:
             algorithm = alg_cls(budget=budget, dim=dim, **config)
             algorithm(BlackBoxFunction(f_new))
         except OverBudgetException:
             pass
+        finally:
+            if timing is not None:
+                timing["cpu_s"] = time.process_time() - cpu
+                timing["wall_s"] = time.perf_counter() - wall
 
         corrected_aoc = correct_aoc(f_new, l2, budget)
         l2.reset(f_new)
@@ -370,6 +464,8 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
         solution is not tuned again: the incumbent recorded during the
         search is used (default hyperparameters if there is none).
         """
+        if self.native:
+            return self._evaluate_native(solution, test)
         cs = getattr(solution, "configspace", None)
         tune = cs is not None and self.hpo and not test
         if tune:
@@ -412,11 +508,12 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
                 # IOH analyzer logs need a folder (ioh_dir).
                 log = self.ioh_dir and (test or self.full_ioh_log)
                 log_id = algorithm_id if log else None
+                timing = {}
                 corrected_aoc = self._run_once(
-                    alg_cls, fid, iid, dim, config, analyzer_id=log_id
+                    alg_cls, fid, iid, dim, config, analyzer_id=log_id, timing=timing
                 )
                 performance_data.append(
-                    {"fid": fid, "iid": iid, "dim": dim, "auc": corrected_aoc}
+                    {"fid": fid, "iid": iid, "dim": dim, "auc": corrected_aoc, **timing}
                 )
                 aucs.append(corrected_aoc)
 
@@ -429,6 +526,67 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
             + (f"\n{hpo_note}" if hpo_note else ""),
         )
 
+        return solution
+
+    def _evaluate_native(self, solution: Solution, test: bool) -> Solution:
+        """Compile the solution's code and score it with the native driver.
+
+        Compile errors, crashes and other failures of the code give the
+        solution the failure fitness and feedback for the LLM. The build
+        (compile time, cache) and each run's CPU and wall-clock time and
+        seed are stored in the metadata.
+        """
+        from iohblade.native import ensure_language, evaluate_bbob, ioh_version_from
+
+        ioh_version = ioh_version_from(self.dependencies)
+        # Set up before the code is read: a failure is a harness error.
+        ensure_language(self.language, ioh_version)
+
+        code = solution.code
+        instances = self.test_instances if test else self.training_instances
+        runs = [(fid, iid, dim) for dim in self.dims for (fid, iid) in instances]
+        result = evaluate_bbob(
+            code,
+            self.language,
+            runs,
+            problem_class=(
+                "SBOX" if self.problem_type == ioh.ProblemClass.SBOX else "BBOB"
+            ),
+            budget_factor=self.budget_factor,
+            ioh_version=ioh_version,
+            timeout=self.eval_timeout,
+            seed=self.seed,
+        )
+        solution.language = self.language
+        if result.build is not None:
+            solution.add_metadata("build", result.build.to_metadata())
+        if not result.ok:
+            solution.set_scores(
+                self.failure_fitness(), feedback=result.feedback, error=result.feedback
+            )
+            return solution
+
+        performance_data = [
+            {
+                "fid": run["fid"],
+                "iid": run["iid"],
+                "dim": run["dim"],
+                "auc": run["aocc"],
+                "cpu_s": run["cpu_s"],
+                "wall_s": run["wall_s"],
+                "seed": run["seed"],
+            }
+            for run in result.runs
+        ]
+        aucs = [run["auc"] for run in performance_data]
+        auc_mean = float(np.mean(aucs))
+        solution.add_metadata("performance_data", performance_data)
+        solution.add_metadata("aucs", aucs)
+        solution.set_scores(
+            auc_mean,
+            f"The algorithm {solution.name} scored {auc_mean:.3f} on AOCC "
+            "(higher is better, 1.0 is the best).",
+        )
         return solution
 
     def test(self, solution: Solution):
@@ -456,6 +614,7 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
             ),
             "specific_fid": self.specific_fid,
             "specific_group": self.specific_group,
+            **({"language": self.language, "seed": self.seed} if self.native else {}),
             **(
                 {
                     "hpo": True,

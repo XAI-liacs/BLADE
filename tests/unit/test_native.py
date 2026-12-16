@@ -2,8 +2,8 @@
 
 The first tests need no compiler. The integration tests need Linux, g++,
 rustc/cargo and go, and set up the native cache once per session (about a
-minute, with network access). They use a temporary cache unless
-``IOHBLADE_NATIVE_CACHE`` is set; point it at a cache to reuse it.
+minute, with network access). They use the session's temporary cache
+unless ``IOHBLADE_NATIVE_CACHE`` is set; point it at a cache to reuse it.
 """
 
 import os
@@ -25,6 +25,7 @@ from iohblade.native import cache as native_cache
 from iohblade.native import (
     ensure_language,
     evaluate_bbob,
+    example_solution,
     find_toolchain,
     ioh_version_from,
     run_feedback,
@@ -118,6 +119,38 @@ def test_api_description_mentions_seed():
         api_description("python")
 
 
+def test_bbob_sbox_native_prompt_and_config():
+    python = BBOB_SBOX(name="py", dims=[2], training_instances=[(1, 1)])
+    assert "You are a Python expert" in python.get_prompt()
+    assert "language" not in python.to_dict() and not python.native
+    problem = BBOB_SBOX(name="n", dims=[2], training_instances=[(1, 1)], language="c++")
+    assert problem.language == "cpp" and problem.native
+    prompt = problem.get_prompt()
+    assert "You are a C++ expert" in prompt and "```cpp\n#include" in prompt
+    assert "f.seed()" in prompt and prompt.rstrip().endswith("```")
+    assert problem.to_dict()["language"] == "cpp"
+    assert "IOHBLADE_NATIVE_CACHE" in problem.eval_env_passthrough
+    with pytest.raises(ValueError, match="only supported for Python"):
+        problem.enable_hpo()
+    with pytest.raises(ValueError, match="only supported for Python"):
+        BBOB_SBOX(language="go", hpo=True)
+    with pytest.raises(ValueError, match="not supported for language 'rust'"):
+        BBOB_SBOX(language="rust", ioh_dir="logs")
+    with pytest.raises(ValueError, match="Unknown language"):
+        BBOB_SBOX(language="java")
+
+
+def test_check_uses_the_problem_language():
+    from iohblade.config.check import ReplayLLM, reference_solution
+
+    problem = BBOB_SBOX(name="n", dims=[2], training_instances=[(1, 1)], language="go")
+    code, origin = reference_solution(problem, None)
+    assert code.strip() == example_solution("go").strip() and "example" in origin
+    response = ReplayLLM(code, language="go").response
+    assert "```go\npackage main" in response
+    assert response.startswith("# Description: RandomSearch,")
+
+
 def _result(*events, returncode=0, stderr="", timed_out=False):
     return DriverResult(
         returncode=returncode,
@@ -193,22 +226,21 @@ def _available(language):
 
 
 @pytest.fixture(scope="session")
-def native_envs(tmp_path_factory):
+def native_envs():
     """Set up the native cache once per session (see the module docstring)."""
-    with pytest.MonkeyPatch.context() as mp:
-        if not os.environ.get("IOHBLADE_NATIVE_CACHE"):
-            mp.setenv("IOHBLADE_NATIVE_CACHE", str(tmp_path_factory.mktemp("native")))
-        envs = {}
-        for language in LANGUAGES:
-            if not _available(language):
-                continue
-            try:
-                envs[language] = ensure_language(language)
-            except NativeSetupError as e:  # e.g. no network access
-                if os.environ.get("CI"):
-                    raise
-                pytest.skip(f"native setup failed: {e}")
-        yield envs
+    # The cache lies in the session's temporary IOHBLADE_CACHE_DIR
+    # (tests/conftest.py) unless IOHBLADE_NATIVE_CACHE is set.
+    envs = {}
+    for language in LANGUAGES:
+        if not _available(language):
+            continue
+        try:
+            envs[language] = ensure_language(language)
+        except NativeSetupError as e:  # e.g. no network access
+            if os.environ.get("CI"):
+                raise
+            pytest.skip(f"native setup failed: {e}")
+    return envs
 
 
 def _env(native_envs, language):
@@ -254,6 +286,24 @@ def test_parity_with_python_path(native_envs, language):
             assert run["aocc"] == pytest.approx(expected[key], abs=1e-12)
             assert run["cpu_s"] >= 0 and run["wall_s"] >= 0
             assert run["status"] == ("done" if run["dim"] == 5 else "stopped")
+        # The same through BBOB_SBOX(language=...), and timings in both paths.
+        native = BBOB_SBOX(
+            training_instances=instances,
+            dims=dims,
+            budget_factor=budget_factor,
+            problem_type=cls,
+            name="parity",
+            language=language,
+        ).evaluate(Solution(code=(DATA / SOURCE[language]).read_text(), name="P"))
+        assert native.language == language
+        assert native.get_metadata("build")["build_ok"]
+        data = native.get_metadata("performance_data")
+        assert [d["auc"] for d in data] == pytest.approx(
+            [d["auc"] for d in solution.get_metadata("performance_data")], abs=1e-12
+        )
+        assert native.fitness == pytest.approx(solution.fitness, abs=1e-12)
+        for d in data + solution.get_metadata("performance_data"):
+            assert d["cpu_s"] >= 0 and d["wall_s"] >= 0
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -270,15 +320,12 @@ def test_build_is_cached(native_envs, language):
     assert meta["language"] == language and meta["build_wall_s"] > 0
 
 
-SEEDED = {"cpp": "seeded.cpp", "rust": "seeded.rs", "go": "seeded.go"}
-
-
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_seed_reaches_the_algorithm(native_envs, language):
-    """The candidate follows the prompt (api_description) and seeds its
-    generator with seed(): same seed, same result; each run its own seed."""
+    """The prompt's example (example_solution) seeds its generator with
+    seed(): same seed, same result; each run its own seed."""
     _env(native_envs, language)
-    code = (DATA / SEEDED[language]).read_text()
+    code = example_solution(language)
     runs = [(1, 1, 2), (1, 2, 2), (15, 1, 5)]
 
     def evaluate(seed):
@@ -290,6 +337,33 @@ def test_seed_reaches_the_algorithm(native_envs, language):
     assert [r["seed"] for r in first] == [run_seed(7, *run) for run in runs]
     assert [r["best_y"] for r in first] == [r["best_y"] for r in again]
     assert [r["best_y"] for r in first] != [r["best_y"] for r in other]
+
+
+def test_bbob_sbox_native_in_subprocess(native_envs):
+    """The usual isolated evaluation (virtualenv subprocess, minimal
+    environment variables) for a native language."""
+    language = next(iter(native_envs), None)
+    if language is None:
+        pytest.skip("no native toolchain")
+    problem = BBOB_SBOX(
+        name="native",
+        dims=[2],
+        training_instances=[(1, 1), (8, 1)],
+        budget_factor=100,
+        language=language,
+    )
+    good = problem(Solution(code=example_solution(language), name="RandomSearch"))
+    assert not good.error and 0 < good.fitness <= 1, good.feedback
+    assert good.language == language
+    assert [d["seed"] for d in good.get_metadata("performance_data")] == [
+        run_seed(0, 1, 1, 2),
+        run_seed(0, 8, 1, 2),
+    ]
+    broken = example_solution(language).replace("RandomSearch", "Missing", 1)
+    bad = problem(Solution(code=broken, name="Missing"))
+    assert bad.fitness == problem.failure_fitness()
+    assert "did not compile" in bad.feedback
+    assert "harness" not in bad.feedback.lower()
 
 
 FAILING = {

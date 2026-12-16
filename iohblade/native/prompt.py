@@ -79,3 +79,98 @@ def api_description(language: str) -> str:
     if spec.name not in _API:
         raise ValueError(f"{spec.display_name} is not a native language.")
     return _API[spec.name]
+
+
+# Example solutions (a seeded random search), shown in the prompt as a
+# model answer and used by `iohblade check` as the reference solution.
+EXAMPLES = {
+    "cpp": """\
+#include <random>
+#include <vector>
+
+#include "blade.hpp"
+
+class RandomSearch {
+public:
+    RandomSearch(int budget, int dim) : budget_(budget), dim_(dim) {}
+
+    void operator()(blade::BlackBox& f) {
+        std::mt19937_64 rng(f.seed());
+        std::vector<double> x(dim_);
+        for (int i = 0; i < budget_; ++i) {
+            for (int j = 0; j < dim_; ++j) {
+                std::uniform_real_distribution<double> u(f.lower()[j], f.upper()[j]);
+                x[j] = u(rng);
+            }
+            f(x);
+        }
+    }
+
+private:
+    int budget_, dim_;
+};
+
+BLADE_REGISTER(RandomSearch)
+""",
+    "rust": """\
+use crate::blade::{BlackBox, Optimizer};
+use rand::rngs::StdRng;
+use rand::{Rng, SeedableRng};
+
+pub struct RandomSearch {
+    budget: usize,
+    dim: usize,
+}
+
+impl Optimizer for RandomSearch {
+    fn new(budget: usize, dim: usize) -> Self {
+        RandomSearch { budget, dim }
+    }
+
+    fn optimize(&mut self, f: &mut BlackBox) {
+        let mut rng = StdRng::seed_from_u64(f.seed());
+        let (lower, upper) = (f.lower().to_vec(), f.upper().to_vec());
+        for _ in 0..self.budget {
+            let x: Vec<f64> = (0..self.dim)
+                .map(|j| rng.gen_range(lower[j]..upper[j]))
+                .collect();
+            f.call(&x);
+        }
+    }
+}
+
+crate::blade_register!(RandomSearch);
+""",
+    "go": """\
+package main
+
+import "math/rand/v2"
+
+type RandomSearch struct {
+	budget, dim int
+}
+
+func NewAlgorithm(budget, dim int) Optimizer {
+	return &RandomSearch{budget: budget, dim: dim}
+}
+
+func (a *RandomSearch) Optimize(f *BlackBox) {
+	rng := rand.New(rand.NewPCG(f.Seed(), 0))
+	x := make([]float64, a.dim)
+	for i := 0; i < a.budget; i++ {
+		for j := range x {
+			x[j] = f.Lower()[j] + rng.Float64()*(f.Upper()[j]-f.Lower()[j])
+		}
+		f.Call(x)
+	}
+}
+""",
+}
+
+
+def example_solution(language: str) -> str:
+    """A working example algorithm (random search) in a native ``language``."""
+    spec = get_language(language)
+    if spec.name not in EXAMPLES:
+        raise ValueError(f"{spec.display_name} is not a native language.")
+    return EXAMPLES[spec.name]
