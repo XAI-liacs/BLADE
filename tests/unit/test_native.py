@@ -49,6 +49,7 @@ def test_ioh_version_from_dependencies():
 
 
 def test_missing_tool_is_a_setup_error(monkeypatch):
+    monkeypatch.setattr(toolchains.sys, "platform", "linux")  # also on Windows CI
     real = toolchains.tool_path
     monkeypatch.setattr(
         toolchains, "tool_path", lambda tool: None if tool == "go" else real(tool)
