@@ -15,7 +15,7 @@
   are refused for such problems by `validate` and `Experiment`. Each run's
   CPU and wall-clock time (also for Python), its seed and the compile time
   are recorded in the solution metadata. See `docs/multilang.rst`,
-  `examples/configs/multilang_bbob.yml` and `docker/multilang/Dockerfile`.
+  and `examples/configs/multilang_bbob.yml`.
 
 - **Extend runs to a larger budget, and continue unfinished runs**
   ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run

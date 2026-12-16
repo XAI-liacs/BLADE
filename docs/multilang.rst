@@ -119,20 +119,54 @@ Not supported yet
 
 Each of these gives a clear error instead of running.
 
-A reproducible setup
---------------------
+Setting up a server
+-------------------
 
-``iohblade check`` builds the native cache, evaluates the example of each
-native problem and prints the compiler versions it used.
-``docker/multilang/Dockerfile`` pins the compilers (Ubuntu 24.04 with g++
-13.3, Rust 1.97.0, Go 1.24.7) and prepares everything for the example
-study:
+Native languages need Linux with a C++17 compiler, git, Rust (``cargo``,
+``rustc``) and Go 1.24 or newer. BLADE was tested on Ubuntu 24.04 with g++
+13.3, Rust 1.97 and Go 1.24; the driver also builds with g++ 11.5 on
+Rocky Linux 9. Distribution packages of Go and Rust are often too old, so
+install those two from their own installers.
+
+On Ubuntu:
 
 .. code-block:: bash
 
-    docker build -f docker/multilang/Dockerfile -t blade-multilang .
-    docker run --rm --network host -v "$PWD/results:/blade/results" \
-        blade-multilang uv run iohblade run examples/configs/multilang_bbob.yml
+    sudo apt-get install -y g++ git curl
+
+On Rocky Linux 9:
+
+.. code-block:: bash
+
+    sudo dnf install -y gcc-c++ git curl
+
+Then, on either, Rust and Go (replace ``amd64`` by ``arm64`` on ARM):
+
+.. code-block:: bash
+
+    curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+    curl -sSfL https://go.dev/dl/go1.24.7.linux-amd64.tar.gz \
+        | sudo tar -C /usr/local -xz
+    export PATH="$HOME/.cargo/bin:/usr/local/go/bin:$PATH"
+
+and BLADE's native cache (IOH, the driver and the library sets, fetched
+once; evaluations then work offline), followed by a check of the
+experiment, which compiles and scores the example of every problem and
+prints the compiler versions:
+
+.. code-block:: bash
+
+    uv sync
+    uv run iohblade native setup
+    uv run iohblade check examples/configs/multilang_bbob.yml
+
+The example study uses Qwen3.8-27B served by vLLM (see :doc:`llm` for one
+server per GPU). Start the server before ``iohblade run``:
+
+.. code-block:: bash
+
+    vllm serve Qwen/Qwen3.8-27B-FP8 --served-model-name qwen3.8-27b \
+        --port 8435
 
 The native cache lies next to BLADE's environment cache
 (``~/.cache/iohblade/native``); set ``IOHBLADE_NATIVE_CACHE`` to put it

@@ -10,7 +10,13 @@
 #   uv run iohblade native setup
 #   uv run iohblade check examples/configs/multilang_bbob.yml
 #   uv run iohblade run examples/configs/multilang_bbob.yml
-# See docs/multilang.rst, and docker/multilang/Dockerfile for a pinned setup.
+# See docs/multilang.rst for setting up a server (Ubuntu or Rocky Linux).
+#
+# The LLM is Qwen3.8-27B served by vLLM on an OpenAI-compatible endpoint,
+# as for the leaderboard, for example:
+#   vllm serve Qwen/Qwen3.8-27B-FP8 --served-model-name qwen3.8-27b \
+#       --port 8435
+# Thinking is off (with thinking on, Qwen 3.8 writes ~7x more tokens).
 version: 1
 
 experiment:
@@ -22,27 +28,28 @@ experiment:
   n_jobs: 1
 
 llms:
-  qwen3-8b:
-    provider: ollama
-    model: "qwen3:8b"
-  # Or an OpenAI-compatible endpoint (vLLM, llama.cpp server, ...):
-  # qwen3-8b:
-  #   provider: openai
-  #   model: "Qwen/Qwen3-8B"
-  #   base_url: "http://localhost:8000/v1"
-  #   api_key: ${env:OPENAI_API_KEY}
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b              # vLLM's --served-model-name
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
 
 methods:
   - type: llamea
     name: "LLaMEA-{llm}"
-    llm: qwen3-8b
+    llm: qwen3.8-27b
     params:
       n_parents: 4
       n_offspring: 12
       elitism: true
   - type: random_search
     name: "RandomSearch-{llm}"
-    llm: qwen3-8b
+    llm: qwen3.8-27b
 
 # The same benchmark in each language. Every evaluation runs the algorithm
 # on 24 functions x 5 instances in 5 dimensions; eval_timeout only guards
