@@ -349,6 +349,7 @@ def ensure_rust() -> RustLibraries:
         _file_digest(
             rust / "Cargo.toml", rust / "Cargo.lock", rust / "src" / "blade.rs"
         ),
+        "lib-layout-2",
     )
 
     def build(tmp: Path) -> None:
@@ -368,29 +369,38 @@ def ensure_rust() -> RustLibraries:
             cwd=tmp,
             env=env,
         )
+        # Copy every compiled dependency into lib/: where cargo puts them
+        # differs between versions (target/release/deps, or the newer
+        # build-dir layout under target/release/build).
+        lib = tmp / "lib"
+        lib.mkdir()
         rlibs = {}
         for line in out.splitlines():
             try:
                 msg = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            name = msg.get("target", {}).get("name")
-            if msg.get("reason") == "compiler-artifact" and name in RUST_LIBRARIES:
-                for filename in msg.get("filenames", []):
-                    if filename.endswith(".rlib"):
-                        rlibs[name] = os.path.relpath(filename, tmp)
+            target = msg.get("target", {})
+            if msg.get("reason") != "compiler-artifact" or "cdylib" in target.get(
+                "kind", []
+            ):
+                continue  # the dummy candidate itself
+            for filename in msg.get("filenames", []):
+                if not filename.endswith((".rlib", ".rmeta", ".so")):
+                    continue
+                shutil.copy2(filename, lib / Path(filename).name)
+                if filename.endswith(".rlib") and target.get("name") in RUST_LIBRARIES:
+                    rlibs[target["name"]] = f"lib/{Path(filename).name}"
         missing = set(RUST_LIBRARIES) - set(rlibs)
         if missing:
             raise NativeSetupError(f"Rust library set: no rlib for {sorted(missing)}.")
         (tmp / "libraries.json").write_text(json.dumps(rlibs, indent=2))
-        # Only the compiled dependencies are needed later.
-        shutil.rmtree(tmp / "target" / "release" / "build", ignore_errors=True)
-        shutil.rmtree(tmp / "target" / "release" / "incremental", ignore_errors=True)
+        _rmtree(tmp / "target")  # only lib/ is needed later
 
     final = _materialise(native_root() / "rust" / key, build, {"rustc": chain.versions})
     rlibs = json.loads((final / "libraries.json").read_text())
     return RustLibraries(
-        deps=final / "target" / "release" / "deps",
+        deps=final / "lib",
         rlibs={name: final / rel for name, rel in rlibs.items()},
         key=key,
     )
