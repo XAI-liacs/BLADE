@@ -27,7 +27,10 @@ RUN apt-get update \
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 RUN curl -sSf https://sh.rustup.rs \
     | sh -s -- -y --no-modify-path --profile minimal --default-toolchain ${RUST_VERSION}
-RUN curl -sSfL https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz \
+# TARGETARCH (amd64 or arm64) is set by BuildKit; rustup and uv pick the
+# architecture themselves.
+ARG TARGETARCH
+RUN curl -sSfL https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH:-amd64}.tar.gz \
     | tar -C /usr/local -xz
 RUN curl -LsSf https://astral.sh/uv/${UV_VERSION}/install.sh \
     | env UV_INSTALL_DIR=/usr/local/bin sh
