@@ -729,6 +729,11 @@ class Experiment(ABC):
         random.seed(int(seed))
         method.llm.set_logger(logger)
         logger.log_stdout = self.log_stdout
+
+        success = self._log_data(method, problem, logger)
+        if not success:
+            log.warning("Some configuration files could not be written.")
+
         if hasattr(logger, "start_run"):
             logger.start_run(method.llm)
         replay = self._start_replay(method, problem, logger)
@@ -742,9 +747,6 @@ class Experiment(ABC):
             result = problem.final_evaluation(result)
         if hasattr(logger, "finish_run"):
             logger.finish_run(result)
-        success = self._log_data(method, problem, logger)
-        if not success:
-            log.warning("Some configuration files could not be written.")
         return result
 
     def _execute(self, method, problem, logger):
