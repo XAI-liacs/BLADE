@@ -303,6 +303,67 @@ def test_experiment_logs_configuration(cleanup_tmp_dir):
             data.get("hash") is not None
         ), "problem.json wasn't hashed, set it's 'id' as Experiment._get_hash(problem.get_config)."
 
+def test_experiment_logs_configuration_on_failer_run(cleanup_tmp_dir):
+    class EvalMethod(Method):
+        def __call__(self, problem):
+            sol = Solution()
+            raise ValueError("I am not feeling like running today.")
+
+        def to_dict(self):
+            return {}
+
+        def get_config(self) -> dict[str, Any]:
+            return {}
+
+    class DummyLLM(LLM):
+        def __init__(self, name, base_url):
+            super().__init__("", name, base_url)
+
+        def _query(self, s):
+            return "res"
+
+        def get_config(self) -> list[dict[str, Any]]:
+            return [{}]
+
+    llm = DummyLLM("l", "")
+    method = EvalMethod(llm, 1, name="m")
+    problem = EvalProblem(name="p")
+    exp = Experiment(
+        methods=[method],
+        problems=[problem],
+        log_stdout=True,
+        runs=1,
+        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "exp_eval")),
+    )
+    with pytest.raises(
+        RuntimeError,
+        match="ValueError: I am not feeling like running today."
+    ):
+        exp()
+    path = os.path.join(cleanup_tmp_dir, "exp_eval", "run-m-l-p-0")
+
+    assert os.path.exists(os.path.join(path, "method.json"))
+    assert os.path.exists(os.path.join(path, "llm.json"))
+    assert os.path.exists(os.path.join(path, "problem.json"))
+
+    ## Check ids are genenrated:
+    with open(os.path.join(path, "method.json")) as f:
+        data = json.load(f)
+        assert (
+            data.get("hash") is not None
+        ), "method.json wasn't hashed, set it's 'id' as Experiment._get_hash(method.get_config)."
+    with open(os.path.join(path, "llm.json")) as f:
+        data = json.load(f)
+        for llm_instance in data:
+            assert (
+                llm_instance.get("hash") is not None
+            ), "llm.json wasn't hashed, set it's 'id' as Experiment._get_hash(llm.get_config)."
+    with open(os.path.join(path, "problem.json")) as f:
+        data = json.load(f)
+        assert (
+            data.get("hash") is not None
+        ), "problem.json wasn't hashed, set it's 'id' as Experiment._get_hash(problem.get_config)."
+
 
 @pytest.mark.parametrize(
     "error",
