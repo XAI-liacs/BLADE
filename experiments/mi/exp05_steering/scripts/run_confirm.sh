@@ -14,9 +14,10 @@ source experiments/mi/env.sh >/dev/null 2>&1
 export MLFLOW_DISABLE_AGENT_HINT=1
 S=experiments/mi/exp05_steering/scripts
 JOBS=${JOBS:-"llamea-confirm:6"}  # e.g. JOBS="llamea-combo:4"
-free_gpu() {  # the allowed GPU with the most free memory, if >= 25 GB
+MIN_FREE_MB=${MIN_FREE_MB:-25000}  # e.g. 45000 for Qwen3-14B
+free_gpu() {  # the allowed GPU with the most free memory, if >= MIN_FREE_MB
   nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits |
-    awk -F', ' -v ok=" $GPUS " 'index(ok, " " $1 " ") && $2 >= 25000' |
+    awk -F', ' -v ok=" $GPUS " -v min="$MIN_FREE_MB" 'index(ok, " " $1 " ") && $2 >= min' |
     sort -t, -k2 -nr | head -1 | cut -d, -f1
 }
 for job in $JOBS; do

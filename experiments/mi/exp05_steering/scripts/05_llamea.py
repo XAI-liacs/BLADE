@@ -43,9 +43,16 @@ from common.models import MODELS
 from common.paths import data_dir
 from common.problems import BudgetEnforcedMABBOB, TracedMABBOB
 from common.runs import fitness_scalar
-from exp_config import (CORPUS, ELICIT, ELICIT_TEMPLATE, EXPERIMENT,
-                        EXTRA_EVAL_DEPENDENCIES, LLAMEA_CAMPAIGNS, MODEL,
-                        SOURCE_EXPERIMENT)
+from exp_config import (
+    CORPUS,
+    ELICIT,
+    ELICIT_TEMPLATE,
+    EXPERIMENT,
+    EXTRA_EVAL_DEPENDENCIES,
+    LLAMEA_CAMPAIGNS,
+    MODEL,
+    SOURCE_EXPERIMENT,
+)
 from llamea import LLaMEA as LLaMEAAlgorithm
 from llamea import Operator
 
@@ -322,6 +329,10 @@ def main():
     args = ap.parse_args()
 
     camp = LLAMEA_CAMPAIGNS[args.tag]
+    if camp.model != MODEL:
+        sys.exit(
+            f"{camp.tag} is planned for {camp.model}: set EXP05_MODEL={camp.model}"
+        )
     src_mod = load_source_config()
     src = src_mod.PRESETS["main"]
     preset = MODELS[MODEL]

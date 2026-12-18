@@ -319,6 +319,9 @@ class LLaMEACampaign:
     # of that arm and seed is continued up to ``budget`` (the restored
     # algorithms are copied into the new run's log)
     warm_from: dict[str, str] = field(default_factory=dict)
+    # generator the campaign is planned for; ``05_llamea.py`` refuses to run
+    # it under another ``EXP05_MODEL``
+    model: str = "qwen3-8b"
 
 
 ARMS = [
@@ -757,4 +760,56 @@ LLAMEA_CAMPAIGNS["llamea-bragg2-ext"] = LLaMEACampaign(
     arms=[a for a in BRAGG2_ARMS if a.name != "fixed025"],
     seeds=list(range(422, 460)),
     problem="bragg2",
+)
+
+
+# Planned follow-up 1 (preregistration/PREREG_bbob_temp11.md): the
+# temperature-1.1 baseline of the confirmation on the three BBOB functions,
+# seeds 500-509, paired by seed with the six arms of llamea-bbob-f*.
+TEMP11_ARM = LLaMEAArm("temp11", temperature=1.1)
+for _f in (20, 2, 9):
+    LLAMEA_CAMPAIGNS[f"llamea-bbob-f{_f}-temp11"] = LLaMEACampaign(
+        tag=f"llamea-bbob-f{_f}-temp11",
+        arms=[TEMP11_ARM],
+        seeds=list(range(500, 510)),
+        problem=f"bbob-f{_f}",
+    )
+LLAMEA_CAMPAIGNS["llamea-bbob-temp11-smoke"] = LLaMEACampaign(
+    tag="llamea-bbob-temp11-smoke",
+    arms=[TEMP11_ARM],
+    seeds=[995],
+    budget=6,
+    n_offspring=2,
+    problem="bbob-f20",
+)
+
+# Planned follow-up 2 (preregistration/PREREG_q14b_loop.md): the closed loop
+# on MA-BBOB at budget 200 with Qwen3-14B (EXP05_MODEL=qwen3-14b): control,
+# the exploit dial and the fixed +0.25 dial after an unsteered start, along
+# 14B's exploration direction at L30 (the relative depth of 8B's L27).
+Q14B_ARMS = [
+    LLaMEAArm("control"),
+    LLaMEAArm("exploit", dial="exploit"),
+    LLaMEAArm("fixed025", dial="explore_late", dose=0.25),
+]
+LLAMEA_CAMPAIGNS["llamea-q14b-smoke"] = LLaMEACampaign(
+    tag="llamea-q14b-smoke",
+    arms=Q14B_ARMS,
+    seeds=[995],
+    budget=16,
+    n_offspring=2,
+    dial_direction="b_exploration_pct_resid@L30",
+    traced=True,
+    extra_deps=True,
+    model="qwen3-14b",
+)
+LLAMEA_CAMPAIGNS["llamea-q14b-mabbob200"] = LLaMEACampaign(
+    tag="llamea-q14b-mabbob200",
+    arms=Q14B_ARMS,
+    seeds=list(range(600, 616)),
+    budget=200,
+    dial_direction="b_exploration_pct_resid@L30",
+    traced=True,
+    extra_deps=True,
+    model="qwen3-14b",
 )
