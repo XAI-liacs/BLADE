@@ -3,7 +3,8 @@
 Every steered or prompted LLaMEA arm is compared with control on the best
 score of the run, on every problem (MA-BBOB at 100 and 200 evaluations,
 Bragg, packing, BBOB f20, f2, f9): paired by seed, two-sided exact
-sign-flip permutation test (all 2^n sign patterns, n <= 16 seeds), with
+sign-flip permutation test (all 2^n sign patterns for n <= 24 seeds; for
+Bragg's 50 seeds, 10^6 random sign patterns), with
 Holm's correction over the whole family and within each problem.
 
 For the BBOB functions, where the arms end close together, the 90% CI of
@@ -35,7 +36,8 @@ def runs() -> pd.DataFrame:
             b.assign(problem=prob, best=b[col])[["problem", "arm", "seed", "best"]]
         )
     for prob, tags in [
-        ("Bragg", ["llamea-bragg2"]),  # 12 seeds (410-421)
+        # 50 seeds (410-459; fixed025 only 410-421)
+        ("Bragg", ["llamea-bragg2", "llamea-bragg2-ext"]),
         ("packing", ["llamea-dial-packing", "llamea-stage1-packing"]),
         ("BBOB f20", ["llamea-bbob-f20"]),
         ("BBOB f2", ["llamea-bbob-f2"]),
@@ -48,10 +50,18 @@ def runs() -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
-def sign_flip_p(d: np.ndarray) -> float:
-    """Exact two-sided sign-flip permutation p-value of mean(d) = 0."""
+def sign_flip_p(d: np.ndarray, n_mc: int = 1_000_000) -> float:
+    """Two-sided sign-flip permutation p-value of mean(d) = 0: exact for
+    n <= 24, else from ``n_mc`` random sign patterns ((k + 1) / (n_mc + 1))."""
     n = len(d)
     obs = abs(d.mean())
+    if n > 24:
+        rng = np.random.default_rng(12345)
+        k = 0
+        for _ in range(n_mc // 100_000):
+            signs = rng.choice((-1.0, 1.0), (100_000, n))
+            k += int((np.abs(signs @ d) / n >= obs - 1e-12).sum())
+        return (k + 1) / (n_mc + 1)
     signs = np.array(list(itertools.product((-1, 1), repeat=n)))
     means = np.abs(signs @ d) / n
     return float((means >= obs - 1e-12).mean())
@@ -75,6 +85,7 @@ def holm(p: np.ndarray) -> np.ndarray:
 
 def main():
     rng = np.random.default_rng(0)
+    bragg_rng = np.random.default_rng(410)
     r = runs()
     out = []
     for prob, g in r.groupby("problem", sort=False):
@@ -83,8 +94,16 @@ def main():
             if arm == CONTROL:
                 continue
             d = (w[arm] - w[CONTROL]).dropna().to_numpy()
-            lo95, hi95 = boot_ci(d, 0.95, rng)
-            lo90, hi90 = boot_ci(d, 0.90, rng)
+            r_ci = rng
+            if prob == "Bragg":
+                # The Bragg CIs use their own generator and the shared one
+                # skips the draws of the 12-seed analysis, so the CIs of the
+                # other problems are the same as before the 50-seed extension.
+                for _ in range(2):
+                    rng.choice(np.zeros(12), (10000, 12), replace=True)
+                r_ci = bragg_rng
+            lo95, hi95 = boot_ci(d, 0.95, r_ci)
+            lo90, hi90 = boot_ci(d, 0.90, r_ci)
             out.append(
                 {
                     "problem": prob,
