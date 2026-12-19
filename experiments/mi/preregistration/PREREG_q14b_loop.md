@@ -31,21 +31,24 @@ Gemma has neither.
 * Everything else as `llamea-confirm`: LLaMEA, MA-BBOB 5-D, 4 parents, 12
   offspring, elitist, refine/new/simplify, temperature 0.8, traced,
   extended sandbox, budget 200, from scratch.
-* Seeds 600-615 (16, as the main MA-BBOB @200 table), new.
+* Seeds 600-623 (24, as `llamea-fixed`, the 8B run behind the fixed +0.25
+  claim), new. (A first version of this plan, commit 5fdfe9e, had 16 seeds;
+  raised to 24 for power before any run, see Power.)
 * Smoke run first: `llamea-q14b-smoke` (seed 995, budget 16), to check
   that steering is applied at L30 and to measure memory and speed.
 
 ## Tests
 
-**Primary.** Best AOCC after 200 evaluations, paired by seed (n = 16):
+**Primary.** Best AOCC after 200 evaluations, paired by seed (n = 24):
 `exploit` vs control and `fixed025` vs control, two-sided paired t-tests,
 Holm-corrected over the two, with mean differences, 95% bootstrap CIs and
 seeds won.
 
-**Power.** The 8B exploit effect (-0.19) is large and 16 seeds detect it
-with high power. The 8B fixed +0.25 effect (+0.065) is small: 16 seeds
-give about 30-40% power, so a non-significant `fixed025` result is
-reported with its CI, not as a failure to replicate.
+**Power.** The 8B exploit effect (-0.19) is large and 24 seeds detect it
+with high power. The 8B fixed +0.25 effect (+0.065, SD of the paired
+differences about 0.15) is small: at alpha 0.05, 24 seeds give about 53%
+power (16 seeds would give about 37%), so a non-significant `fixed025`
+result is reported with its CI, not as a failure to replicate.
 
 **Descriptive.** Best AOCC at 100 evaluations; area under the best-so-far
 curve; failure rate; number of families, concept diversity and DE share
@@ -66,13 +69,13 @@ with the same seed and noted in `exp05_steering/README.md`.
 
 ## Cost
 
-48 runs of Qwen3-14B at budget 200. One model copy needs about 30 GB plus
+72 runs of Qwen3-14B at budget 200. One model copy needs about 30 GB plus
 the cache, so two shards per 96 GB GPU (`MIN_FREE_MB=45000`). 8B runs at
 budget 200 with 6 runs per shard took about 17 h; 14B generates more
 slowly, so expect 25-35 h per run (the smoke run gives a better number).
-As 8 shards of 6 runs (2 seeds x 3 configurations) on GPUs 0, 2 and 3,
-that is two rounds, about 2-3 days:
+As 12 shards of 6 runs (2 seeds x 3 configurations), six at a time on
+GPUs 0, 2 and 3, that is two rounds, about 3-4 days:
 
-    EXP05_MODEL=qwen3-14b MIN_FREE_MB=45000 JOBS="llamea-q14b-mabbob200:8" \
+    EXP05_MODEL=qwen3-14b MIN_FREE_MB=45000 JOBS="llamea-q14b-mabbob200:12" \
       setsid nohup bash experiments/mi/exp05_steering/scripts/run_confirm.sh "0 2 3" \
       > $MI_CACHE/logs/exp05_q14b.log 2>&1 &
