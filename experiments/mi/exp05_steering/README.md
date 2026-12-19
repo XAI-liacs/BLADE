@@ -1327,3 +1327,18 @@ local search 0.17, adaptive parameters 0.16; precision >= 0.92, recall <=
 labels 7 of 19,200 algorithms as simulated annealing. Distinct concept sets
 per configuration in the sample rank adaptive and temp11 highest under both
 labelings.
+
+### Smoke runs for the temperature-1.1 BBOB baseline and the Qwen3-14B loop (2026-12-19)
+
+Plans: `preregistration/PREREG_bbob_temp11.md` and `PREREG_q14b_loop.md`.
+Both smoke runs ran on GPU 1 and passed. `llamea-bbob-temp11-smoke`
+(Qwen3-8B, BBOB f20, 6 algorithms): temperature 1.1 is used (`llm.json`), 3
+of 6 algorithms ran. `llamea-q14b-smoke` (Qwen3-14B, MA-BBOB, 16 algorithms
+per configuration): about 29 GB of GPU memory for three runs; `exploit`
+steers every generation with -0.3 x 456.7 = 137 at L30, `fixed025` leaves
+the four initial algorithms unsteered and then steers with 0.25 x 456.7 =
+114; the first 16 algorithms took about 12 min (three runs sharing the
+model), against about 24 min on Qwen3-8B in `llamea-fixed` (six runs).
+Generation is therefore not the bottleneck; full runs should take about as
+long as on 8B (about 17 h at six runs per shard), i.e. two rounds of
+shards in about 2-3 days.
