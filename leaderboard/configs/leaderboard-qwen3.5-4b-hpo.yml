@@ -6,7 +6,8 @@
 # as in leaderboard-qwen3.5-4b.yml (Qwen/Qwen3.5-4B rev 851bf6e8, fp16,
 # vLLM 0.35.0 on T4s, temperature 0.7, top_p 0.8, top_k 20, min_p 0.0,
 # presence_penalty 1.5, repetition_penalty 1.0, thinking off, BLADE b6a9e14).
-# n_jobs 25 + 40 = 65 runs in parallel per model (130 for both).
+# n_jobs 16 + 32 = 48 runs in parallel per model (96 for both), in the
+# 64 GB BLADE cgroup (see leaderboard-qwen3.5-4b.yml).
 #
 #   leaderboard/scripts/run_full_neocortex.sh leaderboard/configs/leaderboard-qwen3.5-4b-hpo.yml
 version: 1
@@ -16,7 +17,7 @@ experiment:
   output_dir: ../results/leaderboard-qwen3.5-4b-hpo
   runs: 5
   budget: 200
-  n_jobs: 25
+  n_jobs: 16
   log_level: INFO
 
 llms:

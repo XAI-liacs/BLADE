@@ -110,8 +110,11 @@ def summarize(results: Path) -> dict:
         key = (r["method_name"], r["problem_name"], r["seed"])
         e = exp.get(key, {})
         err = (e.get("metadata") or {}).get("error") if e else None
-        err = err or e.get("error")
-        start, end = _time(r.get("start_time")), _time(r.get("end_time"))
+        # BLADE records a failed run in progress.json ("error",
+        # "failed_time", no end_time), not necessarily in experimentlog.
+        err = err or e.get("error") or r.get("error")
+        start = _time(r.get("start_time"))
+        end = _time(r.get("end_time") or r.get("failed_time"))
         st.update(
             method=r["method_name"],
             problem=r["problem_name"],

@@ -13,6 +13,13 @@ curl -sf "localhost:$PORT/v1/models" >/dev/null || {
   echo "vLLM is not running on port $PORT"; exit 1; }
 mkdir -p leaderboard/logs
 LOG=leaderboard/logs/$(basename "$CONFIG" .yml)-$(date +%Y%m%d-%H%M).log
-setsid nohup uv run --no-sync iohblade run "$CONFIG" "$@" \
+# All BLADE processes (and the evaluated candidates) run in the user slice
+# blade-qwen35.slice, capped with
+#   systemctl --user set-property blade-qwen35.slice MemoryMax=64G \
+#     MemoryHigh=60G MemorySwapMax=0
+# so a runaway candidate is OOM-killed inside the slice rather than the
+# kernel OOM-killing other processes (the vLLM servers) on the machine.
+setsid nohup systemd-run --user --scope --quiet --slice=blade-qwen35.slice \
+  uv run --no-sync iohblade run "$CONFIG" "$@" \
   > "$LOG" 2>&1 < /dev/null &
 echo "started $CONFIG (pid $!), log $LOG"
