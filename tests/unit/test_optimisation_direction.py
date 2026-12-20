@@ -1,7 +1,8 @@
-"""Regression tests for #201: the optimisation direction is respected.
+"""The optimisation direction is respected (#201).
 
 Failed evaluations must score the worst value for the problem's direction,
-and methods must never pick a failed (non-finite) solution as their best.
+methods must read the direction from the problem, and they must never pick
+a failed (non-finite) solution as their best.
 """
 
 import math
@@ -16,6 +17,7 @@ from iohblade.fitness import (
     to_minimised,
     worst_fitness,
 )
+from iohblade.llm import Dummy_LLM
 from iohblade.mcts_node import MCTS_Node
 from iohblade.methods.mcts_ahd.mcts import MCTS
 from iohblade.methods.mcts_ahd.prompts import MCTS_Prompts
@@ -23,6 +25,7 @@ from iohblade.methods.moeh_method.prompts import MoEH_Prompts
 from iohblade.methods.random_search import RandomSearch
 from iohblade.problem import Problem
 from iohblade.solution import Solution
+from tests.unit.test_moeh import DummyProblemWorks
 
 
 class _Scripted(Problem):
@@ -67,15 +70,6 @@ class _SequentialLLM:
 # --- Problem failure score -------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "minimisation, expected", [(True, math.inf), (False, -math.inf)]
-)
-def test_failure_fitness_is_worst_for_direction(minimisation, expected):
-    problem = _Scripted([], minimisation=minimisation)
-    assert problem.failure_fitness() == expected
-    assert worst_fitness(minimisation) == expected
-
-
 def test_budget_exhausted_scores_worst_for_minimisation():
     problem = _Scripted([], minimisation=True)
     problem.logger = SimpleNamespace(budget_exhausted=lambda: True)
@@ -111,6 +105,9 @@ def test_is_better_multi_objective_uses_dominance():
 
 @pytest.mark.parametrize("minimisation", [True, False])
 def test_minimised_objective_roundtrip(minimisation):
+    worst = math.inf if minimisation else -math.inf
+    assert _Scripted([], minimisation).failure_fitness() == worst
+    assert worst_fitness(minimisation) == worst
     assert from_minimised(to_minimised(-3.5, minimisation), minimisation) == -3.5
     assert to_minimised(math.nan, minimisation) == math.inf
     assert to_minimised(worst_fitness(minimisation), minimisation) == math.inf
@@ -119,6 +116,62 @@ def test_minimised_objective_roundtrip(minimisation):
 
 
 # --- methods ---------------------------------------------------------------
+
+
+def _llamea_minimises(llm):
+    from iohblade.methods import LLaMEA
+
+    method = LLaMEA(llm, budget=4)
+    return method, lambda: method.llamea_instance.minimization
+
+
+def _lhns_minimises(llm):
+    from iohblade.methods import LHNS_Method
+
+    method = LHNS_Method(llm, 3, "vns")
+    return method, lambda: method.lhns_instance.minimisation
+
+
+def _mcts_minimises(llm):
+    from iohblade.methods import MCTS_Method
+
+    method = MCTS_Method(llm, 5)
+    return method, lambda: not method.mcts_instance.maximisation
+
+
+@pytest.mark.parametrize(
+    "factory", [_llamea_minimises, _lhns_minimises, _mcts_minimises]
+)
+def test_method_takes_direction_from_problem(factory):
+    method, minimises = factory(Dummy_LLM())
+    for minimisation in (True, False):
+        method(DummyProblemWorks(minimisation=minimisation))
+        assert minimises() is minimisation
+
+
+class _SeedSucceeds(DummyProblemWorks):
+    """DummyProblemWorks whose first evaluation (ReEvo's seed) never fails.
+
+    ReEvo stops when its seed function is invalid, and a non-finite fitness
+    marks an individual invalid.
+    """
+
+    def evaluate(self, solution):
+        if self.iteration == 0:
+            rate, self.failure_rate = self.failure_rate, 0.0
+            try:
+                return super().evaluate(solution)
+            finally:
+                self.failure_rate = rate
+        return super().evaluate(solution)
+
+
+def test_reevo_returns_best_for_minimisation_despite_failures():
+    from iohblade.methods.reevo import ReEvo
+
+    problem = _SeedSucceeds(minimisation=True, failure_rate=0.6)
+    best = ReEvo(Dummy_LLM(), 5)(problem)
+    assert best.fitness == min(problem.all_scores)
 
 
 @pytest.mark.parametrize(

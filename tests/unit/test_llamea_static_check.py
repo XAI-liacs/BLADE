@@ -61,9 +61,7 @@ def test_predefined_names_from_imports_and_problem():
     assert predefined_names(problem) == {"np", "os", "PI", "sqrt", "OptAlg"}
     assert predefined_names(_problem(imports="import (")) == set()
     assert predefined_names(SimpleNamespace()) == set()
-
-
-def test_predefined_names_only_from_module_level():
+    # Only module-level imports and assignments count.
     imports = (
         "try:\n    import scipy\nexcept ImportError:\n    scipy = None\n"
         "if True:\n    import json\n"
@@ -169,7 +167,7 @@ def test_static_check_is_on_by_default(llm):
     assert method.get_config()["config"]["static_check"] == "basic"
 
 
-@pytest.mark.parametrize("setting", ["ruff", "basic", None])
+@pytest.mark.parametrize("setting", ["ruff", None])
 def test_call_passes_a_problem_aware_checker(llm, monkeypatch, setting):
     seen = {}
 

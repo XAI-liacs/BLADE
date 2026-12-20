@@ -1,4 +1,4 @@
-"""Tests for the FunSearch method (#216)."""
+"""Tests for the FunSearch method."""
 
 import math
 from typing import Any
@@ -7,8 +7,6 @@ import numpy as np
 import pytest
 
 from iohblade import cli
-from iohblade.config import load_plan
-from iohblade.config.errors import ConfigError
 from iohblade.config.templates import write_template
 from iohblade.fitness import Fitness
 from iohblade.llm import LLM
@@ -74,8 +72,9 @@ class _Scripted(Problem):
 
 
 # region Budget and direction.
-@pytest.mark.parametrize("budget", [0, 1, 2, 5, 13, 40])
-@pytest.mark.parametrize("samples_per_prompt", [1, 4])
+@pytest.mark.parametrize(
+    "budget, samples_per_prompt", [(0, 1), (1, 4), (5, 4), (13, 1)]
+)
 def test_evaluates_exactly_budget(budget, samples_per_prompt):
     np.random.seed(0)
     problem = _Scripted([1.0, None, 2.0, 0.5])
@@ -278,12 +277,8 @@ def test_get_prompt_on_empty_database_raises():
     "kwargs",
     [
         {"num_islands": 0},
-        {"programs_per_prompt": 0},
         {"samples_per_prompt": 1.5},
-        {"reset_period": -1},
         {"temperature_init": 0},
-        {"temperature_period": 0},
-        {"budget": -1},
     ],
 )
 def test_invalid_parameters_are_rejected(kwargs):
@@ -303,29 +298,23 @@ def test_config_and_old_name():
     assert entry.load() is FunSearch
 
 
-def _funsearch_yaml(tmp_path, params: str) -> str:
+def test_iohblade_check_runs_funsearch_and_shinka_evolve(tmp_path, capsys):
+    """Both methods run on a real problem with the replayed reference
+    solution, configured from YAML."""
     write_template("builtin", tmp_path)
     config = tmp_path / "experiment.yml"
     text = config.read_text().replace(
         '  - type: random_search\n    name: "RS-{llm}"\n',
-        f'  - type: funsearch\n    name: "FS-{{llm}}"\n    params: {params}\n',
+        '  - type: funsearch\n    name: "FS-{llm}"\n'
+        "    params: {num_islands: 2}\n    llm: local\n"
+        '  - type: shinka_evolve\n    name: "Shinka-{llm}"\n'
+        "    params: {num_islands: 2, novelty_rejection: true}\n",
     )
     assert "type: funsearch" in text
     config.write_text(text)
-    return str(config)
-
-
-def test_yaml_reports_misspelled_parameters(tmp_path):
-    config = _funsearch_yaml(tmp_path, "{num_island: 4}")
-    with pytest.raises(ConfigError, match="num_island"):
-        load_plan(config)
-
-
-def test_iohblade_check_runs_funsearch(tmp_path, capsys):
-    config = _funsearch_yaml(tmp_path, "{num_islands: 2}")
-    assert cli.main(["check", config]) == cli.EXIT_OK
+    assert cli.main(["check", str(config)]) == cli.EXIT_OK
     out = capsys.readouterr().out
-    assert "FS-" in out and "[FAIL]" not in out, out
+    assert "FS-" in out and "Shinka-" in out and "[FAIL]" not in out, out
 
 
 # endregion

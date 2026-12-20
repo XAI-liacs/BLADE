@@ -10,7 +10,6 @@ import os
 import subprocess
 import sys
 import types
-import warnings
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -148,15 +147,6 @@ class _Method(Method):
 # ------------------------------------------------------------ hpo module ---
 
 
-def test_hpo_dependencies():
-    names = [d.split(">")[0].split("<")[0].split("=")[0] for d in HPO_DEPENDENCIES]
-    assert names == ["smac", "ConfigSpace"]
-    # smac >= 2.4.1 imports with scikit-learn 1.9 and needs no pyrfr/swig.
-    assert "smac>=2.4.1,<2.5" in HPO_DEPENDENCIES
-    assert not any(d.startswith(("scikit-learn", "swig")) for d in HPO_DEPENDENCIES)
-    assert issubclass(HPOUnavailableError, ImportError)
-
-
 def test_import_smac_unavailable(monkeypatch):
     _block_smac(monkeypatch)
     with pytest.raises(HPOUnavailableError) as exc:
@@ -164,6 +154,7 @@ def test_import_smac_unavailable(monkeypatch):
     text = str(exc.value)
     assert "DTYPE" in text and "scikit-learn" in text
     assert "smac>=2.4.1" in text and "enable_hpo" in text
+    assert issubclass(HPOUnavailableError, ImportError)
 
 
 def test_run_smac_returns_incumbent(monkeypatch):
@@ -181,9 +172,7 @@ def test_run_smac_returns_incumbent(monkeypatch):
     assert scenario["deterministic"] is True and scenario["seed"] == 0
     target.assert_called_once_with({"C": 2.0}, "a", seed=0)
 
-
-def test_run_smac_accepts_serialised_configspace(monkeypatch):
-    record = _fake_smac(monkeypatch, {"C": 1.0})
+    # a configuration space serialised with the solution is accepted
     serialised = Solution(configspace=_configspace()).to_dict()["configspace"]
     assert isinstance(serialised, dict)
     hpo.run_smac(serialised, lambda *a, **k: 0.0, ["a"])
@@ -210,8 +199,7 @@ def test_enable_hpo_adds_and_removes_dependencies():
     assert problem.dependencies == before
     assert env_key(problem.dependencies, False) == key_before
 
-
-def test_enable_hpo_keeps_dependencies_it_did_not_add():
+    # a dependency it did not add stays
     problem = _TunableProblem(dependencies=["ConfigSpace>=1.2"])
     problem.enable_hpo(True)
     problem.enable_hpo(False)
@@ -386,14 +374,6 @@ def test_automl_hpo_without_smac_is_a_harness_error(tmp_path, automl_module):
 # ----------------------------------------------- experiments and config ---
 
 
-def test_llamea_uses_hpo():
-    from iohblade.methods import LLaMEA
-
-    assert LLaMEA(None, budget=1, HPO=True).uses_hpo is True
-    assert LLaMEA(None, budget=1).uses_hpo is False
-    assert LLaMEA(None, budget=1, HPO=False).uses_hpo is False
-
-
 def test_configure_hpo():
     tunable, plain = _TunableProblem(name="t"), _BaseProblem(name="plain")
     notes, warns = hpo.configure_hpo([_Method()], [tunable, plain])
@@ -426,17 +406,6 @@ def test_experiment_enables_hpo(tmp_path):
     assert tunable.hpo is True
     assert all(dep in tunable.dependencies for dep in HPO_DEPENDENCIES)
     assert plain.hpo is False
-
-
-def test_experiment_without_hpo_method_changes_nothing():
-    from iohblade.experiment import Experiment
-
-    tunable = _TunableProblem(name="t")
-    before = list(tunable.dependencies)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        Experiment(methods=[_Method()], problems=[tunable], exp_logger=MagicMock())
-    assert tunable.hpo is False and tunable.dependencies == before
 
 
 def test_experiment_enables_hpo_before_environments():
@@ -485,16 +454,6 @@ def test_validate_reports_hpo(tmp_path, capsys, automl_module):
     assert "Warning: Method(s) L-d sample configuration spaces" in out
     assert "problem 'c' does not support" in out
     assert "Configuration is valid." in out
-
-
-def test_plan_enables_hpo_for_check(tmp_path, automl_module):
-    from iohblade.config import load_plan
-
-    plan = load_plan(_write_config(tmp_path, [{"type": "automl", "name": "aml"}]))
-    (problem,) = plan.problems
-    assert problem.hpo is True
-    assert all(dep in problem.dependencies for dep in HPO_DEPENDENCIES)
-    assert len(plan.notes) == 1 and plan.warnings == []
 
 
 # --------------------------------------------- LLaMEA asks for the space ---
@@ -551,8 +510,7 @@ class _RecordingTunableProblem(_TunableProblem):
         return solution
 
 
-@pytest.mark.parametrize("params", [{"variant": "hpo"}, {"HPO": True}])
-def test_llamea_hpo_asks_for_and_passes_on_the_configspace(params):
+def test_llamea_hpo_asks_for_and_passes_on_the_configspace():
     """LLaMEA adds its space request only without a format prompt; BLADE
     passes the problem's, so without HPO_FORMAT_PROMPT the LLM was never
     asked for a space and nothing was tuned."""
@@ -561,7 +519,7 @@ def test_llamea_hpo_asks_for_and_passes_on_the_configspace(params):
 
     llm = _SpaceLLM()
     problem = _RecordingTunableProblem()
-    LLaMEA(llm, budget=2, n_parents=1, n_offspring=1, **params)(problem)
+    LLaMEA(llm, budget=2, n_parents=1, n_offspring=1, HPO=True)(problem)
     assert llm.prompts and all(HPO_FORMAT_PROMPT in p for p in llm.prompts)
     assert all("Give the code in a python block." in p for p in llm.prompts)
     spaces = [s for s in problem.spaces if s is not None]

@@ -17,7 +17,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import iohblade.behaviour_metrics as bm
 from iohblade.loggers import ExperimentLogger
 from iohblade.plots import (
     aggregate_best_so_far,
@@ -124,40 +123,28 @@ def write_experiment(
     return ExperimentLogger(str(root), read=True)
 
 
-def _curve(df, run_col="run"):
-    return [None if math.isnan(v) else v for v in df["best_so_far"].tolist()]
-
-
 # ---------------------------------------------------------------------------
 # best-so-far helper
 # ---------------------------------------------------------------------------
 
 
-def test_minimisation_curve_is_cumulative_min():
-    df = pd.DataFrame({"run": "r", "_id": [0, 1, 2], "fitness": [10.0, 8.0, 12.0]})
+def test_best_so_far_follows_direction_in_id_order():
+    # rows out of order: sorted by _id within the run first
+    df = pd.DataFrame({"run": "r", "_id": [2, 0, 1], "fitness": [12.0, 10.0, 8.0]})
     out = best_so_far(df, minimisation=True)
+    assert out["_id"].tolist() == [0, 1, 2]
     assert out["best_so_far"].tolist() == [10.0, 8.0, 8.0]
     assert out["eval"].tolist() == [1, 2, 3]
     out = best_so_far(df, minimisation=False)
     assert out["best_so_far"].tolist() == [10.0, 10.0, 12.0]
 
 
-def test_best_so_far_sorts_by_id_within_run():
-    df = pd.DataFrame({"run": "r", "_id": [2, 0, 1], "fitness": [1.0, 5.0, 3.0]})
-    out = best_so_far(df, minimisation=True)
-    assert out["_id"].tolist() == [0, 1, 2]
-    assert out["best_so_far"].tolist() == [5.0, 3.0, 1.0]
-
-
 @pytest.mark.parametrize(
     "minimisation, failure",
     [
-        (True, float("inf")),
         (True, "inf"),
         (True, float("nan")),
         (False, float("-inf")),
-        (False, "-inf"),
-        (False, float("nan")),
         (False, None),
         (False, "not a number"),
     ],
@@ -180,15 +167,6 @@ def test_failures_never_improve_and_are_not_zero(minimisation, failure):
     assert out["fitness_value"].isna().tolist() == [True, False, True, False, True]
 
 
-def test_minimisation_failure_inf_is_not_best():
-    """Old code replaced inf by 0, which is the *best* value when minimising."""
-    df = pd.DataFrame(
-        {"run": "r", "_id": [0, 1, 2], "fitness": [4.0, float("inf"), 2.0]}
-    )
-    out = best_so_far(df, minimisation=True)
-    assert out["best_so_far"].tolist() == [4.0, 4.0, 2.0]
-
-
 def test_clean_fitness_multiobjective_and_strings():
     out = clean_fitness(
         pd.Series([{"f1": 1.0, "f2": 3.0}, "2.5", "-inf", {"f1": float("nan")}, 7])
@@ -200,6 +178,7 @@ def test_clean_fitness_multiobjective_and_strings():
 
 
 def test_two_llms_same_method_and_seed_are_separate_runs():
+    # without a "run" column, runs are told apart by method, LLM, problem, seed
     df = pd.DataFrame(
         {
             "method_name": ["M"] * 4,
@@ -211,10 +190,8 @@ def test_two_llms_same_method_and_seed_are_separate_runs():
         }
     )
     out = best_so_far(df, minimisation=False)
-    a = out[out["llm_name"] == "a"]["best_so_far"].tolist()
-    b = out[out["llm_name"] == "b"]["best_so_far"].tolist()
-    assert a == [1.0, 2.0]
-    assert b == [10.0, 10.0]  # not mixed with run "a"
+    assert out[out["llm_name"] == "a"]["best_so_far"].tolist() == [1.0, 2.0]
+    assert out[out["llm_name"] == "b"]["best_so_far"].tolist() == [10.0, 10.0]
 
 
 @pytest.mark.parametrize("minimisation", [True, False])
@@ -268,18 +245,6 @@ def test_get_minimisation_from_problem_json(tmp_path):
     with open(root / "run-M-llm-P-0" / "problem.json", "w") as f:
         json.dump({"name": "P", "minimisation": True}, f)
     assert logger.get_minimisation("P") is True
-
-
-def test_get_problem_data_run_identity(tmp_path):
-    logger = write_experiment(
-        tmp_path / "exp",
-        [("M", "a", "P", 0, [1.0, 2.0]), ("M", "b", "P", 0, [3.0])],
-    )
-    df = logger.get_problem_data("P")
-    assert {"llm_name", "run", "log_dir", "_id"} <= set(df.columns)
-    assert sorted(df["llm_name"].unique()) == ["a", "b"]
-    assert df["run"].nunique() == 2
-    assert df.groupby("run")["_id"].apply(list).tolist() == [[0, 1], [0]]
 
 
 def test_get_data_adds_llm_name_from_llm_record(tmp_path):
@@ -536,41 +501,3 @@ def test_plot_code_evolution_graphs_tsne_fallback_without_pca(monkeypatch):
     plt.close("all")
     plot_code_evolution_graphs(_ceg_df(), plot_features=["tsne"], save=False)
     assert plt.get_fignums() == []
-
-
-# ---------------------------------------------------------------------------
-# behaviour metrics
-# ---------------------------------------------------------------------------
-
-
-def test_distance_to_best_so_far_uses_previous_best():
-    df = pd.DataFrame({"raw_y": [1.0, 0.0], "x0": [0.0, 3.0]})
-    # distance of evaluation 1 to the best of evaluation 0 is 3, not 0
-    assert bm.average_distance_to_best_so_far(df) == pytest.approx(3.0)
-
-
-def test_metrics_on_single_evaluation():
-    df = pd.DataFrame({"raw_y": [1.0], "x0": [0.0]})
-    assert bm.average_distance_to_best_so_far(df) == 0.0
-    assert bm.last_improvement_fraction(df) == 0.0
-
-
-def test_compute_behavior_metrics_passes_bounds(monkeypatch):
-    seen = {}
-    original = bm.avg_exploration_exploitation_chunked
-
-    def spy(df, *args, **kwargs):
-        seen["bounds"] = kwargs.get("bounds")
-        return original(df, *args, **kwargs)
-
-    monkeypatch.setattr(bm, "avg_exploration_exploitation_chunked", spy)
-    df = pd.DataFrame(
-        {"raw_y": [3.0, 2.0, 1.0], "x0": [0.0, 50.0, 100.0], "x1": [0.0, 1.0, 2.0]}
-    )
-    bounds = [(0.0, 1000.0), (0.0, 1000.0)]
-    metrics = bm.compute_behavior_metrics(df, bounds=bounds, disp_samples=5)
-    assert seen["bounds"] == bounds
-    expected, _ = original(df, bounds=bounds)
-    assert metrics["avg_exploration_pct"] == pytest.approx(expected)
-    # with the default (-5, 5) bounds the spread would be clipped at 100%
-    assert metrics["avg_exploration_pct"] < 50

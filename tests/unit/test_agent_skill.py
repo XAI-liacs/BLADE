@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from iohblade import cli
@@ -59,26 +60,16 @@ def test_reference_fields_validate(tmp_path):
     load_plan(path)
 
 
-def test_install_and_refuse_overwrite(tmp_path):
-    files = install_skill(tmp_path)
-    assert [p.name for p in files] == list(SKILL_FILES)
-    assert (tmp_path / "blade" / "SKILL.md").read_text() == (
-        SKILL_DIR / "SKILL.md"
-    ).read_text()
-    install_skill(tmp_path)  # unchanged files: fine
-    (tmp_path / "blade" / "SKILL.md").write_text("edited")
-    try:
-        install_skill(tmp_path)
-    except FileExistsError as e:
-        assert "--force" in str(e)
-    else:
-        raise AssertionError("expected FileExistsError")
-    install_skill(tmp_path, force=True)
-    assert (tmp_path / "blade" / "SKILL.md").read_text() != "edited"
-
-
-def test_cli_skill(tmp_path, capsys):
+def test_install_and_refuse_overwrite(tmp_path, capsys):
     assert cli.main(["skill", str(tmp_path)]) == cli.EXIT_OK
     assert "blade/SKILL.md" in capsys.readouterr().out.replace("\\", "/")
-    (tmp_path / "blade" / "reference.md").write_text("edited")
+    for name in SKILL_FILES:
+        installed = (tmp_path / "blade" / name).read_text()
+        assert installed == (SKILL_DIR / name).read_text()
+    install_skill(tmp_path)  # unchanged files: fine
+    (tmp_path / "blade" / "SKILL.md").write_text("edited")
     assert cli.main(["skill", str(tmp_path)]) == cli.EXIT_CONFIG
+    with pytest.raises(FileExistsError, match="--force"):
+        install_skill(tmp_path)
+    install_skill(tmp_path, force=True)
+    assert (tmp_path / "blade" / "SKILL.md").read_text() != "edited"

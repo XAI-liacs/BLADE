@@ -1,10 +1,10 @@
 """Custom problems, methods and LLMs loaded from user files (Phase 2)."""
 
 import json
+import shutil
 import sys
 import textwrap
 import uuid
-from pathlib import Path
 
 import pytest
 import yaml
@@ -17,7 +17,6 @@ from iohblade.config.user_code import (
     load_source,
     read_requirements,
 )
-from iohblade.experiment import Experiment
 from iohblade.llm import LLM
 from iohblade.method import Method
 from iohblade.problem import Problem
@@ -86,6 +85,12 @@ class {cls}(LLM):
 
 def unique(prefix):
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
+
+
+def problem_with_value(value):
+    """PROBLEM_CODE for class P with a VALUE that keeps the file size."""
+    code = textwrap.dedent(PROBLEM_CODE.format(cls="P"))
+    return code.replace("    def __init__", f"    VALUE = {value}\n\n    def __init__")
 
 
 @pytest.fixture(autouse=True)
@@ -215,13 +220,44 @@ def test_package_with_relative_import_data_file_and_submodule(tmp_path):
     assert plan.sources[0].module_name == pkg
 
 
-def test_loading_twice_reuses_the_module(tmp_path):
+def test_edited_custom_file_is_reloaded(tmp_path):
     mod = unique("prob")
-    write_file(tmp_path, mod, PROBLEM_CODE, "P")
-    first = load_source(f"{mod}.py", tmp_path)
-    second = load_source(tmp_path / f"{mod}.py", tmp_path)
-    assert first.module is second.module
+    source = tmp_path / f"{mod}.py"
+    source.write_text(problem_with_value(1))
+    data = base_config(
+        problems=[{"type": "custom", "source": f"{mod}.py", "class": "P"}]
+    )
+    path = write_config(tmp_path, data)
+
+    first = load_plan(path, env={})
+    assert type(first.problems[0]).VALUE == 1
+
+    # Same size, so stale bytecode would pass Python's own check.
+    source.write_text(problem_with_value(2))
+    second = load_plan(path, env={})
+    assert type(second.problems[0]).VALUE == 2
+    assert second.sources[0].sha256 != first.sources[0].sha256
+
+    # Unchanged: the module is reused, not imported again.
+    third = load_source(tmp_path / f"{mod}.py", tmp_path)
+    assert third.module is second.sources[0].module
     assert sys.path.count(str(tmp_path.resolve())) == 1
+
+
+def test_edited_package_submodule_is_reloaded(tmp_path):
+    pkg = unique("pkg")
+    folder = tmp_path / pkg
+    folder.mkdir()
+    (folder / "__init__.py").write_text("from . import sub\n")
+    (folder / "sub.py").write_text(problem_with_value(1))
+
+    loaded = load_source(pkg, tmp_path)
+    assert get_class(loaded, "sub:P", Problem, "problem").VALUE == 1
+
+    (folder / "sub.py").write_text(problem_with_value(3))
+    loaded = load_source(pkg, tmp_path)
+    assert get_class(loaded, "sub:P", Problem, "problem").VALUE == 3
+    assert loaded.module.sub.P.VALUE == 3
 
 
 # -------------------------------------------------------------- errors ---
@@ -284,6 +320,16 @@ def test_single_file_requirements_are_hashed_and_copied(tmp_path):
     copy = load_source(f"{mod}.py", tmp_path).snapshot(tmp_path / "snap")
     assert sorted(p.name for p in copy.iterdir()) == [f"{mod}.py", "requirements.txt"]
 
+    # Package hashes ignore caches but follow the content.
+    pkg = tmp_path / "pkg"
+    (pkg / "__pycache__").mkdir(parents=True)
+    (pkg / "__init__.py").write_text("x = 1\n")
+    first = hash_source(pkg)
+    (pkg / "__pycache__" / "a.pyc").write_bytes(b"junk")
+    assert hash_source(pkg) == first
+    (pkg / "__init__.py").write_text("x = 2\n")
+    assert hash_source(pkg) != first
+
 
 def test_syntax_error_in_source(tmp_path):
     mod = unique("prob")
@@ -310,7 +356,21 @@ def test_class_errors(tmp_path):
             {"type": "custom", "source": f"{mod}.py", "class": "NotAProblem"},
             {"type": "custom", "source": f"{mod}.py", "class": "Incomplete"},
             {"type": "custom", "source": f"{mod}.py", "class": "nosuch:X"},
-        ]
+            {
+                "type": "custom",
+                "source": f"{mod}.py",
+                "class": "RealProblem",
+                "params": {"sise": 3},
+            },
+        ],
+        methods=[
+            {
+                "type": "custom",
+                "source": f"{mod}.py",
+                "class": "RealProblem",
+                "llm": "d",
+            }
+        ],
     )
     issues = issues_of(write_config(tmp_path, data))
     assert "problems[0].class: No class 'Missing'" in issues
@@ -324,18 +384,13 @@ def test_class_errors(tmp_path):
         "get_config, test, to_dict of Problem." in issues
     )
     assert "problems[3].class: Submodule 'nosuch' not found" in issues
-
-
-def test_custom_method_must_be_a_method(tmp_path):
-    mod = unique("prob")
-    write_file(tmp_path, mod, PROBLEM_CODE, "P")
-    data = base_config(
-        problems=[{"type": "circle_packing"}],
-        methods=[{"type": "custom", "source": f"{mod}.py", "class": "P", "llm": "d"}],
-    )
-    issues = issues_of(write_config(tmp_path, data))
     assert (
-        "methods[0].class: 'P' must be a subclass of iohblade.method.Method" in issues
+        "Unknown parameter 'sise' for custom problem 'RealProblem'. "
+        "Did you mean 'size'?" in issues
+    )
+    assert (
+        "methods[0].class: 'RealProblem' must be a subclass of "
+        "iohblade.method.Method" in issues
     )
 
 
@@ -355,26 +410,6 @@ def test_schema_rules_for_custom(tmp_path):
     assert "llms.d.clas: Unknown field 'clas'. Did you mean 'class'?" in issues
 
 
-def test_custom_params_are_checked(tmp_path):
-    mod = unique("prob")
-    write_file(tmp_path, mod, PROBLEM_CODE, "P")
-    data = base_config(
-        problems=[
-            {
-                "type": "custom",
-                "source": f"{mod}.py",
-                "class": "P",
-                "params": {"sise": 3},
-            }
-        ]
-    )
-    issues = issues_of(write_config(tmp_path, data))
-    assert (
-        "Unknown parameter 'sise' for custom problem 'P'. Did you mean 'size'?"
-        in issues
-    )
-
-
 def test_get_class_and_requirements_helpers(tmp_path):
     mod = unique("llm")
     write_file(tmp_path, mod, LLM_CODE, "EchoLLM")
@@ -389,17 +424,6 @@ def test_get_class_and_requirements_helpers(tmp_path):
     (pkg / "pyproject.toml").write_text("not = [valid")
     with pytest.raises(UserCodeError, match="Cannot parse"):
         read_requirements(pkg)
-
-
-def test_hash_ignores_caches_and_changes_with_content(tmp_path):
-    pkg = tmp_path / "pkg"
-    (pkg / "__pycache__").mkdir(parents=True)
-    (pkg / "__init__.py").write_text("x = 1\n")
-    first = hash_source(pkg)
-    (pkg / "__pycache__" / "a.pyc").write_bytes(b"junk")
-    assert hash_source(pkg) == first
-    (pkg / "__init__.py").write_text("x = 2\n")
-    assert hash_source(pkg) != first
 
 
 # ------------------------------------------------------ reproducibility ---
@@ -450,23 +474,50 @@ def test_record_is_written_and_secrets_redacted(tmp_path, capsys):
     assert "Warning: The custom code changed" in capsys.readouterr().err
     assert len(list((tmp_path / "out").glob("blade_config-*"))) == 1
 
-
-def test_record_for_changed_configuration(tmp_path):
-    data = base_config(problems=[{"type": "circle_packing"}])
-    path = write_config(tmp_path, data)
-    load_plan(path, env={}).make_experiment()
-    plan = load_plan(path, overrides=["experiment.budget=3"], env={})
+    # Changed configuration: archived with a warning, too.
+    plan = load_plan(
+        config_path, overrides=["experiment.budget=3"], env={"KEY": "sk-from-env"}
+    )
     plan.make_experiment()
     assert plan.warnings and "configuration changed" in plan.warnings[0]
 
 
-def test_custom_source_is_added_to_logged_config():
-    class Obj:
-        _blade_source = {"source": "x.py", "sha256": "abc"}
+def test_sources_json_is_relative_and_survives_moving(tmp_path):
+    mod = unique("moved")
+    first = tmp_path / "a"
+    first.mkdir()
+    (first / f"{mod}.py").write_text(problem_with_value(1))
+    data = base_config(
+        problems=[{"type": "custom", "source": f"{mod}.py", "class": "P"}]
+    )
+    write_config(first, data)
+    load_plan(first / "exp.yml", env={}).make_experiment()
+    hashes = json.loads((first / "out" / "blade_config" / "sources.json").read_text())
+    assert hashes[mod]["source"] == f"{mod}.py"
 
-    config = Experiment._add_custom_source(Obj(), {"name": "x"})
-    assert config["custom_source"]["sha256"] == "abc"
-    assert Experiment._add_custom_source(object(), {"a": 1}) == {"a": 1}
+    moved = tmp_path / "b"
+    shutil.move(str(first), str(moved))
+    sys.modules.pop(mod, None)  # another folder now holds the module
+    plan = load_plan(moved / "exp.yml", env={})
+    plan.make_experiment()
+    assert plan.warnings == []
+
+    # A record written by an older version (absolute path) is still read,
+    # without a false "custom code changed" warning.
+    sources_json = moved / "out" / "blade_config" / "sources.json"
+    old = json.loads(sources_json.read_text())
+    old[mod]["source"] = str(tmp_path / "somewhere" / f"{mod}.py")
+    sources_json.write_text(json.dumps(old))
+    plan = load_plan(moved / "exp.yml", env={})
+    plan.make_experiment()
+    assert plan.warnings == []
+
+    # A real change is still reported.
+    old[mod]["sha256"] = "0" * 64
+    sources_json.write_text(json.dumps(old))
+    plan = load_plan(moved / "exp.yml", env={})
+    plan.make_experiment()
+    assert any("custom code changed" in w for w in plan.warnings)
 
 
 # ---------------------------------------------------------- end to end ---

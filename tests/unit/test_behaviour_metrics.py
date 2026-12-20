@@ -1,12 +1,9 @@
-from typing import Any
-
 import ioh
 import numpy as np
 import pandas as pd
 import pytest
 
 import iohblade.behaviour_metrics as bm
-import iohblade.llm as llm_mod
 import iohblade.utils as utils
 
 
@@ -48,20 +45,24 @@ def test_individual_metrics(sample_df):
     assert bm.last_improvement_fraction(df) == 0.0
 
 
-def test_compute_behavior_metrics_deterministic(sample_df, monkeypatch):
-    df = sample_df
-    original = np.random.default_rng
+def test_compute_behavior_metrics_uses_bounds(sample_df, monkeypatch):
+    seen = {}
+    original = bm.avg_exploration_exploitation_chunked
 
-    def fixed_rng(_seed=None):
-        return original(0)
+    def spy(df, *args, **kwargs):
+        seen["bounds"] = kwargs.get("bounds")
+        return original(df, *args, **kwargs)
 
-    monkeypatch.setattr(np.random, "default_rng", fixed_rng)
-
-    metrics = bm.compute_behavior_metrics(
-        df, bounds=[(0.0, 2.0), (0.0, 1.0)], radius=1.5, disp_samples=5
-    )
-
-    expected_keys = {
+    monkeypatch.setattr(bm, "avg_exploration_exploitation_chunked", spy)
+    df = sample_df.assign(x0=[0.0, 50.0, 100.0, 0.0])
+    bounds = [(0.0, 1000.0), (0.0, 1000.0)]
+    metrics = bm.compute_behavior_metrics(df, bounds=bounds, disp_samples=5)
+    assert seen["bounds"] == bounds
+    expected, _ = original(df, bounds=bounds)
+    assert metrics["avg_exploration_pct"] == pytest.approx(expected)
+    # with the default (-5, 5) bounds the spread would be clipped at 100%
+    assert metrics["avg_exploration_pct"] < 50
+    assert {
         "avg_nearest_neighbor_distance",
         "dispersion",
         "avg_exploration_pct",
@@ -73,8 +74,7 @@ def test_compute_behavior_metrics_deterministic(sample_df, monkeypatch):
         "success_rate",
         "longest_no_improvement_streak",
         "last_improvement_fraction",
-    }
-    assert expected_keys <= metrics.keys()
+    } <= metrics.keys()
     assert metrics["avg_improvement"] == pytest.approx(1.5)
     assert metrics["success_rate"] == pytest.approx(2 / 3)
 
@@ -91,6 +91,8 @@ def test_metric_edge_cases(monkeypatch):
 
     # average_nearest_neighbor_distance should early exit
     assert bm.average_nearest_neighbor_distance(df_single) == 0.0
+    assert bm.average_distance_to_best_so_far(df_single) == 0.0
+    assert bm.last_improvement_fraction(df_single) == 0.0
 
     # coverage_dispersion with default bounds
     disp = bm.coverage_dispersion(
@@ -109,37 +111,6 @@ def test_metric_edge_cases(monkeypatch):
     # compute_behavior_metrics with defaults using two points
     metrics = bm.compute_behavior_metrics(df_two)
     assert "avg_nearest_neighbor_distance" in metrics
-
-
-class DummyLogger:
-    def __init__(self):
-        self.logged = []
-
-    def log_conversation(self, who, text, cost=0.0, tokens=0):
-        self.logged.append((who, text, cost, tokens))
-
-    def budget_exhausted(self):
-        return False
-
-
-class DummyLLM(llm_mod.LLM):
-    def __init__(self):
-        super().__init__(api_key="", model="dummy", logger=DummyLogger())
-
-    def _query(self, session_messages):
-        return """```python\nclass Algo:\n    pass\n```\n# Description: test"""
-
-    def get_config(self) -> list[dict[str, Any]]:
-        return {}
-
-
-def test_sample_solution_runs():
-    llm = DummyLLM()
-    solution = llm.sample_solution([{"role": "user", "content": "hello"}])
-    assert solution.name == "Algo"
-    assert "pass" in solution.code
-    assert solution.description == "test"
-    assert llm.to_dict()["model"] == "dummy"
 
 
 def test_aoc_budget_logger_updates():

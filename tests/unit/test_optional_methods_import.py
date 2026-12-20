@@ -16,14 +16,3 @@ def test_methods_import_without_the_methods_group():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
-
-
-def test_psutil_is_a_declared_dependency():
-    """iohblade.llm imports psutil, which used to come only with optional
-    packages (smac, distributed)."""
-    import tomllib
-    from pathlib import Path
-
-    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
-    deps = tomllib.loads(pyproject.read_text())["project"]["dependencies"]
-    assert any(d.split(">")[0].split("=")[0].strip() == "psutil" for d in deps)

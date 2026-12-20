@@ -1,3 +1,4 @@
+import os
 import sys
 import textwrap
 
@@ -30,19 +31,21 @@ def _solution(code="def run():\n    raise ValueError('bad candidate')\n"):
     return Solution(code=code, name="Candidate")
 
 
-def test_good_problem_scores(shared_env):
+def test_good_problem_scores_and_resets_harness_counter(shared_env):
     problem = _use_env(GoodProblem(), shared_env)
+    problem._consecutive_harness_errors = 2
     sol = problem(_solution("x = 1"))
-    assert sol.fitness == 5.0, sol.feedback
+    assert sol.fitness == 5.0, sol.feedback  # len(code)
+    assert problem._consecutive_harness_errors == 0
 
 
 def test_candidate_error_is_not_a_harness_error(shared_env):
     problem = _use_env(CandidateBugProblem(), shared_env)
-    for _ in range(problem.max_harness_errors + 1):
-        sol = problem(_solution())
-        assert sol.fitness == -np.inf
-        assert "bad candidate" in sol.error
-        assert not sol.error.startswith(HARNESS_ERROR_PREFIX)
+    problem.max_harness_errors = 1  # a harness error would raise at once
+    sol = problem(_solution())
+    assert sol.fitness == -np.inf
+    assert "bad candidate" in sol.error
+    assert not sol.error.startswith(HARNESS_ERROR_PREFIX)
     assert problem._consecutive_harness_errors == 0
 
 
@@ -54,13 +57,6 @@ def test_harness_error_aborts_after_limit(shared_env):
     assert sol.error.startswith(HARNESS_ERROR_PREFIX)
     assert "bug in the evaluator" in sol.error
     with pytest.raises(HarnessError, match="2 consecutive evaluations"):
-        problem(_solution())
-
-
-def test_harness_error_is_not_swallowed_by_except_exception(shared_env):
-    problem = _use_env(HarnessBugProblem(), shared_env)
-    problem.max_harness_errors = 1
-    with pytest.raises(HarnessError):
         try:
             problem(_solution())
         except Exception:  # what search methods typically do
@@ -70,41 +66,25 @@ def test_harness_error_is_not_swallowed_by_except_exception(shared_env):
 def test_harness_limit_can_be_disabled(shared_env):
     problem = _use_env(HarnessBugProblem(), shared_env)
     problem.max_harness_errors = None
-    for _ in range(4):
-        sol = problem(_solution())
-        assert sol.error.startswith(HARNESS_ERROR_PREFIX)
-
-
-def test_failing_import_block_is_a_harness_error(shared_env):
-    problem = _use_env(GoodProblem(), shared_env)
-    problem.imports = "import numpy as np\nimport package_that_does_not_exist\n"
-    sol = problem(_solution("x = 1"))
+    problem._consecutive_harness_errors = 10
+    sol = problem(_solution())
     assert sol.error.startswith(HARNESS_ERROR_PREFIX)
-    assert "package_that_does_not_exist" in sol.error
 
 
-def test_syntax_error_in_import_block_is_a_harness_error(shared_env):
+@pytest.mark.parametrize(
+    "imports, message",
+    [
+        ("import package_that_does_not_exist\n", "package_that_does_not_exist"),
+        ("import (broken\n", "SyntaxError"),
+    ],
+    ids=["missing-module", "syntax-error"],
+)
+def test_failing_import_block_is_a_harness_error(shared_env, imports, message):
     problem = _use_env(GoodProblem(), shared_env)
-    problem.imports = "import numpy as np\nimport (broken\n"
+    problem.imports = "import numpy as np\n" + imports
     sol = problem(_solution("x = 1"))
     assert sol.error.startswith(HARNESS_ERROR_PREFIX), sol.error
-    assert "SyntaxError" in sol.error
-
-
-def test_import_block_names_are_global(shared_env):
-    problem = _use_env(GoodProblem(), shared_env)
-    problem.imports = "import math\nimport numpy as np\n"
-    script = _build_eval_script(problem.imports, "p", "s", "r", "m")
-    namespace = {}
-    exec(script.split("import cloudpickle as cp")[0], namespace)
-    assert "math" in namespace and "np" in namespace
-
-
-def test_success_resets_harness_counter(shared_env):
-    problem = _use_env(GoodProblem(), shared_env)
-    problem._consecutive_harness_errors = 2
-    problem(_solution("x = 1"))
-    assert problem._consecutive_harness_errors == 0
+    assert message in sol.error
 
 
 def test_env_setup_failure_is_a_harness_error(monkeypatch):
@@ -165,26 +145,23 @@ def test_problem_from_external_module_needs_extra_pythonpath(
 def test_eval_pythonpath_order(tmp_path):
     problem = GoodProblem()
     problem.extra_pythonpath = [str(tmp_path), str(tmp_path)]
-    parts = _eval_pythonpath(problem, "existing").split(__import__("os").pathsep)
+    parts = _eval_pythonpath(problem, "existing").split(os.pathsep)
     assert parts[1] == str(tmp_path.resolve())
     assert parts[-1] == "existing"
     assert len(parts) == 3  # duplicates removed
 
-
-def test_eval_pythonpath_without_attribute():
     class Legacy:
         pass  # e.g. unpickled from an older BLADE version
 
     assert _eval_pythonpath(Legacy(), "")
 
 
-def test_future_imports_stay_first():
-    script = _build_eval_script(
-        "from __future__ import annotations\nimport numpy as np",
-        "p.pkl",
-        "s.pkl",
-        "r.pkl",
-        "m.txt",
-    )
+def test_eval_script_import_block():
+    imports = "from __future__ import annotations\nimport math\nimport numpy as np"
+    script = _build_eval_script(imports, "p.pkl", "s.pkl", "r.pkl", "m.txt")
     assert script.startswith("from __future__ import annotations")
     compile(script, "script", "exec")
+    # the names of the import block are module globals
+    namespace = {}
+    exec(script.split("import cloudpickle as cp")[0], namespace)
+    assert "math" in namespace and "np" in namespace

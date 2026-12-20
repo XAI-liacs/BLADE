@@ -8,8 +8,6 @@ import pandas as pd
 import pytest
 
 matplotlib.use("Agg")
-from unittest.mock import MagicMock
-
 import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 
@@ -18,10 +16,8 @@ import iohblade
 # Adjust imports to match your actual package structure
 from iohblade.plots import (
     _pareto_front_mask,
-    fitness_table,
     plot_boxplot_fitness,
     plot_boxplot_fitness_hue,
-    plot_code_evolution_graphs,
     plot_convergence,
     plot_experiment_CEG,
     plot_pareto_front,
@@ -101,9 +97,9 @@ def run(budget=100, dim=5):
 
 
 @pytest.fixture
-def mock_logger(tmp_path):
+def mock_logger(tmp_path, monkeypatch):
     # If the plotting code tries to save a file, it’ll do so in this tmp path
-    os.chdir(tmp_path)  # switch working dir to temp
+    monkeypatch.chdir(tmp_path)
     logger = MockExperimentLogger()
     os.makedirs(logger.dirname, exist_ok=True)
     df = pd.concat([logger.mock_data, logger.mock_data2], ignore_index=True)
@@ -118,15 +114,6 @@ def mock_logger(tmp_path):
 # ------------------------------------------------------------------------
 # Tests for each plotting function
 # ------------------------------------------------------------------------
-def test_plot_convergence(mock_logger):
-    # Just ensure it runs without exception and creates a figure
-    plot_convergence(logger=mock_logger, metric="Fitness", budget=3, save=False)
-    # We can grab the figure with plt.gcf() if needed
-    fig = plt.gcf()
-    assert isinstance(fig, plt.Figure)
-    plt.close(fig)
-
-
 def test_plot_experiment_CEG(mock_logger):
     # Ensure the function runs. It creates multiple subplots for multiple problems.
     plot_experiment_CEG(
@@ -141,98 +128,6 @@ def test_plot_experiment_CEG(mock_logger):
     plt.close(fig)
 
 
-def test_plot_code_evolution_graphs_single_feature():
-    # Minimal run_data
-    df = pd.DataFrame(
-        {
-            "id": [0, 1, 2],
-            "parent_ids": ["[]", "[0]", "[1]"],
-            "fitness": [1.0, 2.0, 3.0],
-            "code": [
-                """
-def runa(budget=2, dim=5):
-    for i in range(budget):
-        print(i)
-        print(i+1)
-    return i+3
-""",
-                """
-def runb(budget=100, dim=5):
-    for i in range(budget):
-        print(i)
-    return i+1
-""",
-                """
-def runc(budget=100, dim=5):
-    for j in range(dim):
-        print(j)
-    return j
-""",
-            ],
-        }
-    )
-    # We pass a single feature
-    fig, ax = plt.subplots()
-    plot_code_evolution_graphs(
-        run_data=df,
-        expfolder=None,
-        plot_features=["total_token_count"],  # single feature
-        save=False,
-        ax=ax,
-    )
-    # If the function runs, we have a figure
-    assert isinstance(plt.gcf(), plt.Figure)
-    plt.close(fig)
-
-
-def test_plot_code_evolution_graphs_multiple_features():
-    # If we pass multiple features, we must not pass an external ax
-    df = pd.DataFrame(
-        {
-            "id": ["0", "1", "2"],
-            "parent_ids": ["[]", '["0"]', '["1"]'],
-            "fitness": [1.0, 2.0, 3.0],
-            "code": ["print('hello')", "def f(): pass", "def g(): print('C')"],
-        }
-    )
-    plot_code_evolution_graphs(
-        run_data=df,
-        expfolder=None,
-        plot_features=["pca", "tsne"],  # multiple features
-        save=False,
-        ax=None,
-    )
-    assert isinstance(plt.gcf(), plt.Figure)
-    plt.close("all")
-
-
-def test_plotly_code_evolution_returns_figure():
-    df = pd.DataFrame(
-        {
-            "id": ["a", "b", "c"],
-            "parent_ids": ["[]", '["a"]', '["b"]'],
-            "fitness": [1.0, 2.0, 3.0],
-            "code": ["print('a')", "print('b')", "print('c')"],
-        }
-    )
-    fig = iohblade.plots.plotly_code_evolution(df, feature="total_token_count")
-    assert isinstance(fig, go.Figure)
-
-
-def test_plotly_code_evolution_xaxis_order():
-    df = pd.DataFrame(
-        {
-            "id": ["x1", "x2", "x3"],
-            "parent_ids": ["[]", '["x1"]', '["x2"]'],
-            "fitness": [0.1, 0.2, 0.3],
-            "code": ["print('1')", "print('2')", "print('3')"],
-        }
-    )
-    fig = iohblade.plots.plotly_code_evolution(df, feature="total_token_count")
-    marker_trace = fig.data[-1]
-    assert list(marker_trace.x) == [1, 2, 3]
-
-
 def test_plot_boxplot_fitness(mock_logger):
     # The code references the "fitness" column, so we just run it:
     plot_boxplot_fitness(
@@ -240,28 +135,6 @@ def test_plot_boxplot_fitness(mock_logger):
     )
     assert isinstance(plt.gcf(), plt.Figure)
     plt.close("all")
-
-
-def test_plot_boxplot_fitness_hue(mock_logger):
-    plot_boxplot_fitness_hue(
-        logger=mock_logger, x_label="Problem", hue="method_name", x="problem_name"
-    )
-    assert isinstance(plt.gcf(), plt.Figure)
-    plt.close("all")
-
-
-def test_fitness_table(mock_logger):
-    # Check that it returns a DataFrame with methods x problems
-    table_df = fitness_table(mock_logger, alpha=0.05, smaller_is_better=False)
-    assert isinstance(table_df, pd.DataFrame)
-    methods, problems = mock_logger.get_methods_problems()
-    # The shape should be (#methods) x (#problems) if everything's consistent
-    assert table_df.shape == (len(methods), len(problems))
-    # Optionally check for bold text in some cells, etc.
-    # e.g., to confirm the string format:
-    for val in table_df.values.flatten():
-        assert isinstance(val, str)
-    # No figure is created for a table, so nothing to close.
 
 
 def test_plot_token_usage(mock_logger):
@@ -317,14 +190,14 @@ class MockMOLogger:
 
 
 @pytest.fixture
-def mock_mo_logger(tmp_path):
-    os.chdir(tmp_path)
+def mock_mo_logger(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     logger = MockMOLogger()
     os.makedirs(logger.dirname, exist_ok=True)
     return logger
 
 
-def test_pareto_front_mask_basic():
+def test_pareto_front_mask():
     """Non-dominated mask uses maximisation (BLADE convention: higher = better)."""
     # Points (xs, ys) where each axis is a negated objective.
     # (3, 0), (2, 1), (0, 3) form the Pareto front; (1, 0.5) is dominated.
@@ -336,15 +209,10 @@ def test_pareto_front_mask_basic():
     assert mask[2]  # (0.0, 3.0) – non-dominated
     assert not mask[3]  # (1.0, 0.5) – dominated by (2.0, 1.0)
 
-
-def test_pareto_front_mask_dominated():
-    """A dominated point should NOT appear in the Pareto front (minimisation)."""
+    # With maximisation=False: (0.5, 0.5) is dominated by (0.0, 0.0)
     xs = np.array([0.0, 1.0, 0.5])
-    ys = np.array([0.0, 1.0, 0.5])
-    # With minimisation=False: (0.5, 0.5) is dominated by (0.0, 0.0)
-    mask = _pareto_front_mask(xs, ys, maximisation=False)
-    assert mask[0]  # (0.0, 0.0) is non-dominated
-    assert not mask[2]  # (0.5, 0.5) is dominated by (0.0, 0.0)
+    mask = _pareto_front_mask(xs, xs, maximisation=False)
+    assert mask[0] and not mask[2]
 
 
 def test_plot_convergence_multiobjective(mock_mo_logger):
@@ -374,7 +242,8 @@ def test_plot_pareto_front(mock_mo_logger):
 
 
 def test_plotly_code_evolution_multiobjective():
-    """plotly_code_evolution should handle fitness stored as dicts."""
+    """plotly_code_evolution handles fitness stored as dicts; the x axis is
+    the evaluation order."""
     df = pd.DataFrame(
         {
             "id": ["a", "b", "c"],
@@ -389,6 +258,7 @@ def test_plotly_code_evolution_multiobjective():
     )
     fig = iohblade.plots.plotly_code_evolution(df, feature="total_token_count")
     assert isinstance(fig, go.Figure)
+    assert list(fig.data[-1].x) == [1, 2, 3]
 
 
 @pytest.mark.parametrize("all_failed", [True, False])

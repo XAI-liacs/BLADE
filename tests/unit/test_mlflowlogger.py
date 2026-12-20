@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -143,30 +145,6 @@ def test_experiment_logger_init(mock_experiment_logger, tracking_uri):
     assert os.path.exists(mock_experiment_logger.dirname)
 
 
-def test_experiment_logger_open_run(mock_experiment_logger):
-    """
-    open_run() should create an MLflow run for the run (not a fluent active
-    run), and hand its id to the run logger.
-    """
-    assert not mock_experiment_logger._mlflow_run_active
-
-    dm = DummyMethod(DummyLLM("", "dummy_model"), budget=10, name="MyMethod")
-    dp = DummyProblem(name="MyProblem")
-    run_logger = mock_experiment_logger.open_run(dm, dp, 1)
-
-    assert mock_experiment_logger._mlflow_run_active
-    assert isinstance(run_logger, MLFlowRunLogger)
-    assert run_logger.run_id == mock_experiment_logger._current_run_id
-    run = mock_experiment_logger.client.get_run(run_logger.run_id)
-    assert run.info.status == "RUNNING"
-    assert run.info.run_name == "MyMethod-dummy_model-MyProblem-0"
-    assert mlflow.active_run() is None
-
-    # A second run can be opened while the first one is still open.
-    second = mock_experiment_logger.open_run(dm, dp, 1, seed=1)
-    assert second.run_id != run_logger.run_id
-
-
 def test_experiment_logger_add_run(mock_experiment_logger):
     """
     add_run() is normally called at the end of a run.
@@ -220,10 +198,22 @@ def test_experiment_logger_add_run(mock_experiment_logger):
     assert "myProblem" in content
 
 
-def test_run_logger_with_run_id_logs_to_that_run(mock_experiment_logger):
-    """With a run id, the run logger does not need an active MLflow run."""
+def test_open_run_gives_the_run_logger_its_own_run(mock_experiment_logger):
+    """open_run() creates an MLflow run (not a fluent active run) and hands
+    its id to the run logger, which logs to that run."""
+    assert not mock_experiment_logger._mlflow_run_active
     dm = DummyMethod(DummyLLM("", "dummy_model"), budget=10, name="MyMethod")
     run_logger = mock_experiment_logger.open_run(dm, DummyProblem(name="P"), 5)
+    assert mock_experiment_logger._mlflow_run_active
+    assert isinstance(run_logger, MLFlowRunLogger)
+    assert run_logger.run_id == mock_experiment_logger._current_run_id
+    run = mock_experiment_logger.client.get_run(run_logger.run_id)
+    assert run.info.status == "RUNNING"
+    assert run.info.run_name == "MyMethod-dummy_model-P-0"
+    # A second run can be opened while the first one is still open.
+    second = mock_experiment_logger.open_run(dm, DummyProblem(name="P"), 5, seed=1)
+    assert second.run_id != run_logger.run_id
+
     sol = Solution(name="sol", code="print(1)")
     sol.set_scores(2.5)
     run_logger.log_individual(sol)
@@ -239,85 +229,47 @@ def test_run_logger_with_run_id_logs_to_that_run(mock_experiment_logger):
     assert mlflow.active_run() is None
 
 
-def test_run_logger_init_file_structure(mock_run_logger):
-    """
-    Confirm the parent (file-based) directories exist.
-    """
-    assert os.path.exists(mock_run_logger.dirname)
-
-
-def test_run_logger_log_conversation(mock_run_logger, mock_mlflow):
-    """
-    log_conversation() in MLFlowRunLogger should log an artifact or some text to mlflow
-    plus call the parent's file-based logs.
-    """
-    with patch("mlflow.log_text") as mock_log_text:
-        mock_run_logger.log_conversation(
-            role="user", content="Hello MLFlow", cost=1.23, tokens=5
-        )
-
-    # Check mlflow.log_text call
-    mock_log_text.assert_called_once()
-    args, kwargs = mock_log_text.call_args
-    # The first arg is the text; second is artifact_file
-    conversation_str = args[0]
-    artifact_name = kwargs["artifact_file"]
-    assert "Hello MLFlow" in conversation_str
-    assert "conversation" in artifact_name  # e.g. conversation_0.jsonl or something
-
-    # Check the file-based conversation log
-    convo_path = os.path.join(mock_run_logger.dirname, "conversationlog.jsonl")
-    assert os.path.exists(convo_path)
-    with open(convo_path, "r") as f:
-        lines = [json.loads(l) for l in f]
-    assert any(
-        d.get("content") == "Hello MLFlow" and d.get("tokens") == 5 for d in lines
-    )
-
-
-def test_run_logger_log_individual(mock_run_logger, mock_mlflow):
-    """
-    log_individual() should log fitness and solution as text to mlflow
-    plus add to local log.jsonl.
-    """
-    sol = Solution(name="test_solution")
-    sol.set_scores(3.14)
-    with (
-        patch("mlflow.log_metric") as mock_log_metric,
-        patch("mlflow.log_text") as mock_log_text,
-    ):
-        mock_run_logger.log_individual(sol)
-
-        mock_log_metric.assert_called_once_with("fitness", 3.14)
-        # log_text for entire solution object
-        mock_log_text.assert_called_once()
-        # Check file-based log
-        log_path = os.path.join(mock_run_logger.dirname, "log.jsonl")
-        assert os.path.exists(log_path)
-        with open(log_path, "r") as f:
-            lines = f.read()
-        assert "test_solution" in lines
-
-
-def test_run_logger_log_code(mock_run_logger, mock_mlflow):
-    """
-    log_code() logs code as a text artifact + local .py file.
-    """
+def test_run_logger_without_run_id_uses_the_active_run(mock_run_logger, mock_mlflow):
+    """Without a run id, the run logger logs through mlflow's fluent API, and
+    always to its files as well."""
     sol = Solution(name="code_sol", code="print('Hello from MLflow')")
-    with patch("mlflow.log_text") as mock_log_text:
-        mock_run_logger.log_code(sol)
+    sol.set_scores(3.14)
+    mock_run_logger.log_individual(sol)
+    mock_mlflow["log_metric"].assert_called_once_with("fitness", 3.14)
+    mock_mlflow["log_text"].assert_called_once()
 
-        # Check that it was called with the snippet
-        mock_log_text.assert_called_once()
-        args, kwargs = mock_log_text.call_args
-        code_snippet = args[0]
-        artifact_file = kwargs["artifact_file"]
-        assert "Hello from MLflow" in code_snippet
-        assert "code_" in artifact_file  # "code_<id>.py"
-        assert sol.id in artifact_file  # "code_<id>.py"
+    mock_mlflow["log_text"].reset_mock()
+    mock_run_logger.log_code(sol)
+    args, kwargs = mock_mlflow["log_text"].call_args
+    assert "Hello from MLflow" in args[0]
+    assert kwargs["artifact_file"] == f"code_{sol.id}.py"
 
-    # File-based check
-    code_dir = os.path.join(mock_run_logger.dirname, "code")
-    code_files = os.listdir(code_dir)
-    matched = [f for f in code_files if "code_sol" in f and f.endswith(".py")]
-    assert len(matched) == 1, "We should have a .py file containing code_sol"
+    mock_mlflow["log_text"].reset_mock()
+    mock_run_logger.log_conversation("user", "Hello MLFlow", cost=1.23, tokens=5)
+    args, kwargs = mock_mlflow["log_text"].call_args
+    assert "Hello MLFlow" in args[0] and "conversation" in kwargs["artifact_file"]
+
+    root = mock_run_logger.dirname
+    with open(os.path.join(root, "log.jsonl")) as f:
+        assert "code_sol" in f.read()
+    assert any(
+        "code_sol" in f and f.endswith(".py") for f in os.listdir(f"{root}/code")
+    )
+    with open(os.path.join(root, "conversationlog.jsonl")) as f:
+        lines = [json.loads(line) for line in f]
+    assert any(d["content"] == "Hello MLFlow" and d["tokens"] == 5 for d in lines)
+
+
+def _env_after_import(env):
+    code = "import iohblade, os; print(os.environ.get('MLFLOW_DISABLE_AGENT_HINT'))"
+    out = subprocess.run(
+        [sys.executable, "-c", code], env=env, capture_output=True, text=True
+    )
+    assert out.returncode == 0, out.stderr
+    return out.stdout.strip()
+
+
+def test_import_silences_the_mlflow_agent_hint_unless_set():
+    env = {k: v for k, v in os.environ.items() if k != "MLFLOW_DISABLE_AGENT_HINT"}
+    assert _env_after_import(env) == "1"
+    assert _env_after_import(dict(env, MLFLOW_DISABLE_AGENT_HINT="0")) == "0"

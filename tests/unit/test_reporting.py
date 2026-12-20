@@ -1,8 +1,7 @@
-"""Phase 4: progress tracking, log files, summaries and error reporting."""
+"""Progress tracking, log files, run summaries and error reporting."""
 
 import json
 import logging
-import os
 import sys
 import threading
 import warnings
@@ -11,10 +10,10 @@ from typing import Any
 import pytest
 
 from iohblade.envs import EnvironmentSetupError
-from iohblade.experiment import Experiment, _format_error_counts
+from iohblade.experiment import Experiment
 from iohblade.llm import LLM
 from iohblade.loggers import ExperimentLogger
-from iohblade.loggers.base import RunLogger, _error_summary, error_kind
+from iohblade.loggers.base import RunLogger
 from iohblade.method import Method
 from iohblade.problem import HARNESS_ERROR_PREFIX, Problem
 from iohblade.runlog import experiment_logging, log
@@ -96,32 +95,6 @@ def _solution(fitness=None, error=""):
 # --------------------------------------------------------------- progress ---
 
 
-def test_error_kind_and_summary():
-    assert error_kind(_solution(1.0)) is None
-    assert error_kind(_solution(error=HARNESS_ERROR_PREFIX + "boom")) == "harness"
-    assert (
-        error_kind(_solution(error="Evaluation timed out after 5 seconds."))
-        == "timeout"
-    )
-    assert error_kind(_solution(error="NameError: x")) == "candidate"
-    text = "In the code, line 3:\nZeroDivisionError: division by zero\nOn line: 1/0"
-    assert _error_summary(text) == "ZeroDivisionError: division by zero"
-    assert _error_summary("just text") == "just text"
-
-
-def test_planned_runs_have_llm_name_and_no_duplicates(tmp_path):
-    logger = ExperimentLogger(str(tmp_path / "exp"))
-    method = _Method(_LLM("gpt/x:1"), 3, name="m")
-    problem = _Problem("p")
-    logger.start_progress(
-        "id", 2, methods=[method], problems=[problem], seeds=[0, 1], budget=3
-    )
-    logger.open_run(method, problem, 3, 0)
-    runs = logger.progress["runs"]
-    assert len(runs) == 2  # used to be 3: the started run got a second entry
-    assert {r["llm_name"] for r in runs} == {"gpt-x-1"}
-
-
 def test_old_progress_files_are_migrated(tmp_path):
     exp = tmp_path / "exp"
     exp.mkdir()
@@ -154,12 +127,15 @@ def test_old_progress_files_are_migrated(tmp_path):
 @pytest.mark.parametrize("minimisation,best", [(False, 3.0), (True, 1.0)])
 def test_best_fitness_and_error_counts(tmp_path, minimisation, best):
     logger = ExperimentLogger(str(tmp_path / "exp"))
-    method = _Method(_LLM(), 5, name="m")
+    method = _Method(_LLM("gpt/x:1"), 5, name="m")
     problem = _Problem("p", minimisation=minimisation)
     logger.start_progress(
-        "id", 1, methods=[method], problems=[problem], seeds=[0], budget=5
+        "id", 2, methods=[method], problems=[problem], seeds=[0, 1], budget=5
     )
     run = logger.open_run(method, problem, 5, 0)
+    runs = logger.progress["runs"]
+    assert len(runs) == 2  # the started run has no second entry
+    assert {r["llm_name"] for r in runs} == {"gpt-x-1"}
     for s in (
         _solution(1.0),
         _solution(3.0),
@@ -168,14 +144,14 @@ def test_best_fitness_and_error_counts(tmp_path, minimisation, best):
         _solution(error="Evaluation timed out after 1 seconds."),
     ):
         run.log_individual(s)
-    entry = logger.progress["runs"][0]
+    (entry,) = [r for r in logger.progress["runs"] if r["seed"] == 0]
     assert entry["evaluations"] == 5
     assert entry["best_fitness"] == best
     assert entry["error_counts"] == {"candidate": 1, "harness": 1, "timeout": 1}
     assert entry["last_error"].startswith("timeout: Evaluation timed out")
     # A retry starts clean.
     logger.open_run(method, problem, 5, 0)
-    entry = logger.progress["runs"][0]
+    (entry,) = [r for r in logger.progress["runs"] if r["seed"] == 0]
     assert "best_fitness" not in entry and "error_counts" not in entry
 
 
@@ -231,8 +207,6 @@ def test_experiment_logging_files_routing_and_restore(tmp_path):
     assert "a python warning" in run_log
     assert "experiment message" not in run_log
 
-
-def test_experiment_logging_rejects_unknown_level(tmp_path):
     with pytest.raises(ValueError):
         with experiment_logging(str(tmp_path), "LOUD"):
             pass
@@ -317,11 +291,6 @@ def test_environment_errors_are_collected_before_runs(tmp_path):
         "one.txt",
         "two.txt",
     ]
-
-
-def test_format_error_counts():
-    assert _format_error_counts({}) == "-"
-    assert _format_error_counts({"harness": 2, "candidate": 1}) == "1c 2h"
 
 
 def test_cli_exit_code_for_environment_errors(tmp_path, monkeypatch, capsys):

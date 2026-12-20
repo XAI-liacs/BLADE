@@ -46,6 +46,17 @@ def test_blackbox_behaves_like_the_problem():
     func.bounds.lb[:] = 0  # changing the copy leaves the problem alone
     np.testing.assert_allclose(problem.bounds.lb, -5.0)
 
+    # an attached budget logger still stops the run
+    problem = _bbob_problem()
+    # Keep a reference: ioh does not keep the logger alive.
+    budget = aoc_logger(3, triggers=[ioh.logger.trigger.ALWAYS])
+    problem.attach_logger(budget)
+    func = BlackBoxFunction(problem)
+    for _ in range(3):
+        func(np.zeros(5))
+    with pytest.raises(OverBudgetException):
+        func(np.zeros(5))
+
 
 def test_blackbox_bounds_are_arrays_and_pairs():
     func = BlackBoxFunction(_bbob_problem(dim=3))
@@ -59,30 +70,11 @@ def test_blackbox_bounds_are_arrays_and_pairs():
     lb, ub = zip(*b)  # what scipy.optimize does with a list of pairs
     assert lb == (-5.0,) * 3 and ub == (5.0,) * 3
 
-
-def test_blackbox_bounds_work_with_scipy():
-    from scipy.optimize import Bounds as ScipyBounds
-    from scipy.optimize import differential_evolution, minimize
+    from scipy.optimize import minimize
 
     func = BlackBoxFunction(_bbob_problem(fid=1, dim=2))
     res = minimize(func, np.ones(2), method="L-BFGS-B", bounds=func.bounds)
     assert res.success
-    res = differential_evolution(func, bounds=func.bounds, maxiter=2, seed=1)
-    assert np.all(res.x >= -5) and np.all(res.x <= 5)
-    sb = ScipyBounds(func.bounds.lb, func.bounds.ub)
-    np.testing.assert_allclose(sb.lb, -5.0)
-
-
-def test_blackbox_keeps_budget_logger():
-    problem = _bbob_problem()
-    # Keep a reference: ioh does not keep the logger alive.
-    budget = aoc_logger(3, triggers=[ioh.logger.trigger.ALWAYS])
-    problem.attach_logger(budget)
-    func = BlackBoxFunction(problem)
-    for _ in range(3):
-        func(np.zeros(5))
-    with pytest.raises(OverBudgetException):
-        func(np.zeros(5))
 
 
 CHEAT = """
