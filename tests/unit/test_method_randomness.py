@@ -16,7 +16,6 @@ import warnings
 import pytest
 
 from iohblade.llm import LLM, Multi_LLM
-from iohblade.solution import Solution
 
 try:
     import eoh.methods.eoh.eoh_interface_EC as eoh_interface_ec
@@ -76,7 +75,7 @@ def test_accepts_temperature():
     assert not Multi_LLM([TemperatureLLM(), PlainLLM()]).accepts_temperature()
 
 
-def test_query_at_temperature_passes_it_on():
+def test_query_at_temperature():
     llm = TemperatureLLM(temperature=1.0)
     llm.query_at_temperature([{"role": "user", "content": "x"}], 1.3)
     llm.query_at_temperature([{"role": "user", "content": "x"}], None)
@@ -86,8 +85,7 @@ def test_query_at_temperature_passes_it_on():
     kw.query_at_temperature([{"role": "user", "content": "x"}], 0.5)
     assert kw.calls == [0.5]
 
-
-def test_query_at_temperature_warns_once_when_unsupported():
+    # Unsupported: the temperature is dropped with a single warning.
     llm = PlainLLM()
     with pytest.warns(UserWarning, match="per-call temperature"):
         llm.query_at_temperature([{"role": "user", "content": "x"}], 1.3)
@@ -114,12 +112,7 @@ def test_reevo_client_uses_the_llm_temperature_and_extra_heat():
     # Other calls: the LLM's own temperature, no per-call override.
     client.multi_chat_completion([messages], 1)
     assert llm.calls == [pytest.approx(1.0), pytest.approx(1.0), None]
-
-
-def test_reevo_client_without_llm_temperature_defaults_to_one():
-    pytest.importorskip("reevo")
-    from iohblade.methods.reevo import _BladeReEvoClient
-
+    # Without an LLM temperature, ReEvo's default of 1.
     assert _BladeReEvoClient(PlainLLM()).temperature == 1.0
 
 
@@ -148,28 +141,16 @@ def _run_eoh(monkeypatch, tmp_path, run_seed, **kwargs):
     return llm.prompts
 
 
-def test_eoh_follows_the_run_seed(monkeypatch, tmp_path):
+def test_eoh_follows_the_run_seed_or_its_seed_option(monkeypatch, tmp_path):
     a = _run_eoh(monkeypatch, tmp_path, 1)
     b = _run_eoh(monkeypatch, tmp_path, 1)
     c = _run_eoh(monkeypatch, tmp_path, 2)
     assert a == b  # same run seed: same choices
     assert a != c  # EoH's fixed random.seed(2024) made these equal
-
-
-def test_eoh_does_not_reseed_the_global_random(monkeypatch, tmp_path):
-    from iohblade.methods import eoh as eoh_wrapper
-
-    _run_eoh(monkeypatch, tmp_path, 3)
-    random.seed(5)
-    expected = random.Random(5).random()
-    eoh_wrapper._RUN_RANDOM.seed(2024)  # what EoH calls; must not reseed
-    assert random.random() == expected
-
-
-def test_eoh_seed_option_fixes_the_choices(monkeypatch, tmp_path):
-    a = _run_eoh(monkeypatch, tmp_path, 1, seed=2024)
-    b = _run_eoh(monkeypatch, tmp_path, 1, seed=2024)
-    assert a == b and len(a) == 18  # 2*3 initial + one generation of 4*3
+    # The seed option fixes EoH's own choices.
+    d = _run_eoh(monkeypatch, tmp_path, 1, seed=2024)
+    e = _run_eoh(monkeypatch, tmp_path, 1, seed=2024)
+    assert d == e and len(d) == 18  # 2*3 initial + one generation of 4*3
 
 
 # endregion

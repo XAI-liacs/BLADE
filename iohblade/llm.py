@@ -1217,7 +1217,7 @@ class Claude_LLM(LLM):
         llm_config["effort"] = self.effort
         llm_config["fallbacks"] = self.fallbacks
 
-        config = {"model": self.model, "config": llm_config}
+        config = {"model": self.model, "config": llm_config, "hardware": {}}
         return [config]
 
 

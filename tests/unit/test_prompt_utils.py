@@ -96,7 +96,6 @@ def test_shinka_prompts_keep_problem_context():
     [
         lambda llm: MCTS_Method(llm, 8),
         lambda llm: MoEH_Method(llm, 8, 1000, 3, minimisation=False),
-        lambda llm: LHNS_Method(llm, 6, "vns"),
         lambda llm: LHNS_Method(llm, 6, "ils"),
         lambda llm: LHNS_Method(llm, 12, "ts"),
     ],

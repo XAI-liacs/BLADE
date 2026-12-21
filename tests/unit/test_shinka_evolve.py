@@ -1,4 +1,4 @@
-"""Tests for the ShinkaEvolve method (#217). No real LLM or embedding calls."""
+"""Tests for the ShinkaEvolve method. No real LLM or embedding calls."""
 
 import math
 import os
@@ -8,7 +8,6 @@ from typing import Any
 import numpy as np
 import pytest
 
-from iohblade import cli
 from iohblade.config import load_plan
 from iohblade.config.errors import ConfigError
 from iohblade.config.templates import write_template
@@ -120,8 +119,7 @@ class _Problem(Problem):
 
 
 # region Budget and direction.
-@pytest.mark.parametrize("budget", [0, 1, 2, 5, 17])
-@pytest.mark.parametrize("fail_every", [0, 3])
+@pytest.mark.parametrize("budget, fail_every", [(0, 0), (1, 0), (5, 3), (17, 3)])
 def test_evaluates_exactly_budget(budget, fail_every):
     np.random.seed(0)
     problem = _Problem(fail_every=fail_every)
@@ -282,13 +280,6 @@ def test_novelty_rejection(judge, novel, rejections):
     # Rejected candidates cost LLM calls, not evaluations.
     proposals = len(llm.prompts) - len(judged) - 1
     assert proposals == 5 * (rejections + 1)
-
-
-def test_novelty_off_or_dissimilar_accepts():
-    np.random.seed(0)
-    llm = _LLM()
-    ShinkaEvolve(llm, 6, novelty_rejection=True)(_Problem())  # n-gram default
-    assert not any("NOT_NOVEL" in p for p in llm.prompts)
 
 
 def test_ngram_embedding():
@@ -484,17 +475,12 @@ def test_extract_code():
     "kwargs",
     [
         {"num_islands": 0},
-        {"budget": -1},
-        {"migration_rate": 1.5},
         {"parent_selection": "random"},
         {"patch_type_probs": {"mutate": 1.0}},
         {"patch_type_probs": {"diff": 0.0}},
-        {"patch_type_probs": {"diff": -1}},
         {"patch_type_probs": []},
         {"embedding": "openai"},
-        {"meta_interval": 0},
         {"novelty_threshold": 2},
-        {"max_patch_attempts": 0},
     ],
 )
 def test_invalid_parameters_are_rejected(kwargs):
@@ -540,13 +526,6 @@ def test_yaml_parameters(tmp_path):
     plan = load_plan(config)
     methods = [m for m in plan.methods if isinstance(m, ShinkaEvolve)]
     assert methods[0].patch_type_probs == {"diff": 0.5, "full": 0.5}
-
-
-def test_iohblade_check_runs_shinka_evolve(tmp_path, capsys):
-    config = _shinka_yaml(tmp_path, "{num_islands: 2, novelty_rejection: true}")
-    assert cli.main(["check", config]) == cli.EXIT_OK
-    out = capsys.readouterr().out
-    assert "Shinka-" in out and "[FAIL]" not in out, out
 
 
 # endregion

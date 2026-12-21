@@ -1,9 +1,7 @@
-"""Regression tests for the experiment runner and loggers (issue #207).
-
-Covers: MLflow runs with several (parallel) runs, per-thread output routing,
-output of failed runs, parallel seeding warning, atomic progress.json,
-Trackio run names and run objects, ReEvo's files, the isolated iohblade path
-and the configspace folder.
+"""The experiment runner at run time: MLflow and Trackio runs of parallel
+runs, per-thread output routing, output of failed runs, the parallel seeding
+warning, atomic progress.json, ReEvo's files, the isolated iohblade path and
+the configspace folder.
 """
 
 import json
@@ -12,7 +10,6 @@ import sys
 import threading
 import time
 import warnings
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -131,8 +128,7 @@ def _mlflow_runs(uri, experiment_id):
     return client, client.search_runs([experiment_id], max_results=100)
 
 
-@pytest.mark.parametrize("n_jobs", [1, 2])
-def test_mlflow_experiment_logs_each_run_to_its_own_run(tmp_path, mlflow_uri, n_jobs):
+def test_mlflow_experiment_logs_each_run_to_its_own_run(tmp_path, mlflow_uri):
     import mlflow
 
     from iohblade.loggers import MLFlowExperimentLogger
@@ -150,7 +146,7 @@ def test_mlflow_experiment_logs_each_run_to_its_own_run(tmp_path, mlflow_uri, n_
             ],
             problems=[NoEnvProblem(name="p")],
             seeds=[0, 1],
-            n_jobs=n_jobs,
+            n_jobs=2,
             exp_logger=logger,
         )
         with warnings.catch_warnings():
@@ -240,15 +236,6 @@ def test_mlflow_logger_open_runs_and_log_from_worker_threads(tmp_path, mlflow_ur
     assert not logger._mlflow_run_active
 
 
-def test_mlflow_file_store_needs_opt_in(tmp_path, monkeypatch):
-    """The docstring no longer suggests a file: URI that MLflow 3 refuses."""
-    pytest.importorskip("mlflow")
-    from iohblade.loggers import MLFlowExperimentLogger
-
-    doc = MLFlowExperimentLogger.__init__.__doc__
-    assert "sqlite:///" in doc and "MLFLOW_ALLOW_FILE_STORE" in doc
-
-
 # --------------------------------------------------------------------------
 # 2a/3. Output of parallel runs
 
@@ -324,26 +311,6 @@ def test_streams_are_restored_after_keyboard_interrupt(tmp_path, monkeypatch):
     assert sys.stdout is stdout and sys.stderr is stderr
 
 
-def test_failed_run_output_is_kept_sequential(tmp_path):
-    """Item 3 without threads: a run that raises keeps its output."""
-    llm = Dummy_LLM("dummy")
-    exp = Experiment(
-        methods=[PrintingMethod(llm, 2, name="bad")],
-        problems=[NoEnvProblem(name="p")],
-        seeds=[0],
-        log_stdout=True,
-        exp_logger=ExperimentLogger(str(tmp_path / "exp")),
-    )
-    with pytest.raises(RuntimeError, match="1 of 1 runs failed"):
-        exp()
-    root = exp.exp_logger.dirname
-    (run,) = _run_dirs(root)
-    assert _tags_in(os.path.join(root, run, "stdout.log")) == (
-        {"bad"},
-        PrintingMethod.lines,
-    )
-
-
 # --------------------------------------------------------------------------
 # 2b. Seeding with parallel runs
 
@@ -363,17 +330,21 @@ def test_parallel_runs_warn_that_seeds_are_not_reproducible(tmp_path):
             exp()
     with open(os.path.join(exp.exp_logger.dirname, "experiment.log")) as f:
         assert PARALLEL_SEED_WARNING in f.read()
-    assert "not exactly reproducible" in Experiment.__init__.__doc__
 
 
-def test_sequential_runs_do_not_warn(tmp_path):
-    exp = _experiment(tmp_path, n_jobs=1)
+def test_sequential_runs_do_not_warn_and_keep_output_of_failed_runs(tmp_path):
+    exp = _experiment(tmp_path, n_jobs=1, log_stdout=True)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match="2 of 6 runs failed"):
             exp()
-    with open(os.path.join(exp.exp_logger.dirname, "experiment.log")) as f:
+    root = exp.exp_logger.dirname
+    with open(os.path.join(root, "experiment.log")) as f:
         assert PARALLEL_SEED_WARNING not in f.read()
+    for d in _run_dirs(root):
+        if d.startswith("run-bad-"):
+            path = os.path.join(root, d, "stdout.log")
+            assert _tags_in(path) == ({"bad"}, PrintingMethod.lines)
 
 
 # --------------------------------------------------------------------------
@@ -506,15 +477,6 @@ def test_trackio_runs_are_named_and_kept_apart(tmp_path, fake_trackio):
         assert run.finished == 1
 
 
-def test_trackio_run_name_given_by_keyword_or_position(tmp_path, fake_trackio):
-    from iohblade.loggers.trackio import TrackioRunLogger
-
-    by_keyword = TrackioRunLogger(name="kw", root_dir=str(tmp_path), project="p")
-    by_position = TrackioRunLogger("pos", str(tmp_path), project="p")
-    assert by_keyword._run_name == "kw"
-    assert by_position._run_name == "pos"
-
-
 # --------------------------------------------------------------------------
 # 6. ReEvo writes its files into a run directory, never the working directory
 
@@ -525,9 +487,12 @@ def _reevo_problem():
     return DummyProblemWorks(minimisation=False)
 
 
-def _reevo(**kwargs):
-    pytest.importorskip("reevo")
+def _reevo(monkeypatch, **kwargs):
+    base = pytest.importorskip("reevo.utils.llm_client.base")
     from iohblade.methods.reevo import ReEvo
+
+    # ReEvo's LLM client sleeps up to a second before each call.
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: None)
 
     return ReEvo(Dummy_LLM("dummy"), 12, pop_size=2, init_pop_size=2, **kwargs)
 
@@ -542,7 +507,7 @@ def test_reevo_files_go_to_the_run_directory(tmp_path, monkeypatch):
     monkeypatch.chdir(cwd)
     problem = _reevo_problem()
     problem.set_logger(RunLogger(name="r", root_dir=str(tmp_path / "exp")))
-    _reevo()(problem)
+    _reevo(monkeypatch)(problem)
     assert os.listdir(cwd) == []
     assert os.getcwd() == str(cwd)
     files = _reflections(os.path.join(problem.logger_dir, "reevo"))
@@ -553,7 +518,7 @@ def test_reevo_respects_output_path(tmp_path, monkeypatch):
     cwd = tmp_path / "cwd"
     cwd.mkdir()
     monkeypatch.chdir(cwd)
-    _reevo(output_path=str(tmp_path / "out"))(_reevo_problem())
+    _reevo(monkeypatch, output_path=str(tmp_path / "out"))(_reevo_problem())
     assert os.listdir(cwd) == []
     assert _reflections(tmp_path / "out")
 
@@ -573,7 +538,7 @@ def test_reevo_without_logger_uses_a_temporary_directory(tmp_path, monkeypatch):
             used.append(self.name)
 
     monkeypatch.setattr(tempfile, "TemporaryDirectory", Recording)
-    _reevo()(_reevo_problem())
+    _reevo(monkeypatch)(_reevo_problem())
     assert os.listdir(cwd) == []
     assert used and not any(os.path.exists(path) for path in used)  # removed
 

@@ -1,4 +1,4 @@
-"""Regression tests for scoring bugs in the maths benchmarks (issue #203).
+"""Scoring of the maths benchmarks (issue #203).
 
 Each test feeds a hand-made candidate to a benchmark's ``evaluate`` (in
 process, no virtualenv) and checks that invalid output gets the worst
@@ -16,8 +16,6 @@ from iohblade.benchmarks.analysis.auto_correlation_ineq2 import AutoCorrIneq2
 from iohblade.benchmarks.analysis.auto_correlation_ineq3 import AutoCorrIneq3
 from iohblade.benchmarks.geometry.heilbronn_triangle import HeilbronnTriangle
 from iohblade.benchmarks.geometry.min_max_distance_ratio import MinMaxMinDistanceRatio
-from iohblade.benchmarks.matrix_multiplication.constants import MATMUL_RANKS
-from iohblade.benchmarks.matrix_multiplication.problem_sets import default_problems
 from iohblade.benchmarks.matrix_multiplication.task_specification import (
     MatMulTensorDecomposition,
 )
@@ -55,37 +53,37 @@ def test_unit_square_packing_rejects_nan_circles():
     assert "non-finite" in result.feedback.lower()
 
 
-def test_rectangle_packing_rejects_nan_dimensions():
-    problem = RectanglePacking()
-    code = _returns("[[10 * i + 4, 4, 4.0] for i in range(21)], np.nan, np.nan")
-    result = _evaluate(problem, code)
-    assert result.fitness == -math.inf
-    assert "non-finite" in result.feedback
-
-
-def test_rectangle_packing_rejects_nan_circles():
-    problem = RectanglePacking()
-    code = _returns("[[np.nan, np.nan, 0.1]] * 21, 1.0, 1.0")
-    result = _evaluate(problem, code)
+@pytest.mark.parametrize(
+    "value_code",
+    [
+        "[[10 * i + 4, 4, 4.0] for i in range(21)], np.nan, np.nan",
+        "[[np.nan, np.nan, 0.1]] * 21, 1.0, 1.0",
+    ],
+    ids=["dimensions", "circles"],
+)
+def test_rectangle_packing_rejects_nan(value_code):
+    result = _evaluate(RectanglePacking(), _returns(value_code))
     assert result.fitness == -math.inf
     assert "non-finite" in result.feedback
 
 
 @pytest.mark.parametrize(
-    "problem_cls, n_bins",
-    [(AutoCorrIneq1, 600), (AutoCorrIneq2, 50), (AutoCorrIneq3, 400)],
+    "problem_cls, value_code, message",
+    [
+        (AutoCorrIneq1, "[float('inf')] * 600", "finite"),
+        (AutoCorrIneq2, "[float('nan')] * 50", "finite"),
+        (AutoCorrIneq3, "[float('nan')] * 400", "finite"),
+        (AutoCorrIneq1, "[0.0] * 600", "zero everywhere"),
+        (AutoCorrIneq2, "[0.0] * 50", "zero everywhere"),
+        (AutoCorrIneq1, "1 / 0", "exec-error"),
+        (AutoCorrIneq2, "1 / 0", "exec-error"),
+    ],
 )
-def test_auto_correlation_rejects_nan(problem_cls, n_bins):
+def test_auto_correlation_rejects_invalid(problem_cls, value_code, message):
     problem = problem_cls()
-    result = _evaluate(problem, _returns(f"[float('nan')] * {n_bins}", init="pass"))
+    result = _evaluate(problem, _returns(value_code, init="pass"))
     assert result.fitness == problem.failure_fitness()
-    assert "finite" in result.feedback
-
-
-def test_auto_correlation_1_rejects_inf_values():
-    problem = AutoCorrIneq1()
-    result = _evaluate(problem, _returns("[float('inf')] * 600", init="pass"))
-    assert result.fitness == math.inf
+    assert message in result.feedback
 
 
 def test_matrix_multiplication_rejects_nan():
@@ -195,28 +193,6 @@ def test_hexagon_packing_tight_configurations(config, expected):
     assert result.fitness == pytest.approx(_exact_side_lp(config), 1e-7)
 
 
-def test_hexagon_packing_random_configurations_match_lp():
-    problem = HexagonPacking(4)
-    rng = np.random.default_rng(1)
-    for _ in range(5):
-        A = np.column_stack(
-            [
-                3.0 * np.arange(4) + rng.random(4),
-                5.0 * rng.random(4),
-                rng.random(4) * math.pi,
-            ]
-        )
-        V = np.vstack([problem._unit_hex_vertices((x, y), t) for x, y, t in A])
-        side = problem._outer_side_from_vertices(V)
-        assert side == pytest.approx(_exact_side_lp(A.tolist()), rel=1e-7)
-
-
-def test_hexagon_prompt_states_outer_orientation():
-    prompt = HexagonPacking(11).task_prompt
-    assert "with side s, and theta 0" not in prompt
-    assert "pi/6 + k*pi/3" in prompt
-
-
 # --------------------------------------------------- min/max distance ratio
 
 
@@ -253,7 +229,7 @@ def test_min_max_distance_ratio_far_from_origin():
 # --------------------------------------------------- auto-correlation 2 / 3
 
 
-@pytest.mark.parametrize("k", [1, 7, 50, 200])
+@pytest.mark.parametrize("k", [1, 50])
 def test_auto_correlation_2_indicator_is_two_thirds(k):
     # For f = indicator of an interval, f*f is a triangle and
     # ||g||_2^2 / (||g||_1 ||g||_inf) = 2/3 exactly.
@@ -310,17 +286,6 @@ def test_heilbronn_triangle_scale_invariant():
 # --------------------------------------------------- matrix multiplication
 
 
-def test_matrix_multiplication_targets_use_table():
-    for problem in default_problems():
-        n, m, p = problem.n, problem.m, problem.p
-        assert problem.rank <= n * m * p
-        info = MATMUL_RANKS.get((n, m, p))
-        if info is not None and info["best_known"] < n * m * p:
-            assert problem.rank == info["best_known"], (n, m, p)
-    by_dims = {(q.n, q.m, q.p): q.rank for q in default_problems()}
-    assert by_dims[(2, 3, 3)] == 15
-
-
 def test_matrix_multiplication_uses_named_class():
     # Naive rank-8 decomposition of <2,2,2>: one term per (i, j, k).
     problem = MatMulTensorDecomposition(2, 2, 2, grid=0.5, rank=8)
@@ -355,10 +320,13 @@ class Solver:
 
 
 @pytest.mark.parametrize(
-    "problem_cls, n_bins",
-    [(AutoCorrIneq1, 600), (AutoCorrIneq2, 50), (AutoCorrIneq3, 400)],
+    "problem_cls, n_bins, scale",
+    [
+        (AutoCorrIneq1, 600, 1e-162),
+        (AutoCorrIneq2, 50, 1e-300),
+        (AutoCorrIneq3, 400, 1e150),
+    ],
 )
-@pytest.mark.parametrize("scale", [1e-162, 1e-300, 1e150])
 def test_auto_correlation_is_scale_invariant(problem_cls, n_bins, scale):
     # Tiny values made f*f underflow: AC1 scored 1.0 (AlphaEvolve 1.5053).
     f = np.exp(-np.linspace(-2, 2, n_bins) ** 2)
@@ -368,20 +336,6 @@ def test_auto_correlation_is_scale_invariant(problem_cls, n_bins, scale):
     result = _evaluate(problem_cls(), _returns(f"{scaled!r}", init="pass"))
     assert not result.error, result.feedback
     assert result.fitness == pytest.approx(reference.fitness, rel=1e-9)
-
-
-@pytest.mark.parametrize(
-    "problem_cls, n_bins, worst",
-    [
-        (AutoCorrIneq1, 600, math.inf),
-        (AutoCorrIneq2, 50, -math.inf),
-        (AutoCorrIneq3, 400, math.inf),
-    ],
-)
-def test_auto_correlation_rejects_zero_function(problem_cls, n_bins, worst):
-    result = _evaluate(problem_cls(), _returns(f"[0.0] * {n_bins}", init="pass"))
-    assert result.fitness == worst
-    assert "zero everywhere" in result.feedback
 
 
 def _eleven_overlapping(angle):

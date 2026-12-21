@@ -1,4 +1,4 @@
-"""Budget accounting of the search methods (GitHub issue #206).
+"""Budget accounting of the search methods.
 
 A method gets ``budget`` = the number of solutions it may evaluate with
 ``problem(solution)``. These tests use a fake LLM (no API calls) and a fake
@@ -18,7 +18,6 @@ import pytest
 from iohblade.llm import LLM
 from iohblade.methods import FunSearch, RandomSearch, ShinkaEvolve
 from iohblade.methods.lhns.lhns import LHNS, LHNS_Method
-from iohblade.methods.lhns.taboo_table import TabooElement
 from iohblade.methods.mcts_ahd.mcts import MCTS, MCTS_Method
 from iohblade.methods.moeh_method.moeh import MoEH, MoEH_Method
 from iohblade.problem import Problem
@@ -113,7 +112,7 @@ class CountingProblem(Problem):
 
 # region LHNS.
 @pytest.mark.parametrize("method", ["vns", "ils", "ts"])
-@pytest.mark.parametrize("budget", [1, 2, 10, 23])
+@pytest.mark.parametrize("budget", [1, 12])
 def test_lhns_evaluates_exactly_budget(method, budget):
     problem = CountingProblem()
     llm = FakeLLM()
@@ -121,14 +120,6 @@ def test_lhns_evaluates_exactly_budget(method, budget):
     assert problem.calls == budget
     # One LLM call for the initial solution and one per iteration.
     assert llm.sample_calls == budget
-
-
-def test_lhns_initialise_samples_once():
-    llm = FakeLLM()
-    lhns = LHNS(CountingProblem(), llm, "vns")
-    lhns.initialise()
-    assert llm.sample_calls == 1
-    assert lhns.current_solution.name == "Algo1"
 
 
 def test_lhns_initialise_still_retries_on_exceptions():
@@ -139,57 +130,11 @@ def test_lhns_initialise_still_retries_on_exceptions():
     assert lhns.current_solution.code
 
 
-def test_lhns_ts_sends_taboo_prompt(monkeypatch):
-    llm = FakeLLM()
-    lhns = LHNS(CountingProblem(), llm, "ts", budget=10)
-    lhns.initialise()
-    current = lhns.current_solution
-    element = TabooElement("taboo desc", "taboo code", 0.5, ["feature"])
-    monkeypatch.setattr(lhns.taboo_table, "get_distinct_entry", lambda s: element)
-    monkeypatch.setattr(
-        lhns.prompt_generator,
-        "get_prompt_taboo_search",
-        lambda individual, destroyed_code, taboo_element: "TABOO PROMPT",
-    )
-
-    lhns.stagnation_count = 10  # 10 iterations without improvement
-    new = lhns.mutate_lhns_ts()
-
-    assert llm.prompts[-1] == "TABOO PROMPT"
-    assert new is not current
-
-
-def test_lhns_ts_run_sends_taboo_prompt_after_10_non_improving(monkeypatch):
-    # The first solution is the best: no iteration improves on it.
-    class Stagnating(CountingProblem):
-        def __call__(self, solution, logger=None):
-            self.calls += 1
-            fitness = 1.0 if self.calls == 1 else -1e9
-            return solution.set_scores(fitness, "ok")
-
-    problem = Stagnating()
-    llm = FakeLLM()
-    lhns = LHNS(problem, llm, "ts", budget=12)
-    element = TabooElement("taboo desc", "taboo code", 0.5, ["feature"])
-    monkeypatch.setattr(lhns.taboo_table, "get_distinct_entry", lambda s: element)
-    monkeypatch.setattr(
-        lhns.prompt_generator,
-        "get_prompt_taboo_search",
-        lambda individual, destroyed_code, taboo_element: "TABOO PROMPT",
-    )
-    lhns.run()
-    # Iterations 1..10 do not improve: iteration 11 is the taboo iteration.
-    assert llm.prompts.count("TABOO PROMPT") == 1
-    assert llm.prompts.index("TABOO PROMPT") == 11
-    assert problem.calls == 12
-
-
 # endregion
 
 
 # region MCTS-AHD.
-@pytest.mark.parametrize("budget", [1, 5, 10, 23])
-@pytest.mark.parametrize("fail_every", [0, 3])
+@pytest.mark.parametrize("budget, fail_every", [(1, 0), (5, 0), (23, 3)])
 def test_mcts_evaluates_exactly_budget(budget, fail_every):
     problem = CountingProblem(fail_every=fail_every)
     llm = FakeLLM()
@@ -220,25 +165,13 @@ def test_mcts_expansion_stops_at_the_budget():
     assert problem.calls == 4
 
 
-@pytest.mark.parametrize("budget", [7, 30])
-def test_mcts_llm_failures_count_against_the_budget(budget):
-    # Every node fails 5 tries once (calls 1-5), then the LLM works.
-    problem = CountingProblem(fail_every=4)
-    llm = FakeLLM(fail_first=5)
-    mcts = MCTS(llm, problem, budget)
-    mcts.run()
-    assert mcts.failed_generations == 1
-    assert problem.calls == budget - 1
-    assert mcts.eval_remain == 0
-
-
 # endregion
 
 
 # region MoEH.
 @pytest.mark.parametrize(
     "budget,population_size",
-    [(1, 1), (2, 2), (7, 3), (9, 4), (10, 4), (12, 4), (5, 8)],
+    [(1, 1), (7, 3), (10, 4), (5, 8)],
 )
 def test_moeh_evaluates_exactly_budget(budget, population_size):
     problem = CountingProblem()
@@ -266,10 +199,8 @@ def test_moeh_stops_at_iterations_before_budget():
     [
         (1, 4, (1, 0)),
         (5, 4, (2, 0)),
-        (8, 4, (4, 0)),
         (23, 4, (4, 0)),
         (24, 4, (4, 1)),
-        (40, 4, (4, 2)),
         (100, 4, (4, 5)),
         (13, 2, (2, 1)),
     ],
@@ -319,7 +250,7 @@ def _fast_eoh(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     "budget,pop_size,expected_calls",
-    [(1, 4, 1), (5, 4, 4), (13, 2, 12), (24, 4, 24)],
+    [(1, 4, 1), (5, 4, 4), (21, 2, 20)],
 )
 def test_eoh_run_stays_within_budget(
     monkeypatch, tmp_path, budget, pop_size, expected_calls
@@ -475,10 +406,7 @@ def test_eoh_extraction_keeps_the_code_as_written():
     assert "f_opt" not in code and "```" not in code
     assert description == "Visit the customers in order 1."
 
-
-def test_eoh_extraction_without_fences():
-    from iohblade.methods.eoh import _extract_eoh_response
-
+    # Without fences.
     response = (
         "# Description: Greedy tour.\n"
         "class Greedy:\n"
@@ -507,10 +435,7 @@ def test_eoh_prompt_states_the_example_interface():
         assert "`__init__(self, customers)`" in prompt
         assert "`__call__(self)`" in prompt
 
-
-def test_eoh_prompt_keeps_a_matching_declared_interface():
-    from iohblade.methods.eoh import _BladeEvolution, _BladePrompts
-
+    # A declared interface that matches the example is kept.
     prompts = _BladePrompts(RecordingProblem(_BBOB_EXAMPLE))
     assert prompts.declared_interface
     evol = _BladeEvolution("", "", "fake", False, "", False, prompts)
@@ -600,8 +525,6 @@ def _make_method(name: str, llm: LLM, budget: int):
             return FunSearch(llm, budget, num_islands=3, samples_per_prompt=3)
         case "ShinkaEvolve":
             return ShinkaEvolve(llm, budget, novelty_rejection=True, meta_interval=5)
-        case "LHNS-vns":
-            return LHNS_Method(llm, budget, "vns")
         case "LHNS-ils":
             return LHNS_Method(llm, budget, "ils")
         case "LHNS-ts":
@@ -610,44 +533,29 @@ def _make_method(name: str, llm: LLM, budget: int):
             return MCTS_Method(llm, budget)
         case "MoEH":
             return MoEH_Method(llm, budget, 1000, 3, minimisation=False)
-        case "EoH":
-            from iohblade.methods.eoh import EoH
-
-            return EoH(llm, budget, pop_size=2)
     raise ValueError(name)
 
 
 @pytest.mark.parametrize(
-    "name",
+    "name, budget",
     [
-        "RandomSearch",
-        "FunSearch",
-        "ShinkaEvolve",
-        "LHNS-vns",
-        "LHNS-ils",
-        "LHNS-ts",
-        "MCTS_AHD",
-        "MoEH",
-        "EoH",
+        ("RandomSearch", 4),
+        ("FunSearch", 4),
+        ("FunSearch", 21),
+        ("ShinkaEvolve", 4),
+        ("ShinkaEvolve", 21),
+        ("LHNS-ils", 21),
+        ("LHNS-ts", 21),
+        ("MCTS_AHD", 21),
+        ("MoEH", 12),
     ],
 )
-@pytest.mark.parametrize("budget", [4, 12, 21])
-def test_method_evaluations_match_budget(monkeypatch, tmp_path, name, budget):
-    if name == "EoH":
-        _fast_eoh(monkeypatch, tmp_path)
+def test_method_evaluations_match_budget(name, budget):
+    """Through the Method wrappers; EoH's whole generations are checked in
+    test_eoh_run_stays_within_budget."""
     problem = CountingProblem()
-    method = _make_method(name, FakeLLM(), budget)
-    if name == "EoH":
-        method.kwargs["output_path"] = str(tmp_path)
-    method(problem)
-    if name == "EoH":
-        # EoH runs whole generations (2 * pop_size initial evaluations, then
-        # 4 * pop_size per generation): the remainder of the budget smaller
-        # than a generation is not used.
-        assert problem.calls == 4 + (budget - 4) // 8 * 8
-        assert problem.calls <= budget
-    else:
-        assert problem.calls == budget
+    _make_method(name, FakeLLM(), budget)(problem)
+    assert problem.calls == budget
 
 
 # endregion

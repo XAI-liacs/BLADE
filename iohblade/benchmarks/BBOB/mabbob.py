@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 
 import ioh
 import numpy as np
-import pandas as pd
 from ioh import get_problem
 from ioh import logger as ioh_logger
 
@@ -162,7 +161,10 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 ```
 """)
 
-        # Load data files
+        # Load data files (pandas imported here: importing this module should
+        # stay cheap for evaluations of other problems).
+        import pandas as pd
+
         base_path = os.path.dirname(__file__)
         self.weights = pd.read_csv(
             os.path.join(base_path, "mabbob", "weights.csv"), index_col=0
