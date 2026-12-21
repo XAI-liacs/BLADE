@@ -155,6 +155,10 @@ def test_import_smac_unavailable(monkeypatch):
     assert "DTYPE" in text and "scikit-learn" in text
     assert "smac>=2.4.1" in text and "enable_hpo" in text
     assert issubclass(HPOUnavailableError, ImportError)
+    # The supported SMAC range is pinned on purpose (run_smac uses its API);
+    # smac >= 2.4.1 needs no pyrfr, so no swig or scikit-learn pin either.
+    assert "smac>=2.4.1,<2.5" in HPO_DEPENDENCIES
+    assert not any(d.startswith(("scikit-learn", "swig")) for d in HPO_DEPENDENCIES)
 
 
 def test_run_smac_returns_incumbent(monkeypatch):

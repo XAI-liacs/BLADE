@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 
@@ -16,6 +17,18 @@ def test_methods_import_without_the_methods_group():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def test_psutil_is_a_declared_dependency():
+    """iohblade.llm imports psutil, which other packages may only bring in
+    transitively."""
+    import tomllib
+    from pathlib import Path
+
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    deps = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+    names = [re.split(r"[<>=!~\[; ]", d, maxsplit=1)[0] for d in deps["dependencies"]]
+    assert "psutil" in names
 
 
 def test_evaluation_imports_stay_light():
