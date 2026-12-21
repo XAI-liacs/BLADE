@@ -159,3 +159,90 @@ def test_webapp_section_runs(logger):
     from iohblade.webapp import multi_objective_section
 
     multi_objective_section(logger)  # streamlit bare mode: renders nothing
+
+
+# ---------------------------------------------------------------- export
+
+
+def test_export_iohinspector_reproduces_the_scores(logger, tmp_path):
+    ih = pytest.importorskip("iohinspector")
+    import polars as pl
+    from iohinspector.indicators import HyperVolume
+    from iohinspector.metrics.multi_objective import get_indicator_over_time_data
+
+    manifest = mo.export_iohinspector(
+        logger, tmp_path / "ds", "MO-2obj", methods=["FrontSampler"], isolated=False
+    )
+    # 4 BLADE runs x 2 functions x 2 evaluation runs
+    assert manifest["counts"]["runs"] == 16
+    manager = ih.DataManager()
+    manager.add_dataset(tmp_path / "ds")
+    columns = ["function_name", "algorithm_name", "eval_seed", "blade_seed"]
+    overview = manager.overview
+    assert set(overview["algorithm_name"]) == {"FrontSampler"}
+    assert set(overview["function_name"]) == {"zdt1", "zdt3"}
+    assert set(overview["n_objectives"]) == {2}
+    data = manager.load(
+        monotonic=False, include_columns=columns + ["reference_hypervolume"]
+    )
+    budget = 20 * 30
+    hv = get_indicator_over_time_data(
+        data.filter(pl.col("function_name") == "zdt1"),
+        HyperVolume(np.array([1.1, 1.1])),
+        obj_vars=["raw_y", "y1"],
+        eval_min=budget,
+        eval_max=budget,
+        eval_steps=1,
+    )
+    runs = mo.mo_runs(logger, "MO-2obj")
+    runs = runs[(runs["method_label"] == "FrontSampler") & (runs["function"] == "zdt1")]
+    for row in hv.iter_rows(named=True):
+        logged = runs[
+            (runs["seed"] == row["blade_seed"])
+            & (runs["eval_seed"] == row["eval_seed"])
+        ]["final_hv"].item()
+        normalised = min(1.0, row["HyperVolume"] / row["reference_hypervolume"])
+        assert normalised == pytest.approx(logged)
+    # The test functions, raw objective values, one run each.
+    manifest = mo.export_iohinspector(
+        logger,
+        tmp_path / "test",
+        "MO-2obj",
+        instances="test",
+        runs=1,
+        methods=["RandomSearch"],
+        isolated=False,
+        normalise=False,
+    )
+    assert manifest["counts"]["runs"] == 4
+
+
+def test_export_iohinspector_errors(logger, tmp_path):
+    pytest.importorskip("iohinspector")
+    with pytest.raises(ValueError, match="instances must be"):
+        mo.export_iohinspector(logger, tmp_path / "x", "MO-2obj", instances="all")
+    with pytest.raises(ValueError, match="No runs of problem"):
+        mo.export_iohinspector(logger, tmp_path / "x", "unknown")
+
+
+def test_coco_runs_in_the_analysis(tmp_path):
+    pytest.importorskip("cocoex")
+    log = ExperimentLogger(str(tmp_path / "coco"))
+    problem = MultiObjectiveBenchmark(
+        ["bbob-biobj_f01_i01_d02", "bbob-biobj_f20_i01_d02"],
+        ["zdt1"],
+        budget_factor=20,
+        runs=1,
+        name="COCO",
+    )
+    random_code = re.search(
+        r"```python\n(.*?)\n```", problem.example_prompt, re.S
+    ).group(1)
+    _write_runs(log, problem, "RandomSearch", [(random_code, "RandomSearch")] * 2)
+    log = ExperimentLogger(str(tmp_path / "coco"), read=True)
+    assert mo.mo_summary(log, "COCO", "igd_plus").empty  # no reference front
+    assert len(mo.mo_summary(log, "COCO", "gap")) == 2
+    assert mo.plot_mo_anytime(log, "COCO", "gap").axes
+    assert len(mo.mo_summary(log, "COCO", "area")) == 2
+    assert mo.plot_mo_fronts(log, "COCO").axes
+    assert mo.plot_mo_attainment(log, "COCO", "bbob-biobj_f01_i01_d02").axes

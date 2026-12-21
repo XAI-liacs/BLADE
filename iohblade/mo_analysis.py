@@ -9,15 +9,22 @@ of every BLADE run (``ExperimentLogger.get_data()``) and offers:
 * :func:`mo_runs`: one row per (method, BLADE run, function, evaluation run);
 * :func:`mo_summary` / :func:`mo_summary_table`: mean, standard deviation and
   significance per method and function, for the area under the hypervolume
-  curve, the final hypervolume or IGD+;
-* :func:`plot_mo_anytime`: hypervolume or IGD+ over the budget;
+  curve, the final hypervolume, IGD+ or (COCO) the gap to the reference
+  hypervolume;
+* :func:`plot_mo_anytime`: hypervolume, IGD+ or the gap over the budget;
 * :func:`plot_mo_fronts`: the methods' fronts against the reference front
   (2D, 3D, or parallel coordinates for more objectives);
 * :func:`plot_mo_attainment` and :func:`plot_mo_eaf_difference`: empirical
-  attainment surfaces and EAF differences (2 objectives, via moocore).
+  attainment surfaces and EAF differences (2 objectives, via moocore);
+* :func:`export_iohinspector`: re-run the best solutions with every
+  improving evaluation recorded, and write an `iohinspector
+  <https://github.com/IOHprofiler/IOHinspector>`_ dataset for its anytime
+  indicator, Pareto-front and EAF analyses.
 
-All plots use the normalised objective space (ideal point 0, nadir point 1
-of the reference front; hypervolume reference point 1.1).
+All plots use the normalised objective space: ideal point 0 and nadir point 1
+of the reference front, hypervolume reference point 1.1 (for COCO's
+bbob-biobj functions: COCO's ideal and nadir points, reference point 1; they
+have no reference front and no IGD+).
 """
 
 from __future__ import annotations
@@ -35,6 +42,7 @@ METRICS: dict[str, bool] = {
     "area": True,
     "final_hv": True,
     "igd_plus": False,
+    "gap": False,
     "n_nondominated": True,
 }
 
@@ -42,6 +50,7 @@ _LABELS = {
     "area": "area under HV curve",
     "final_hv": "final normalised HV",
     "igd_plus": "IGD+",
+    "gap": "gap to COCO's reference HV",
     "n_nondominated": "non-dominated points",
     "hv": "normalised hypervolume",
 }
@@ -108,12 +117,20 @@ def mo_runs(logger, problem_name: str | None = None) -> pd.DataFrame:
                     "spec": record.get("spec"),
                     "budget": record.get("budget"),
                     "evaluations": record.get("evaluations"),
-                    **{m: record.get(m, math.nan) for m in METRICS},
+                    **{m: _number(record.get(m)) for m in METRICS},
                     "curve": record["curve"],
                     "front": record["front"],
                 }
             )
     return pd.DataFrame(rows)
+
+
+def _number(value) -> float:
+    """A metric as a float (the log writes NaN, e.g. IGD+ of COCO, as text)."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return math.nan
 
 
 def mo_problems(logger) -> list[str]:
@@ -168,6 +185,8 @@ def mo_summary(
     higher = METRICS[metric]
     rows = []
     for function, group in per_run.groupby("function", sort=False):
+        if group[metric].isna().all():  # e.g. IGD+ of a COCO function
+            continue
         stats = group.groupby("method_label")[metric].agg(["mean", "std", "count"])
         best = stats["mean"].idxmax() if higher else stats["mean"].idxmin()
         best_values = group.loc[group["method_label"] == best, metric].dropna()
@@ -280,14 +299,17 @@ def plot_mo_anytime(
         logger: The experiment logger.
         problem_name: The problem.
         indicator: ``"hv"`` (normalised hypervolume; negative while no point
-            reached the reference box) or ``"igd_plus"``.
+            reached the reference box), ``"igd_plus"`` or ``"gap"`` (the gap
+            to COCO's reference hypervolume, COCO functions only; log scale).
         functions: The functions to show (default: all).
 
     Returns:
         matplotlib.figure.Figure: The figure.
     """
-    if indicator not in ("hv", "igd_plus"):
-        raise ValueError(f"indicator must be 'hv' or 'igd_plus' (got {indicator!r}).")
+    if indicator not in ("hv", "igd_plus", "gap"):
+        raise ValueError(
+            f"indicator must be 'hv', 'igd_plus' or 'gap' (got {indicator!r})."
+        )
     runs = mo_runs(logger, problem_name)
     if runs.empty:
         raise ValueError(f"No multi-objective data for problem {problem_name!r}.")
@@ -329,18 +351,18 @@ def plot_mo_anytime(
 
 
 def _reference_front(spec: dict | None) -> np.ndarray | None:
-    """The normalised reference front of a function, or None."""
+    """The normalised reference front of a function, or None (e.g. COCO)."""
     if not spec:
         return None
     try:
-        from .benchmarks.multiobjective.mo_benchmark import _pymoo_problem
+        from .benchmarks.multiobjective.mo_benchmark import is_coco, make_function
 
-        front = np.asarray(_pymoo_problem(dict(spec)).pareto_front(), dtype=float)
+        if is_coco(dict(spec)):
+            return None
+        _, reference = make_function(dict(spec))
     except Exception:
         return None
-    ideal, nadir = front.min(axis=0), front.max(axis=0)
-    span = np.where(nadir - ideal > 0, nadir - ideal, 1.0)
-    return (front - ideal) / span
+    return reference.front
 
 
 def _method_front(fronts: Iterable) -> np.ndarray:
@@ -614,3 +636,241 @@ def plot_mo_eaf_difference(
     fig.suptitle(f"{problem_name}, {function}: EAF difference")
     fig.tight_layout()
     return fig
+
+
+# ---------------------------------------------------------------- export
+
+
+def export_iohinspector(
+    logger,
+    path,
+    problem_name: str,
+    instances: str = "training",
+    runs: int | None = None,
+    methods: Iterable[str] | None = None,
+    isolated: bool = True,
+    normalise: bool = True,
+    overwrite: bool = False,
+    dataset_id: str | None = None,
+) -> dict:
+    """Write the best solutions' runs as an iohinspector dataset.
+
+    The experiment log keeps a summary of each evaluation run (the curves at
+    the checkpoints and the final front), not every evaluation. This
+    re-runs the best solution of every BLADE run of ``problem_name`` on the
+    problem's functions with the evaluations recorded (with the same seeds
+    as the experiment, so the training runs are reproduced exactly for
+    deterministic algorithms), and writes them in iohinspector's dataset
+    format v1. Only evaluations not dominated by an earlier one of the same
+    run are written: the others change no Pareto-compliant indicator.
+
+    The trace has the objective values ``raw_y`` (objective 1) and ``y1``,
+    ``y2``, ...: normalised as BLADE scores them (ideal point 0, nadir point
+    1; see :mod:`iohblade.benchmarks.multiobjective`), or the raw values
+    with ``normalise=False``. Each run has the descriptors
+    ``algorithm_name`` (the method label), ``blade_seed``, ``eval_seed``,
+    ``llm``, ``reference_point`` (in the normalised space) and
+    ``reference_hypervolume``: iohinspector's ``HyperVolume`` with that
+    reference point, divided by the reference hypervolume (and clipped to
+    1), is BLADE's normalised hypervolume. Load the dataset with
+    ``iohinspector.DataManager().add_dataset(path)``.
+
+    Needs the ``iohinspector`` package (``uv sync --group multiobjective``).
+
+    Args:
+        logger: The experiment logger.
+        path: Directory of the dataset (created).
+        problem_name: The multi-objective problem.
+        instances: ``"training"`` or ``"test"``: the functions to run on.
+        runs: Evaluation runs per function (default: the problem's).
+        methods: Only these method labels (default: all).
+        isolated: Evaluate in the problem's isolated environment (as the
+            experiment did). False runs the code in this process.
+        normalise: Write normalised objective values (default) instead of
+            the raw ones.
+        overwrite: Replace an existing dataset at ``path``.
+        dataset_id: The dataset id (default: the name of ``path``).
+
+    Returns:
+        dict: The dataset's manifest.
+
+    Raises:
+        ValueError: Unknown problem, not a multi-objective benchmark, or no
+            solution could be evaluated.
+    """
+    import os
+    import re
+    import warnings
+    from pathlib import Path
+
+    try:
+        import polars as pl
+        from iohinspector.format import (
+            descriptor_frame,
+            file_entry,
+            new_manifest,
+            run_id,
+        )
+        from iohinspector.format.writer import write_dataset
+    except ImportError:
+        raise ImportError(
+            "export_iohinspector needs iohinspector (pip install iohinspector, "
+            "or uv sync --group multiobjective)."
+        ) from None
+    from .benchmarks.multiobjective.mo_benchmark import (
+        MultiObjectiveBenchmark,
+        is_coco,
+        n_variables,
+    )
+    from .solution import Solution
+
+    if instances not in ("training", "test"):
+        raise ValueError(f"instances must be 'training' or 'test' (got {instances!r}).")
+    data = logger.get_data()
+    if data is None or data.empty:
+        raise ValueError("The experiment log has no runs.")
+    data = data[data["problem_name"] == problem_name].copy()
+    if data.empty:
+        raise ValueError(f"No runs of problem {problem_name!r} in the log.")
+    add_method_labels(data)
+    if methods is not None:
+        data = data[data["method_label"].isin(list(methods))]
+    config = data.iloc[0]["problem"] or {}
+    if "budget_factor" not in config or "training_instances" not in config:
+        raise ValueError(
+            f"Problem {problem_name!r} is not a multi-objective benchmark "
+            "(iohblade.benchmarks.multiobjective)."
+        )
+    specs = config[f"{instances}_instances"]
+    problem = MultiObjectiveBenchmark(
+        training_instances=specs,
+        test_instances=config["test_instances"],
+        budget_factor=config["budget_factor"],
+        runs=runs or config.get("runs", 3),
+        checkpoints=config.get("checkpoints", 50),
+        name=problem_name,
+        record_trajectory=True,
+    )
+    function_ids = {
+        spec_label: i + 1
+        for i, spec_label in enumerate(
+            r["function"] for r in _labels(problem.training_instances)
+        )
+    }
+
+    path = Path(path)
+    dataset_id = dataset_id or re.sub(r"[^A-Za-z0-9._-]+", "-", path.name) or "blade"
+    source = "experimentlog.jsonl"
+    run_rows, trace, descriptors = [], [], []
+    for _, row in data.iterrows():
+        logged = row["solution"] or {}
+        if not logged.get("code"):
+            continue
+        solution = Solution(code=logged["code"], name=logged.get("name") or "")
+        evaluated = problem(solution) if isolated else problem.evaluate(solution)
+        if getattr(evaluated, "error", None):
+            warnings.warn(
+                f"Skipped {row['method_label']} (seed {row.get('seed')}): "
+                f"{evaluated.error}"
+            )
+            continue
+        for record in evaluated.metadata.get("performance_data") or []:
+            trajectory = record.get("trajectory")
+            if not trajectory or not trajectory["evaluations"]:
+                continue
+            index = len(run_rows)
+            rid = run_id(dataset_id, source, index)
+            spec = record["spec"]
+            objectives = np.asarray(trajectory["objectives"], dtype=float)
+            n_obj = objectives.shape[1]
+            if normalise:
+                ideal = np.asarray(trajectory["ideal"], dtype=float)
+                span = np.asarray(trajectory["nadir"], dtype=float) - ideal
+                objectives = (objectives - ideal) / np.where(span > 0, span, 1.0)
+            run_rows.append(
+                {
+                    "suite": "bbob-biobj" if is_coco(spec) else "pymoo",
+                    "function_id": function_ids[record["function"]],
+                    "function_name": record["function"],
+                    "instance": spec.get("instance") if is_coco(spec) else None,
+                    "dimension": n_variables(spec),
+                    "maximization": False,
+                    "budget": int(record["budget"]),
+                    "evals_used": int(record["evaluations"]),
+                    "n_objectives": n_obj,
+                    "source_file": source,
+                    "source_run_index": index,
+                }
+            )
+            frame = {
+                "run_id": [rid] * len(objectives),
+                "row": list(range(len(objectives))),
+                "evaluations": [int(e) for e in trajectory["evaluations"]],
+                "raw_y": objectives[:, 0].tolist(),
+            }
+            for k in range(1, n_obj):
+                frame[f"y{k}"] = objectives[:, k].tolist()
+            trace.append(pl.DataFrame(frame))
+            seed = row.get("seed")
+            descriptors += [
+                (rid, "algorithm_name", str(row["method_label"]), "algorithm"),
+                (rid, "llm", str(row.get("llm_name") or ""), "run"),
+                (rid, "eval_seed", int(record["seed"]), "run"),
+                (
+                    rid,
+                    "reference_point",
+                    float(trajectory["reference_point"]),
+                    "run",
+                ),
+                (
+                    rid,
+                    "reference_hypervolume",
+                    float(trajectory["reference_hypervolume"]),
+                    "run",
+                ),
+            ]
+            if seed is not None and not (isinstance(seed, float) and math.isnan(seed)):
+                descriptors.append((rid, "blade_seed", int(seed), "run"))
+    if not run_rows:
+        raise ValueError(f"No solution of problem {problem_name!r} could be evaluated.")
+    log_files = [
+        os.path.join(d, source)
+        for d in getattr(logger, "dirs", [getattr(logger, "dirname", "")])
+        if os.path.exists(os.path.join(d, source))
+    ]
+    sources = [file_entry(log_files[0], source)] if log_files else [{"path": source}]
+    manifest = new_manifest(dataset_id, "iohblade", _blade_version(), sources=sources)
+    max_obj = max(r["n_objectives"] for r in run_rows)
+    trace = [
+        t.with_columns(
+            [
+                pl.lit(None, dtype=pl.Float64).alias(f"y{k}")
+                for k in range(1, max_obj)
+                if f"y{k}" not in t.columns
+            ]
+        )
+        for t in trace
+    ]
+    return write_dataset(
+        path,
+        manifest,
+        pl.DataFrame(run_rows),
+        pl.concat(trace, how="diagonal_relaxed"),
+        descriptors=descriptor_frame(descriptors),
+        overwrite=overwrite,
+    )
+
+
+def _labels(specs) -> list[dict]:
+    from .benchmarks.multiobjective.mo_benchmark import _label
+
+    return [{"function": _label(s)} for s in specs]
+
+
+def _blade_version() -> str:
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("iohblade")
+    except PackageNotFoundError:
+        return "unknown"
