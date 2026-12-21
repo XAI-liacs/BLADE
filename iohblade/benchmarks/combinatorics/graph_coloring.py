@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -32,6 +32,7 @@ class GraphColoring(Problem):
             logger=logger,
             eval_timeout=eval_timeout,
         )
+        self.dependencies += ["scipy>=1.10"]
         self.minimisation = True
 
         self.task_prompt = textwrap.dedent(f"""
@@ -139,7 +140,7 @@ one-line description, describing the main idea. Give the response in the format:
         try:
             compiled_code = compile(code, name, "exec")
             ns = prepare_namespace(code, self.dependencies)
-            exec(compiled_code, ns, ns)
+            run_as_module(compiled_code, ns)
             cls = ns[name]
             coloring = cls(self.nodes, self.edges)()
 

@@ -1,0 +1,240 @@
+# Fixed anchors for the BLADE leaderboard.
+#
+# Each problem's raw score f is mapped to a normalized score
+#     s = (f - lower) / (upper - lower),   clipped below at 0,
+# so 0 is the score of the example solution in the problem's prompt and 1
+# is the best known value. The formula covers both optimisation
+# directions (for minimisation upper < lower). Scores above 1 (better than
+# the reference) are kept. The anchors are fixed so that adding methods or
+# LLMs never changes earlier normalized scores.
+#
+# lower: score of the example solution in the prompt (`iohblade check`,
+#        2026-12-01). The BBOB, TSP and CVRP examples are stochastic
+#        (random search / random tour); their value from that check is fixed
+#        here.
+# upper: the reference value, with its source.
+# status: ok, or under_review (evaluator issue found; shown, but left out
+#        of the aggregated views and ranks until resolved).
+
+types:
+  bbob: "BBOB (continuous black-box)"
+  math: "AlphaEvolve mathematics"
+  comb: "Combinatorial optimisation"
+
+problems:
+  BBOB-g1-10d:
+    type: bbob
+    group: "Separable functions (f1-f5)"
+    minimise: false
+    lower: 0.0222041
+    upper: 1.0
+    upper_source: "AOCC upper bound (target reached at the first evaluation)"
+  BBOB-g2-10d:
+    type: bbob
+    group: "Low or moderate conditioning (f6-f9)"
+    minimise: false
+    lower: 0.00762079
+    upper: 1.0
+    upper_source: "AOCC upper bound"
+  BBOB-g3-10d:
+    type: bbob
+    group: "High conditioning, unimodal (f10-f14)"
+    minimise: false
+    lower: 0.0282838
+    upper: 1.0
+    upper_source: "AOCC upper bound"
+  BBOB-g4-10d:
+    type: bbob
+    group: "Multimodal, adequate global structure (f15-f19)"
+    minimise: false
+    lower: 0.0829098
+    upper: 1.0
+    upper_source: "AOCC upper bound"
+  BBOB-g5-10d:
+    type: bbob
+    group: "Multimodal, weak global structure (f20-f24)"
+    minimise: false
+    lower: 0.0622508
+    upper: 1.0
+    upper_source: "AOCC upper bound"
+
+  auto_corr_ineq_1:
+    type: math
+    group: Analysis
+    minimise: true
+    lower: 2.0
+    upper: 1.5053
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+
+  auto_corr_ineq_2:
+    type: math
+    group: Analysis
+    minimise: false
+    lower: 0.666667
+    upper: 0.8962
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  auto_corr_ineq_3:
+    type: math
+    group: Analysis
+    minimise: true
+    lower: 2.0
+    upper: 1.4557
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  fourier_uncertainty_C4:
+    type: math
+    group: Analysis
+    minimise: true
+    lower: 2.3292
+    upper: 0.3521
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  erdos_min_overlap:
+    type: math
+    group: Combinatorics
+    minimise: true
+    lower: 0.5
+    upper: 0.380924
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  sums_vs_differences:
+    type: math
+    group: Combinatorics
+    minimise: false
+    lower: 1.02655
+    upper: 1.147989
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  hexagon_packing-n11:
+    type: math
+    group: Packing
+    minimise: true
+    lower: 4.04145
+    upper: 3.930092
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+
+  hexagon_packing-n12:
+    type: math
+    group: Packing
+    minimise: true
+    lower: 4.6188
+    upper: 3.941912
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+
+  rectangle_packing_n21_perim4:
+    type: math
+    group: Packing
+    minimise: false
+    lower: 1.75
+    upper: 2.3658
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  unit_square_packing_n26:
+    type: math
+    group: Packing
+    minimise: false
+    lower: 2.16667
+    upper: 2.635
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  unit_square_packing_n32:
+    type: math
+    group: Packing
+    minimise: false
+    lower: 2.66667
+    upper: 2.937
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  heilbronn_triangle-n11:
+    type: math
+    group: Geometry
+    minimise: false
+    lower: 0.000498487
+    upper: 0.0365
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  heilbronn_convex_region-n13:
+    type: math
+    group: Geometry
+    minimise: false
+    lower: 0.000314751
+    upper: 0.0309
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  heilbronn_convex_region-n14:
+    type: math
+    group: Geometry
+    minimise: false
+    lower: 0.000274697
+    upper: 0.0278
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  kissing_number_11d:
+    type: math
+    group: Geometry
+    minimise: false
+    lower: 220
+    upper: 593
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  min_max_min_distance_ratio-2d:
+    type: math
+    group: Geometry
+    minimise: true
+    lower: 7907.71
+    upper: 12.889266112
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+  min_max_min_distance_ratio-3d:
+    type: math
+    group: Geometry
+    minimise: true
+    lower: 65.0456
+    upper: 4.165849767
+    upper_source: "AlphaEvolve reference (2025), as in BLADE's best_known; later work may have improved it"
+
+  EuclidianSteinerTree-n50:
+    type: comb
+    group: Steiner tree
+    minimise: true
+    lower: 1.0
+    upper: 0.9696679848
+    upper_source: >-
+      Optimal Steiner trees from OR-Library (estein50opt, Winter and
+      Zachariasen), mean SMT/MST ratio over the 15 instances, recomputed
+      with BLADE's MST code
+  EuclidianSteinerTree-n100:
+    type: comb
+    group: Steiner tree
+    minimise: true
+    lower: 1.0
+    upper: 0.9673089393
+    upper_source: >-
+      Optimal Steiner trees from OR-Library (estein100opt), mean SMT/MST
+      ratio over the 15 instances, recomputed with BLADE's MST code
+  EuclidianSteinerTree-n250:
+    type: comb
+    group: Steiner tree
+    minimise: true
+    lower: 1.0
+    upper: 0.9695052924
+    upper_source: >-
+      Provisional: best value found in BLADE's runs with this LLM (EoH).
+      OR-Library has no optimal solutions for estein250.
+    provisional: true
+  graph_coloring-gcol1:
+    type: comb
+    group: Graph colouring
+    minimise: true
+    lower: 21
+    upper: 15
+    upper_source: >-
+      Provisional: best value found in this experiment (LLaMEA, seed 1);
+      no reference value known for gcol1.
+    provisional: true
+  TSP-A-n53-k7:
+    type: comb
+    group: Routing
+    minimise: true
+    lower: 2933.99
+    upper: 561.6861759
+    upper_source: >-
+      Proven optimum of the 52-customer tour (Euclidean distances, exact
+      MILP with subtour elimination, HiGHS, 2026-12-01)
+  CVRP-A-n53-k7:
+    type: comb
+    group: Routing
+    minimise: true
+    lower: 3053.83
+    upper: 1010
+    upper_source: >-
+      CVRPLIB optimum for A-n53-k7 (integer-rounded distances; BLADE uses
+      unrounded distances, so the true optimum is slightly different)

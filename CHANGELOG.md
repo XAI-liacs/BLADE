@@ -4,6 +4,118 @@
 
 ### Changes
 
+- **LLaMEA checks generated code before evaluating it, by default**
+  (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
+  `static_check: ruff`: each candidate is checked with ruff's fatal pyflakes
+  rules (syntax errors, undefined names, ...), and code that fails is sent
+  back to the LLM with the error report, at most `static_check_repairs`
+  times (default 2). A candidate that still fails is not evaluated and gets
+  the worst fitness.
+  - Names a problem defines for generated code are not reported as
+    undefined: those bound by its `imports` (`np` by default) and the new
+    `Problem.predefined_names` (set by `kerneltuner` for `OptAlg` and the
+    other names its evaluation provides). Every built-in problem's example
+    passes the check.
+  - Repair queries are LLM calls that do not count against `budget`; they
+    appear in the run's LLM log and cost. `static_check: null` turns the
+    check off, e.g. to compare with or extend runs made before this change;
+    `static_check: basic` only compiles the code.
+  - BLADE now needs `llamea[lint]>=1.7.1` (which installs ruff; 1.7.1
+    passes the code to ruff as UTF-8, which 1.7.0 did not on Windows).
+
+- **Extend runs to a larger budget, and continue unfinished runs**
+  ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run
+  --extend` (or `Experiment(extend=True)`) continues recorded runs in their
+  own folders: finished runs with a smaller recorded budget are extended,
+  and unfinished runs continue where they stopped. It works for every
+  method: the method starts again with the same seed, and its logged LLM
+  calls and evaluations are replayed from the run's logs (new module
+  `iohblade.replay`), so nothing is paid twice, and then the run continues
+  live. Methods with adaptive parameters can behave slightly differently
+  than in the logged run; a warning says so, and what was replayed is
+  recorded in `progress.json`. Without `--extend`, a changed budget is
+  still refused.
+
+- **Online documentation only for v1.2.0 and later.** The site builds the
+  docs of `main` and of releases from v1.2.0 on. Older tags produced
+  hundreds of warnings and partly empty API pages (their modules need
+  packages that are no longer installed); their docs are no longer
+  published.
+
+- **Generated code no longer sees BLADE's environment variables or working
+  folder.** The evaluation subprocess got a copy of all environment
+  variables, so generated code could read the API keys of the LLMs. It now
+  gets only what Python, the numeric libraries, compilers and GPUs need
+  (`iohblade.problem.EVAL_ENV_KEEP` and the prefixes in
+  `EVAL_ENV_KEEP_PREFIXES`, such as `CUDA`, `OMP_` and `LC_`); a problem
+  can pass more with `eval_env_passthrough`. It also runs in a fresh,
+  empty temporary working folder, removed afterwards, so files the code
+  writes with relative paths no longer end up in the run folder or the
+  repository. A custom problem whose `evaluate()` opens files by a path
+  relative to the working directory, or reads other environment variables,
+  must make the path absolute or list the variable.
+- **scipy in every benchmark's evaluation environment.** MA-BBOB,
+  BBOB-SBOX, photonics, kernel tuner, TSP, VRP, circle packing, graph
+  colouring, Steiner tree, matrix multiplication and sums vs differences did
+  not install scipy, so generated code that used it (often
+  `from scipy.stats import qmc`) failed with an `ImportError`. They now
+  list `scipy>=1.10`. Their evaluation environments are built again once.
+- **One way to build the namespace of generated code.** All benchmarks now
+  start the generated code from `code_namespace` (in
+  `iohblade.misc.prepare_namespace`): the names of the problem's `imports`
+  block, which the prompt tells the LLM it may use, and the modules the code
+  imports. MA-BBOB and photonics so also provide `ioh` and (MA-BBOB) `math`,
+  as their prompts say. Kernel tuner no longer runs generated code in its
+  own module globals. The allow-list of `prepare_namespace` is documented as
+  what it is, a convenience and not a restriction.
+
+### Fixes
+
+- **Generated code runs as a module.** The evaluators of MA-BBOB,
+  BBOB-SBOX, photonics and 16 other benchmarks executed the code with
+  separate globals and locals (`exec(code, globals, locals)`), so
+  functions, classes and imports defined at the top of the code were
+  invisible inside its methods (`NameError`), although such code is valid
+  Python. The code now runs in one namespace
+  (`iohblade.misc.prepare_namespace.run_as_module`), starting from the
+  same names as before. This does not change what the code may do: with
+  either form it has the builtins and can import any installed module;
+  isolation comes from the evaluation subprocess. Algorithms that failed
+  this way now get a score, so failure rates and results can differ from
+  earlier versions.
+- **LLaMEA, EoH and ReEvo see the whole problem prompt.** They used
+  `problem.task_prompt` only and dropped the context a problem adds in
+  `get_prompt()`: the description and algorithmic insights of the
+  photonics problems. They now use the task prompt with that context
+  (`prompt_utils.task_prompt_with_context`), as the other methods already
+  did. Prompts of problems that add no context are unchanged.
+
+## v1.3.0 (2026-12-04)
+
+Changes since [v1.2.2](https://github.com/XAI-liacs/BLADE/releases/tag/v1.2.2).
+The BLADE leaderboard is now part of the documentation. LLaMEA's
+ready-made variants (HPO, BO, SAGE, multi-objective) run in BLADE. EoH,
+ReEvo, MCTS-AHD and LHNS were aligned with their reference
+implementations, and the auto-correlation and hexagon packing evaluators
+can no longer be fooled. Results of these methods and problems can
+therefore differ from earlier versions.
+
+### Changes
+
+- **Leaderboard in the documentation.** A new *Leaderboard* page
+  (`docs/leaderboard.rst`) summarises the results of the built-in methods
+  on the `default` suite with Qwen3.8-27B (budget 200, 5 seeds) and links
+  to the interactive leaderboard (`docs/_extra/leaderboard/`, published at
+  `leaderboard/index.html`) and its per-problem metrics (`metrics.csv`).
+  Linked from the documentation's start page and the README. The
+  experiment configurations, anchors, method descriptions and the build
+  script (`build_leaderboard.py`) are in `leaderboard/`; the raw data is on
+  Zenodo (doi:10.5281/zenodo.24820191).
+
+- **LLM price table checked on 2026-12-03.** Claude Mythos 5.2, 5.1 and 5
+  added; Claude Fable 5.1 cache reads, GPT-5.6 Sol and Gemini 4 Carbon/Argon
+  repriced; retired `claude-sonnet-4-5`, `gemini-2.5-pro` and
+  `gemini-2.5-flash` removed (their calls now cost 0).
 - **LLaMEA variants** (#255). The `llamea` method takes `variant`, one of
   LLaMEA 1.6's ready-made configurations: `hpo` (LLaMEA-HPO, `HPO: true`,
   (5+5)), `bo` (LLaMEA-BO, (4+16), crossover 0.6) or `sage` (LLaMEA-SAGE,
@@ -48,6 +160,142 @@
   coordinates), and attainment surfaces and EAF differences (moocore, 2
   objectives). The web app shows them in a *Multi-objective analysis*
   section.
+
+- **Best-known values updated to current records** (December 2026). The
+  AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several
+  have since been improved. Only records for exactly the quantity BLADE
+  evaluates (same bins, limits and definition), and that BLADE's own
+  evaluator reproduces, are used:
+  auto-correlation 1 1.5053 -> 1.503953 (600 bins), auto-correlation 2
+  0.8962 -> 0.961021, auto-correlation 3 1.4557 -> 1.454038 (400 bins),
+  Erdős minimum overlap 0.380924 -> 0.3808586, hexagon packing n=11
+  3.930092 -> 3.930075 (AlphaEvolve's packing scored exactly) and n=12
+  3.941912 -> 3.9416420663, rectangle packing 2.3658 -> 2.3658323759,
+  unit-square packing n=26 2.635 -> 2.6359830849 and n=32 2.937 ->
+  2.9395727266, Heilbronn convex region n=14 0.0278 -> 0.0278355805,
+  kissing number 11D 593 -> 604, min/max distance ratio 2D 12.889266112 ->
+  12.8892299077; Heilbronn triangle n=11 and convex region n=13 get full
+  precision (0.0365298899, 0.0309368890), so the seeds no longer look
+  better than the best known value. Unchanged: the uncertainty inequality
+  (the best value in BLADE's three-term Hermite family), sums vs
+  differences (better sets are far outside BLADE's size limits), hexagon
+  n=11 records whose coordinates overlap under BLADE's check, and
+  min/max distance 3D. The seeds (`use_best`) are still AlphaEvolve's
+  configurations.
+
+### Bug fixes
+
+- **Testing BBOB, MA-BBOB and photonics solutions without an `ioh_dir`
+  crashed** (`cannot create directories`): the test runs always wrote IOH
+  analyzer logs, to an empty folder name by default. They are now only
+  written when an `ioh_dir` is given; `BBOB_SBOX(full_ioh_log=True)` needs
+  one and says so. Photonics also crashed on `test()` with an `ioh_dir`
+  (`Analyzer.reset()` takes no problem in ioh 0.4); its analyzer now logs
+  one run per seed.
+- **LLaMEA-HPO never tuned anything.** LLaMEA asks for the configuration
+  space only when it gets no output format prompt, and BLADE always passes
+  the problem's. So with `variant: hpo` or `HPO: true` the LLM was never
+  asked for a space, no solution had one, and SMAC never ran. The request
+  (`HPO_FORMAT_PROMPT`, in the format BLADE parses) is now added to the
+  problem's format prompt when the method uses HPO.
+- **Auto-correlation inequalities 1-3: tiny functions no longer score too
+  well.** A function with values around 1e-162 made `f * f` underflow, and
+  auto-correlation 1 scored 1.0 (best known 1.5053). The evaluators now
+  divide `f` by `max|f|` first; the ratios are scale invariant, so normal
+  inputs score as before. A function that is zero everywhere is rejected.
+- **Hexagon packing: huge angles or coordinates no longer pass
+  overlapping hexagons.** At angles or coordinates around 1e17 and above,
+  all six vertices of a hexagon rounded to one point, so overlapping
+  hexagons passed (a packing of 11 scored 3.36, best known 3.93). The
+  evaluator now moves the centres around the origin, reduces the angles
+  modulo 60 degrees (the score is invariant to both), and rejects a
+  hexagon whose computed sides are not 1.
+- **EoH follows the run seed.** EoH calls `random.seed(2024)` on Python's
+  global `random` when it starts, so its parent selection was the same for
+  every run seed, and with parallel runs it also reset the random state of
+  the other methods. BLADE now gives each EoH run its own random generator,
+  seeded from the run seed, and ignores EoH's reseed. The new `seed` option
+  fixes EoH's choices (`seed: 2024` reproduces EoH's own behaviour).
+- **ReEvo's initial population gets its higher temperature.** ReEvo asks
+  for the LLM's temperature + 0.3 for its initial population, but BLADE's
+  adapter ignored per-call temperatures. It now passes them on, and uses
+  the LLM's own temperature as ReEvo's base.
+- **Per-call temperatures:** `LLM.query_at_temperature(session,
+  temperature)` passes a temperature to providers that accept one
+  (OpenAI-compatible, DeepSeek, Gemini, Ollama; see
+  `LLM.accepts_temperature`); other providers use their own setting, with
+  a warning.
+- **MCTS-AHD: progressive widening never happened.** It was decided by a
+  helper (dead code in the reference implementation) that treated the root
+  and every expanded node as "fully expanded", so the root kept its
+  initial children for the whole run and `alpha` had no effect. Every node
+  on the selection path now gets a new child when `int(N ** alpha)` exceeds
+  its number of children (paper Eq. 4): by e1 at the root, by e2
+  elsewhere. The root starts with 0 visits, as in the reference.
+  `max_children` now defaults to no cap (it is an optional extra limit).
+- **MCTS-AHD: `max_depth` was not used.** The selection now stops at depth
+  10 (`max_depth`), and a node there is expanded again even if it has
+  children, as in the reference. This also bounds the s1 prompt, which
+  holds the whole path, to 10 algorithms.
+- **MCTS-AHD: wrong exploration term.** The exploration constant was
+  `lambda_0 * evaluations left` (about 20 at the start of a 200-evaluation
+  run, against an exploitation term in [0, 1]), and the bonus divided by
+  `N` instead of `sqrt(N)`. It is now `lambda_0 * (1 - t / budget)`
+  (paper Eq. 7), decaying from 0.1 to 0, with the bonus
+  `sqrt(ln(N_parent + 1) / N)`.
+- **MCTS-AHD: one LLM failure ended the run.** An LLM error while
+  generating a node (for example an empty answer to a too-long s1 prompt)
+  left the method and the run stopped early (two runs ended at 99 of 200
+  evaluations). Such a failure now uses one evaluation, is logged as a
+  failed candidate, and the search continues. Failed candidates are no
+  longer added to the tree: as in the reference, they are discarded and
+  the operator is tried again (at most 3 tries, each one evaluation).
+  Before, an all-failing run grew one ever-deeper chain of failed nodes.
+  Each node is now evaluated and back-propagated as soon as it is
+  generated, and expansion uses the reference's order (e2, m1 x k,
+  m2 x k, s1; s1 is skipped at depth 1).
+- **MCTS-AHD starts with 4 nodes** (one i1, three e1), as in the paper and
+  the reference, instead of 3 (`initial_node_count`).
+- **MCTS-AHD: e1 and e2 prompts use the reference's algorithms.** e2 showed
+  up to 5 nodes sampled from depth 1-2 and the best solution, without the
+  parent; it now shows one node of the elite set (the `elite_size` = 10
+  best nodes with distinct fitness, rank-weighted) followed by the parent,
+  as its prompt text already assumed. e1 during progressive widening
+  showed all root children; it now draws one random node from each root
+  child's subtree, then 2 to `e1_max_parents` (5) of those.
+- **LHNS never moved away from its first solution.** It compared the
+  candidate object it had sent to the evaluation, not the evaluated one
+  that came back, so every candidate looked unevaluated and was rejected;
+  all destroy-repair steps started from the initial code. It now uses the
+  evaluated candidate.
+- **LHNS: one LLM failure ended the run.** After 5 failed tries the
+  error left the method. Such a step now uses one evaluation, is logged as
+  a failed candidate and is rejected (a non-improving step), and the
+  search continues, as in the reference. A failed initial generation is
+  tried again within the budget.
+- **LHNS: the temperature rose instead of cooling.** It was
+  `cooling_rate * t / budget`; it is now `cooling_rate * (1 - (t - 1) /
+  budget)`, as in the reference. A worse candidate is accepted with
+  probability `exp(-delta / T)` with the relative worsening
+  `delta = |f_new - f_cur| / (|f_cur| + 1e-10)`, so acceptance no longer
+  depends on the scale of the fitness.
+- **LHNS: destruction did not follow the reference.** The VNS ratio cycled
+  with the iteration number (every 10th step deleted all code); it now
+  starts at `ini_ratio` (0.1), is reset on acceptance and grows by 0.1 per
+  rejection up to 1.0, then starts again. Lines are deleted by index, so
+  lines with trailing whitespace are deleted too (they never were).
+  `ceil(r * n)` lines are drawn with replacement, `def`, `class` and import
+  lines are kept and comment lines are always removed. ILS and TS destroy
+  with `ini_ratio` and perturb after 10 iterations in a row without
+  improvement (ILS asks to modify the best solution so far, TS merges in a
+  tabu-table entry), instead of every 10th iteration.
+- **MoEH: code similarity compared characters, not programs.** The
+  code was passed to codebleu's syntax match as a bare string, where a list
+  of references is expected, so single characters were compared and the
+  similarity of real programs was about 0. Programs are now compared as a
+  whole, which changes MoEH's parent selection. The syntax match also uses
+  the installed `tree-sitter-python` grammar instead of downloading one at
+  first use (that failed without network access).
 
 ## v1.2.2 (2026-11-26)
 

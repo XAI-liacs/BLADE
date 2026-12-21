@@ -105,10 +105,15 @@ iohblade run
 
 .. code-block:: text
 
-   iohblade run [--set KEY=VALUE] [-v] [--dry-run] FILE
+   iohblade run [--set KEY=VALUE] [-v] [--dry-run] [--extend] FILE
 
 ``--dry-run``
    Only show the planned runs and what resuming would do.
+
+``--extend``
+   Continue recorded runs from their logs: finished runs are extended to a
+   larger ``budget`` and unfinished runs continue where they stopped. See
+   :ref:`extending-runs`.
 
 Running the same command again resumes: finished runs are skipped. A
 folder that holds runs of a different setup is not resumed (exit code 2).

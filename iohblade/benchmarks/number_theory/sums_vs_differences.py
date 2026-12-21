@@ -6,7 +6,10 @@ import numpy as np
 
 from iohblade.benchmarks.number_theory.number_theory_base import NumberTheoryBase
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -78,7 +81,7 @@ class SumDifference(NumberTheoryBase, Problem):
         self.format_prompt = self.make_format_prompt()
 
         self.minimisation = False
-        self.dependencies += []
+        self.dependencies += ["scipy>=1.10"]
 
     def evaluate(self, solution: Solution, explogger=None) -> Solution:
         """
@@ -93,11 +96,9 @@ class SumDifference(NumberTheoryBase, Problem):
 
         try:
             safe_globals = prepare_namespace(code, self.dependencies)
-            local_ns = {}
 
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, safe_globals, local_ns)
-            local_ns = clean_local_namespace(local_ns, safe_globals)
+            local_ns = run_as_module(compiled_code, safe_globals)
 
             cls = local_ns[name]
             U = []

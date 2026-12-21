@@ -114,7 +114,7 @@ class TabooTable:
 
     def get_distinct_entry(self, for_individual: Solution) -> Optional[TabooElement]:
         """
-        If avaialble, returns a taboo element, that has code not equal to `for_individual.code`.
+        If available, returns a taboo element, that has code not equal to `for_individual.code`.
 
         ## Args:
         `for_individual: Solution`: A solution instance for which a taboo element with different code is to be returned.
@@ -122,13 +122,11 @@ class TabooTable:
         ## Returns:
         `TabooElement?`: If a taboo element with distinct code entry compared to `for_individual` is present, return that TabooElement, or return None.
         """
-        print("---------Get distinct Entry-----------")
         filtered_list = [
             element
             for element in self.taboo_table
             if element.code != for_individual.code
         ]
-        print("Filtered list:", [element.code[:5] for element in filtered_list])
 
         return random.choice(filtered_list) if filtered_list else None
 

@@ -244,6 +244,9 @@ class ExperimentLogger:
         llm_name = llm_name.replace("/", "-").replace(":", "-")
 
         run_name = f"{method.name}-{llm_name}-{problem.name}-{seed}"
+        continued = self._continuable_dir(
+            self._get_run_entry(method.name, llm_name, problem.name, seed), budget
+        )
 
         self._before_open_run(run_name, method, problem, budget, seed)
 
@@ -252,6 +255,9 @@ class ExperimentLogger:
         )
 
         self.run_logger = self._create_run_logger(run_name, budget, progress_cb)
+        self.run_logger.replay_dir = None
+        if continued is not None:
+            self._reuse_run_dir(self.run_logger, continued)
         problem.set_logger(self.run_logger)
         with self._lock:
             entry = self._get_run_entry(method.name, llm_name, problem.name, seed)
@@ -269,8 +275,10 @@ class ExperimentLogger:
                 }
                 self.progress.setdefault("runs", []).append(entry)
 
+            if continued is not None:
+                self._record_extension(entry, budget)
             # If a previous attempt exists remove it
-            if (
+            elif (
                 entry.get("start_time")
                 and not entry.get("end_time")
                 and entry.get("log_dir")
@@ -293,6 +301,112 @@ class ExperimentLogger:
             entry.pop("failed_time", None)
             self._write_progress()
         return self.run_logger
+
+    # Extending runs ---------------------------------------------------
+
+    def needs_extension(self, method, llm_name, problem, seed, budget) -> bool:
+        """Whether a finished run is continued to a larger budget.
+
+        Only with ``extend`` on (see :class:`~iohblade.experiment.Experiment`)
+        and when the run's folder still holds its ``log.jsonl``.
+        """
+        entry = self._get_run_entry(method.name, llm_name, problem.name, seed)
+        return (
+            entry is not None
+            and bool(entry.get("end_time"))
+            and self._continuable_dir(entry, budget) is not None
+        )
+
+    def _continuable_dir(self, entry, budget):
+        """The folder of a started run that continues from its logs, or None.
+
+        With ``extend`` on, an unfinished run continues from its logs, and a
+        finished one when its recorded budget is smaller than ``budget``.
+        """
+        if not getattr(self, "extend", False) or not entry:
+            return None
+        if not entry.get("start_time") or not entry.get("log_dir"):
+            return None
+        if entry.get("end_time") and int(entry.get("budget") or 0) >= int(budget):
+            return None
+        folder = os.path.join(self.dirname, entry["log_dir"])
+        if not os.path.isfile(os.path.join(folder, "log.jsonl")):
+            return None
+        return folder
+
+    def _reuse_run_dir(self, run_logger, folder):
+        """Let ``run_logger`` write to the existing run folder ``folder``.
+
+        The logs of the run so far move to ``folder/before-extend-<k>/``;
+        the replay writes them again as the method repeats them (see
+        :mod:`iohblade.replay`).
+        """
+        fresh = run_logger.dirname
+        run_logger.dirname = folder
+        if os.path.abspath(fresh) != os.path.abspath(folder):
+            try:
+                os.rmdir(fresh)  # the empty folder the run logger created
+            except OSError:
+                pass
+        k = 1
+        while os.path.exists(os.path.join(folder, f"before-extend-{k}")):
+            k += 1
+        archive = os.path.join(folder, f"before-extend-{k}")
+        os.makedirs(archive)
+        for name in ("log.jsonl", "conversationlog.jsonl"):
+            path = os.path.join(folder, name)
+            if os.path.exists(path):
+                os.replace(path, os.path.join(archive, name))
+        run_logger.replay_dir = archive
+
+    def _record_extension(self, entry, budget):
+        """Note in the progress entry that the run continues from its logs.
+
+        For a finished run, its entry in ``experimentlog.jsonl`` is removed
+        (and kept in the archive folder): :meth:`add_run` writes the entry of
+        the extended run, which replaces it.
+        """
+        folder = os.path.join(self.dirname, entry["log_dir"])
+        if entry.get("end_time"):
+            self._drop_experiment_entry(entry["log_dir"], folder)
+        entry.setdefault("extensions", []).append(
+            {
+                "time": datetime.now().isoformat(),
+                "from_budget": entry.get("budget"),
+                "to_budget": int(budget),
+                "finished_before": bool(entry.get("end_time")),
+                "logged_evaluations": entry.get("evaluations", 0),
+            }
+        )
+        entry["evaluations"] = 0  # the replay counts them again
+        self.progress["end_time"] = None
+
+    def _drop_experiment_entry(self, log_dir, folder):
+        path = os.path.join(self.dirname, "experimentlog.jsonl")
+        if not os.path.isfile(path):
+            return
+        keep, dropped = [], []
+        for line in _jsonl_lines(path):
+            record = json.loads(line)
+            same = os.path.normpath(str(record.get("log_dir", ""))) == os.path.normpath(
+                log_dir
+            )
+            (dropped if same else keep).append(line)
+        if not dropped:
+            return
+        archive = sorted(
+            (d for d in os.listdir(folder) if d.startswith("before-extend-")),
+            key=lambda d: int(d.rsplit("-", 1)[1]),
+        )
+        if archive:
+            with open(
+                os.path.join(folder, archive[-1], "experimentlog-entry.jsonl"), "w"
+            ) as f:
+                f.write("\n".join(dropped) + "\n")
+        tmp = f"{path}.tmp"
+        with open(tmp, "w") as f:
+            f.write("".join(line + "\n" for line in keep))
+        os.replace(tmp, path)
 
     def add_run(
         self,

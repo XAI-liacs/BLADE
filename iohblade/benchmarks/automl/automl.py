@@ -25,6 +25,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OrdinalEncoder
 
 from iohblade.hpo import UNUSED_CONFIGSPACE_FEEDBACK, import_smac, run_smac
+from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 from iohblade.tabpfn_utils import VALID_TABPFN_MODES
@@ -537,19 +538,14 @@ class AutoML(Problem):
 
         _validate_generated_code_constraints(code, self.tabpfn_allowed_kwargs)
 
-        safe_globals = {
-            "sklearn": sklearn,
-            "math": math,
-            "random": random,
-            "np": np,
-            "pd": pd,
-        }
-        safe_globals = {k: v for k, v in safe_globals.items() if v is not None}
-
-        exec(code, safe_globals)
-        if name not in safe_globals:
+        # ``random`` was always available to the generated code here.
+        namespace = code_namespace(
+            code, self.dependencies, self.imports + "\nimport random\n"
+        )
+        run_as_module(code, namespace)
+        if name not in namespace:
             raise RuntimeError(f"Class '{name}' not found in generated code.")
-        return safe_globals[name]
+        return namespace[name]
 
     def _instantiate_algorithm(self, alg_cls, X_tr, y_tr, config_dict):
         try:

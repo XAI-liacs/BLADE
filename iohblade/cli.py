@@ -77,6 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Only show the planned runs; do not run anything.",
     )
+    p.add_argument(
+        "--extend",
+        action="store_true",
+        help="Continue recorded runs from their logs: extend finished runs to "
+        "a larger budget and continue unfinished ones. Logged LLM calls and "
+        "evaluations are replayed, so nothing is paid twice.",
+    )
 
     p = sub.add_parser(
         "check",
@@ -165,22 +172,23 @@ def _cmd_validate(args) -> int:
     return EXIT_OK
 
 
-def _resume_status(plan) -> list[str]:
+def _resume_status(plan, extend: bool = False) -> list[str]:
     """Lines describing what resuming in ``plan.output_dir`` would do."""
     from .config.record import resume_status
 
-    return resume_status(plan).summary()
+    return resume_status(plan, extend=extend).summary()
 
 
 def _cmd_run(args) -> int:
     plan = _load_plan(args)
+    extend = getattr(args, "extend", False)
     if args.dry_run:
         print(plan.summary())
-        print("\n".join(_resume_status(plan)))
+        print("\n".join(_resume_status(plan, extend)))
         return EXIT_OK
     from .envs import EnvironmentSetupError
 
-    experiment = plan.make_experiment()
+    experiment = plan.make_experiment(extend=extend)
     try:
         experiment()
     except EnvironmentSetupError as e:

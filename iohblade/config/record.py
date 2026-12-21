@@ -253,7 +253,13 @@ class ResumeStatus:
         finished: How many planned runs already finished.
         error: Why ``progress.json`` could not be read, if it could not.
         budget_changed: Started runs whose recorded budget differs from
-            the planned budget, as ``{run: (recorded, planned)}``.
+            the planned budget, as ``{run: (recorded, planned)}``. With
+            ``extend``, only runs whose planned budget is smaller.
+        extend: Whether runs are continued from their logs (``--extend``).
+        extended: With ``extend``, finished runs that are extended to a
+            larger budget, as ``{run: (recorded, planned)}``.
+        continued: With ``extend``, unfinished runs that continue from
+            their logs instead of starting again.
     """
 
     output_dir: Path
@@ -262,6 +268,9 @@ class ResumeStatus:
     finished: int = 0
     error: str | None = None
     budget_changed: dict[RunKey, tuple[Any, Any]] = field(default_factory=dict)
+    extend: bool = False
+    extended: dict[RunKey, tuple[Any, Any]] = field(default_factory=dict)
+    continued: int = 0
 
     @property
     def is_new(self) -> bool:
@@ -292,15 +301,34 @@ class ResumeStatus:
         if not self.compatible:
             return [f"Cannot resume: {self.mismatch_message()}"]
         n = len(self.planned)
+        skipped = self.finished - len(self.extended)
         lines = [
-            f"Resuming: {self.finished} of {n} runs already finished and "
-            f"will be skipped; {n - self.finished} will run."
+            (
+                f"Resuming: {self.finished} of {n} runs already finished and "
+                f"{skipped} of them will be skipped; {n - skipped} will run."
+                if self.extended
+                else f"Resuming: {self.finished} of {n} runs already finished and "
+                f"will be skipped; {n - self.finished} will run."
+            )
         ]
         if self.added:
             lines.append(
                 f"Of these, {len(self.added)} are new in this configuration "
                 f"and will be added to the experiment: {_listing(self.added)}."
             )
+        if self.extended:
+            lines.append(
+                f"Extending {len(self.extended)} finished run(s) to a larger "
+                f"budget: {_listing(self.extended)}."
+            )
+        if self.continued:
+            lines.append(
+                f"{self.continued} unfinished run(s) continue from their logs."
+            )
+        if self.extended or self.continued:
+            from ..replay import REPLAY_WARNING
+
+            lines.append(f"Warning: {REPLAY_WARNING}")
         return lines
 
     def mismatch_message(self) -> str:
@@ -347,6 +375,11 @@ class ResumeStatus:
         if len(changes) > 5:
             listed += f"; ... ({len(changes) - 5} more)"
         lines = [f"Budget changed for {len(changes)} started run(s): {listed}."]
+        if self.extend:
+            lines[0] = (
+                f"Budget smaller than recorded for {len(changes)} started "
+                f"run(s): {listed}. --extend can only make runs longer."
+            )
         if header:
             lines.insert(
                 0,
@@ -358,7 +391,13 @@ class ResumeStatus:
                 "Either use a new output directory (change "
                 "experiment.output_dir, e.g. --set "
                 "experiment.output_dir=results/trial), or restore the "
-                "previous budget to resume."
+                "previous budget to resume"
+                + (
+                    "."
+                    if self.extend
+                    else " (or run with --extend to continue the runs to the "
+                    "larger budget)."
+                )
             )
         return "\n    ".join(lines)
 
@@ -373,12 +412,17 @@ def _progress_runs(path: Path) -> list[dict]:
     return [r for r in runs if isinstance(r, dict)]
 
 
-def resume_status(plan: "ExperimentPlan", output_dir=None) -> ResumeStatus:
+def resume_status(
+    plan: "ExperimentPlan", output_dir=None, extend: bool = False
+) -> ResumeStatus:
     """Compare the plan with the progress recorded in its output directory.
 
     Args:
         plan: The plan to run.
         output_dir: The results directory (default: ``plan.output_dir``).
+        extend: Whether recorded runs are continued from their logs
+            (``iohblade run --extend``): a larger budget than the recorded
+            one is then allowed.
 
     Returns:
         ResumeStatus: What resuming would do; nothing is written.
@@ -392,7 +436,9 @@ def resume_status(plan: "ExperimentPlan", output_dir=None) -> ResumeStatus:
         for p in plan.problems
         for s in plan.seeds
     ]
-    status = ResumeStatus(output_dir, {_identity(*run) for run in planned_runs})
+    status = ResumeStatus(
+        output_dir, {_identity(*run) for run in planned_runs}, extend=extend
+    )
     path = output_dir / "progress.json"
     if not path.is_file():
         return status
@@ -422,7 +468,16 @@ def resume_status(plan: "ExperimentPlan", output_dir=None) -> ResumeStatus:
     for run in runs:
         key = _identity_of(run, with_llm)
         old, new = run.get("budget"), planned_budget.get(key)
-        if run.get("start_time") and None not in (old, new) and old != new:
+        if not run.get("start_time") or key not in planned_budget:
+            continue
+        if extend:
+            if None not in (old, new) and new < old:
+                status.budget_changed[key] = (old, new)
+            elif not run.get("end_time"):
+                status.continued += 1
+            elif None not in (old, new) and new > old:
+                status.extended[key] = (old, new)
+        elif None not in (old, new) and old != new:
             status.budget_changed[key] = (old, new)
     for method in plan.methods:
         llm = ExperimentLogger._get_clean_llm_model_name(None, method.llm)

@@ -21,19 +21,7 @@ def _without_xgboost(monkeypatch):
     )
 
 
-def test_llamea_works_without_xgboost(monkeypatch):
-    _without_xgboost(monkeypatch)
-    method = LLaMEA(Dummy_LLM("d"), budget=2)
-    assert "feature_guided_mutation" not in method.kwargs
-
-
-def test_feature_guided_mutation_without_xgboost_fails_early(monkeypatch):
-    _without_xgboost(monkeypatch)
-    with pytest.raises(ImportError, match="--group feature-guidance"):
-        LLaMEA(Dummy_LLM("d"), budget=2, feature_guided_mutation=True)
-
-
-def test_feature_guided_mutation_with_xgboost(monkeypatch):
+def test_feature_guided_mutation_needs_xgboost(monkeypatch):
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
@@ -43,6 +31,12 @@ def test_feature_guided_mutation_with_xgboost(monkeypatch):
     )
     method = LLaMEA(Dummy_LLM("d"), budget=2, feature_guided_mutation=True)
     assert method.kwargs["feature_guided_mutation"] is True
+
+    _without_xgboost(monkeypatch)
+    method = LLaMEA(Dummy_LLM("d"), budget=2)  # works without xgboost
+    assert "feature_guided_mutation" not in method.kwargs
+    with pytest.raises(ImportError, match="--group feature-guidance"):
+        LLaMEA(Dummy_LLM("d"), budget=2, feature_guided_mutation=True)
 
 
 def test_validate_reports_missing_xgboost(monkeypatch, tmp_path):

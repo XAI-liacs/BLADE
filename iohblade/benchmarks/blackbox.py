@@ -22,13 +22,47 @@ from typing import Any
 import numpy as np
 
 
+class Bounds:
+    """Box bounds of a :class:`BlackBoxFunction`.
+
+    ``lb`` and ``ub`` are numpy arrays of shape ``(dim,)``. The object is
+    also a sequence of ``(lower, upper)`` pairs, one per variable, which is
+    the form ``scipy.optimize`` and many hand-written optimisers expect:
+    ``len(bounds) == dim``, ``bounds[i] == (lb[i], ub[i])``, and
+    ``minimize(..., bounds=func.bounds)`` or ``list(func.bounds)`` work
+    without converting it first.
+    """
+
+    __slots__ = ("lb", "ub")
+
+    def __init__(self, lb, ub):
+        self.lb = np.array(lb, dtype=float)
+        self.ub = np.array(ub, dtype=float)
+
+    def __len__(self) -> int:
+        return len(self.lb)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return [self[j] for j in range(len(self))[i]]
+        return (float(self.lb[i]), float(self.ub[i]))
+
+    def __iter__(self):
+        return (self[i] for i in range(len(self)))
+
+    def __repr__(self) -> str:
+        return f"Bounds(lb={self.lb!r}, ub={self.ub!r})"
+
+
 class BlackBoxFunction:
     """Callable black-box view of an IOH problem.
 
     Attributes available to the algorithm:
 
     * ``func(x)``: evaluate ``x`` (counts towards the budget).
-    * ``func.bounds.lb`` / ``func.bounds.ub``: lower and upper bounds (copies).
+    * ``func.bounds.lb`` / ``func.bounds.ub``: lower and upper bounds (copies);
+      ``func.bounds`` is also a sequence of ``(lower, upper)`` pairs
+      (:class:`Bounds`).
     * ``func.meta_data.n_variables``: the dimension;
       ``func.meta_data.optimization_type``: minimisation or maximisation.
     * ``func.state.evaluations`` and ``func.state.current_best`` (with
@@ -56,10 +90,7 @@ class BlackBoxFunction:
 
         self._evaluate = evaluate
         self._progress = progress
-        self.bounds = SimpleNamespace(
-            lb=np.array(problem.bounds.lb, dtype=float),
-            ub=np.array(problem.bounds.ub, dtype=float),
-        )
+        self.bounds = Bounds(problem.bounds.lb, problem.bounds.ub)
         self.meta_data = SimpleNamespace(
             n_variables=problem.meta_data.n_variables,
             optimization_type=problem.meta_data.optimization_type,

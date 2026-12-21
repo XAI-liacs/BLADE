@@ -47,6 +47,17 @@ budget for every method.
 
       Web app, convergence plots, code evolution and tables.
 
+.. grid:: 1
+   :gutter: 3
+
+   .. grid-item-card:: :octicon:`trophy` Leaderboard
+      :link: leaderboard
+      :link-type: doc
+
+      How the built-in methods compare on the 28 problems of the ``default``
+      suite, with the same LLM and budget: rankings, convergence curves and
+      the best algorithms found.
+
 Quick start
 -----------
 
@@ -102,6 +113,12 @@ If you use BLADE in your research, please cite the
    Installation
    Quickstart
    videos
+
+.. toctree::
+   :hidden:
+   :caption: Results
+
+   leaderboard
 
 .. toctree::
    :hidden:

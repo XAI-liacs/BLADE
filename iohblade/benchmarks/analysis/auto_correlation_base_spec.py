@@ -5,7 +5,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 
 """
     Autocorrelation measures how similar a signal is to a shifted version of itself.
@@ -76,6 +76,22 @@ class AutoCorrBaseSpec:
         self.dx = (2 * self.L) / self.n_bins  # Δx = 0.5 / N
         self.best_known = best_known
 
+    @staticmethod
+    def _rescaled(f: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Return ``f / max|f|``.
+
+        All three ratios are scale invariant, so this leaves the score of a
+        normal input unchanged. Without it, a function with tiny values
+        (around 1e-162) makes ``f * f`` underflow and scores far too well.
+
+        Raises:
+            ValueError: If ``f`` is zero everywhere.
+        """
+        peak = float(np.max(np.abs(f)))
+        if peak == 0.0:
+            raise ValueError("f must not be zero everywhere")
+        return f / peak
+
     def __repr__(self):
         return f"Auto-Correlation Base Class for {self.task_name}, with discretisation level of {self.n_bins}; require non-negative set to {self.require_non_negative}."
 
@@ -145,14 +161,13 @@ Give an excellent and novel algorithm to solve this task and also give it a one-
     def _get_time_series(
         self, code, name
     ) -> tuple[NDArray[np.float64], Optional[Exception]]:
-        local_parameters = {}
 
         allowed = ["numpy", "scipy"]
 
         try:
             global_parameters = prepare_namespace(code, allowed)
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, global_parameters, local_parameters)
+            local_parameters = run_as_module(compiled_code, global_parameters)
             cls = local_parameters[name]
             if self.best_solution is not None:
                 # Seed the candidate with the best known configuration (the
