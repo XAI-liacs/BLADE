@@ -48,14 +48,17 @@ fairly.
        `paper <https://arxiv.org/abs/2509.19349>`__
    * - **LHNS**
      - ``lhns``
-     - LLM-driven heuristic neighbourhood search: destroy and repair parts
-       of the best code, accepted by simulated annealing.
+     - LLM-driven heuristic neighbourhood search: delete lines of the
+       current code and let the LLM repair it; simulated annealing
+       accepts the result. Variants ``vns`` (the share of deleted lines
+       grows while candidates are rejected), ``ils`` and ``ts``.
      - `code <https://github.com/Acquent0/LHNS>`__,
        `paper <https://ieeexplore.ieee.org/abstract/document/11043025>`__
    * - **MCTS-AHD**
      - ``mcts_ahd``
      - Monte Carlo tree search over algorithms, so that weaker branches
-       can still be explored.
+       can still be explored; progressive widening adds new branches as
+       nodes are visited more often.
      - `code <https://github.com/zz1358m/MCTS-AHD-master/tree/main>`__,
        `paper <https://arxiv.org/abs/2501.08603>`__
    * - **MoEH**
@@ -110,6 +113,11 @@ Comparing fairly
   noisy, and one run says little.
 - **Same LLM.** Compare methods with the same LLM, or compare LLMs with the
   same method, not both at once.
+- **LLM calls.** ``budget`` counts evaluated algorithms, not LLM calls.
+  LLaMEA's static check (on by default) can spend extra LLM calls on
+  repairing code before it is evaluated, and some methods query the LLM for
+  other purposes (reflections, thoughts); compare the LLM cost of the runs
+  as well. ``static_check: null`` turns LLaMEA's check off.
 - **Baseline.** Include ``random_search``. A method that does not beat it
   with the same budget is not using the feedback.
 

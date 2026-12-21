@@ -17,7 +17,7 @@ class Prompt:
 
     def get_prompt_o_index(self, individual: Solution) -> str:
         return f"""I have one algorithm with its code as follows.\\
-Algorithm description: " + {individual.description}\\
+Algorithm description: {individual.description}\\
 Code:\n
 {individual.code}\\
 Modify the provided algorithm to improve its performance, where you can determine the degree of modification needed.\\

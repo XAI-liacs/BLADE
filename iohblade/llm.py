@@ -4,6 +4,7 @@ LLM modules to connect to different LLM providers. Also extracts code, name and 
 
 import copy
 import importlib
+import inspect
 import logging
 import random
 import re
@@ -57,6 +58,7 @@ from .llm_costs import (
     ollama_usage,
     openai_usage,
 )
+from .replay import ReplayedLLMError
 from .solution import Solution
 from .utils import NoCodeException
 
@@ -351,6 +353,17 @@ class LLM(ABC):
         ):
             return "Budget exhausted."
 
+        replay = getattr(self, "_replay", None)
+        if replay is not None:  # an extended run repeats its logged calls
+            try:
+                replayed, message = replay.llm_response(session)
+            except ReplayedLLMError:
+                self._skip_query()
+                raise
+            if replayed:
+                self._skip_query()
+                return message
+
         self.last_usage = None
         try:
             message = self._query(session, **kwargs) if kwargs else self._query(session)
@@ -363,6 +376,62 @@ class LLM(ABC):
             self._log_call(session, message)
 
         return message
+
+    def _skip_query(self) -> None:
+        """Side effects of a query that a replayed call still needs.
+
+        A replayed call does not reach ``_query``; an LLM whose ``_query``
+        draws random numbers overrides this, so the random stream of an
+        extended run stays the same as in the logged run.
+        """
+
+    def accepts_temperature(self) -> bool:
+        """Whether ``query`` can pass a per-call ``temperature`` to the provider.
+
+        True when the provider's ``_query`` takes a ``temperature`` argument
+        or arbitrary keyword arguments (OpenAI-compatible, DeepSeek, Gemini,
+        Ollama); for a ``Multi_LLM`` only when all its LLMs do.
+
+        Returns:
+            bool: True if a per-call temperature reaches the provider.
+        """
+        try:
+            params = inspect.signature(self._query).parameters.values()
+        except (TypeError, ValueError):
+            return False
+        return any(
+            p.name == "temperature" or p.kind is inspect.Parameter.VAR_KEYWORD
+            for p in params
+        )
+
+    def query_at_temperature(self, session: list, temperature: float | None):
+        """Query with a per-call sampling temperature, where supported.
+
+        Methods such as ReEvo and ShinkaEvolve ask for a different temperature
+        for some calls. The temperature is passed on when the provider accepts
+        it (see :meth:`accepts_temperature`); otherwise the LLM's own setting
+        is used and a warning is given once.
+
+        Args:
+            session: The messages to send.
+            temperature: The temperature for this call, or None for the
+                LLM's own setting.
+
+        Returns:
+            str: The text of the response.
+        """
+        if temperature is None or temperature == getattr(self, "temperature", None):
+            return self.query(session)
+        if not self.accepts_temperature():
+            if not getattr(self, "_warned_temperature", False):
+                self._warned_temperature = True
+                warnings.warn(
+                    f"{type(self).__name__} does not take a per-call "
+                    f"temperature; requested {temperature} is ignored.",
+                    stacklevel=2,
+                )
+            return self.query(session)
+        return self.query(session, temperature=temperature)
 
     def _log_call(self, session: list, message: str | None):
         """Log the prompt and the response of one call with tokens and cost.
@@ -605,6 +674,9 @@ class Multi_LLM(LLM):
         for llm in self.llms:
             llm.set_logger(logger)
 
+    def _skip_query(self) -> None:
+        self._pick_llm()  # the logged call drew its LLM
+
     def _query(self, session_messages, **kwargs):
         llm = self._pick_llm()
         llm.last_usage = None
@@ -612,6 +684,9 @@ class Multi_LLM(LLM):
             return llm._query(session_messages, **kwargs)
         finally:
             self.last_usage = getattr(llm, "last_usage", None)
+
+    def accepts_temperature(self) -> bool:
+        return all(llm.accepts_temperature() for llm in self.llms)
 
     def get_config(self) -> list[dict[str, Any]]:
         config_data = []
@@ -713,7 +788,10 @@ class OpenAI_LLM(LLM):
                     **options,
                 )
                 self.last_usage = openai_usage(response)
-                return response.choices[0].message.content
+                # A reasoning model that spends all its output tokens on
+                # reasoning returns no answer text (content None): an empty
+                # reply, so the candidate fails (no code) instead of the run.
+                return response.choices[0].message.content or ""
 
             except openai.RateLimitError as err:
                 attempt += 1
@@ -1139,7 +1217,7 @@ class Claude_LLM(LLM):
         llm_config["effort"] = self.effort
         llm_config["fallbacks"] = self.fallbacks
 
-        config = {"model": self.model, "config": llm_config}
+        config = {"model": self.model, "config": llm_config, "hardware": {}}
         return [config]
 
 

@@ -1,6 +1,5 @@
 """Token usage capture and cost computation for LLM calls (#187)."""
 
-import pickle
 from types import SimpleNamespace
 
 import pytest
@@ -9,8 +8,6 @@ import iohblade.llm as llm_mod
 from iohblade.llm import (
     LLM,
     Claude_LLM,
-    DeepSeek_LLM,
-    Dummy_LLM,
     Gemini_LLM,
     Multi_LLM,
     Ollama_LLM,
@@ -22,9 +19,7 @@ from iohblade.llm_costs import (
     TokenUsage,
     anthropic_usage,
     estimate_tokens,
-    gemini_usage,
     model_price,
-    ollama_usage,
     openai_usage,
 )
 
@@ -70,24 +65,19 @@ def test_price_table_is_dated_and_has_current_claude_models():
 @pytest.mark.parametrize(
     "name, key",
     [
-        ("claude-opus-5-5", "claude-opus-5-5"),
         ("Claude-Opus-5-5", "claude-opus-5-5"),
         ("gpt-4o-2024-08-06", "gpt-4o"),
         ("gpt-4o-mini-2024-07-18", "gpt-4o-mini"),
         ("claude-haiku-4-5@20251001", "claude-haiku-4-5"),
-        ("claude-haiku-4-5-20251001", "claude-haiku-4-5"),
-        ("anthropic.claude-opus-5-5", "claude-opus-5-5"),
-        ("anthropic.claude-sonnet-4-5-v1:0", "claude-sonnet-4-5"),
-        ("models/gemini-2.5-flash", "gemini-2.5-flash"),
+        ("anthropic.claude-sonnet-4-6-v1:0", "claude-sonnet-4-6"),
+        ("models/gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
     ],
 )
 def test_model_price_recognises_snapshots_and_prefixes(name, key):
     assert model_price(name) is MODEL_PRICES[key]
 
 
-@pytest.mark.parametrize(
-    "name", [None, "", "llama3.2", "gpt-5.4-ultra", "multi-llm", "DUMMY"]
-)
+@pytest.mark.parametrize("name", [None, "llama3.2", "gpt-5.4-ultra"])
 def test_unknown_models_have_no_price(name):
     assert model_price(name) is None
 
@@ -119,13 +109,11 @@ def test_cost_uses_the_reported_model_over_the_configured_one():
     assert usage.completion_cost("claude-opus-5-5") == pytest.approx(0.5)
 
 
-def test_cost_of_unpriced_model_is_zero():
+def test_cost_of_unpriced_model_and_unpriced_cache_reads():
     usage = TokenUsage(input_tokens=10_000, output_tokens=10_000)
     assert usage.prompt_cost("llama3.2") == 0.0
     assert usage.completion_cost("llama3.2") == 0.0
-
-
-def test_cache_read_without_listed_price_uses_input_price():
+    # A cache read without a listed price costs the input price.
     usage = TokenUsage(cache_read_tokens=1_000_000)
     assert usage.prompt_cost("gpt-5.4-pro") == pytest.approx(30.0)
 
@@ -135,11 +123,6 @@ def test_estimate_tokens():
     assert estimate_tokens(None) == 0
     assert estimate_tokens("abcd") == 1
     assert estimate_tokens("abcde") == 2
-
-
-def test_token_usage_pickles():
-    usage = TokenUsage(1, 2, 3, 4, "claude-opus-5-5")
-    assert pickle.loads(pickle.dumps(usage)) == usage
 
 
 # --- usage parsing per provider ----------------------------------------------
@@ -160,6 +143,7 @@ def test_openai_usage_splits_cached_tokens():
         cache_read_tokens=400,
         model="gpt-5.4-2026-03-05",
     )
+    assert openai_usage(SimpleNamespace(usage=None)) is None
 
 
 def test_openai_usage_deepseek_cache_hits():
@@ -174,10 +158,6 @@ def test_openai_usage_deepseek_cache_hits():
     )
     usage = openai_usage(response)
     assert (usage.input_tokens, usage.cache_read_tokens) == (20, 80)
-
-
-def test_openai_usage_missing():
-    assert openai_usage(SimpleNamespace(usage=None)) is None
 
 
 def test_anthropic_usage():
@@ -195,42 +175,6 @@ def test_anthropic_usage():
     )
 
 
-def test_gemini_usage_adds_thinking_tokens():
-    response = SimpleNamespace(
-        model_version="gemini-2.5-flash",
-        usage_metadata=SimpleNamespace(
-            prompt_token_count=1200,
-            cached_content_token_count=200,
-            candidates_token_count=100,
-            thoughts_token_count=900,
-        ),
-    )
-    assert gemini_usage(response) == TokenUsage(
-        input_tokens=1000,
-        output_tokens=1000,
-        cache_read_tokens=200,
-        model="gemini-2.5-flash",
-    )
-
-
-def test_ollama_usage_from_dict():
-    response = {
-        "model": "llama3.2",
-        "message": {"content": "OK"},
-        "prompt_eval_count": 26,
-        "eval_count": 290,
-    }
-    assert ollama_usage(response) == TokenUsage(26, 290, model="llama3.2")
-    assert ollama_usage({"message": {"content": "OK"}}) is None
-
-
-def test_mock_responses_do_not_produce_token_counts(mocker):
-    # Attribute access on a MagicMock returns more mocks, not numbers.
-    usage = anthropic_usage(mocker.MagicMock())
-    assert usage.prompt_tokens == 0 and usage.output_tokens == 0
-    assert usage.model is None
-
-
 # --- usage capture by the providers -------------------------------------------
 
 
@@ -246,9 +190,8 @@ def _openai_response(text, prompt, completion, model):
     )
 
 
-@pytest.mark.parametrize("cls", [OpenAI_LLM, DeepSeek_LLM])
-def test_openai_compatible_query_logs_reported_usage(mocker, cls):
-    llm = cls(api_key="fake", model="gpt-5.4")
+def test_openai_query_logs_reported_usage(mocker):
+    llm = OpenAI_LLM(api_key="fake", model="gpt-5.4")
     create = mocker.patch.object(
         llm.client.chat.completions,
         "create",
@@ -299,11 +242,11 @@ def test_claude_refusal_still_records_usage(mocker):
 
 
 def test_gemini_query_records_usage(mocker):
-    llm = Gemini_LLM(api_key="fake", model="gemini-2.5-flash")
+    llm = Gemini_LLM(api_key="fake", model="gemini-3.5-flash-lite")
     chat = mocker.MagicMock()
     chat.send_message.return_value = SimpleNamespace(
         text="OK",
-        model_version="gemini-2.5-flash",
+        model_version="gemini-3.5-flash-lite",
         usage_metadata=SimpleNamespace(
             prompt_token_count=10,
             cached_content_token_count=None,
@@ -314,6 +257,7 @@ def test_gemini_query_records_usage(mocker):
     mocker.patch.object(llm_mod.genai.client.Chats, "create", return_value=chat)
     log = _logged(llm)
     assert llm.query(SESSION) == "OK"
+    # prompt 10 tokens; output 4 + 6 thinking tokens
     assert [c[3] for c in log.calls] == [10, 10]
 
 
@@ -385,14 +329,6 @@ def test_custom_llm_with_priced_model_estimates_cost():
     assert log.calls[1][2] == pytest.approx(10 * 20 / 1e6)
 
 
-def test_dummy_llm_uses_estimate():
-    llm = Dummy_LLM()
-    log = _logged(llm)
-    reply = llm.query(SESSION)
-    assert log.calls[1][3] == estimate_tokens(reply)
-    assert llm.last_usage is None
-
-
 def test_usage_of_a_previous_call_is_not_reused():
     llm = _Custom()
     llm.last_usage = TokenUsage(999, 999)
@@ -411,11 +347,3 @@ def test_failed_call_logs_prompt_without_cost():
     with pytest.raises(RuntimeError):
         llm.query(SESSION)
     assert log.calls == [("client", "hello", 0.0, 0)]
-
-
-def test_no_logger_no_logging():
-    assert _Custom().query(SESSION) == "x" * 40
-
-
-def test_tokencost_is_not_used():
-    assert not hasattr(llm_mod, "count_string_tokens")

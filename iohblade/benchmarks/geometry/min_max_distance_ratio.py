@@ -5,7 +5,11 @@ from typing import Any
 import numpy as np
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 
 
@@ -13,7 +17,7 @@ class MinMaxMinDistanceRatio(Problem):
     """
     Minimize (max_pairwise_distance / min_pairwise_distance)^2 for n points in R^d.
     We operate on squared distances to match the paper's reporting; score = ratio^2.
-    Best Known Score is: 12.889266112 for 16 points in 2D and 4.165849767 for 14 points in 3D.
+    Best Known Score is: 12.8892299077 for 16 points in 2D (EinsteinArena, Mar 2026; AlphaEvolve 12.889266112) and 4.165849767 for 14 points in 3D.
     """
 
     def __init__(
@@ -141,11 +145,9 @@ one-line description, describing the main idea. Give the response in the format:
         code = solution.code
         name = solution.name if solution.name else "MinMaxDistanceSolver"
         try:
-            local_ns = {}
             safe = prepare_namespace(code, self.dependencies)
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, safe, local_ns)
-
+            local_ns = run_as_module(compiled_code, safe)
             cls = local_ns[name]
             if self.best_solution is not None:
                 P = cls(self.n_points, self.dim, self.best_solution)()

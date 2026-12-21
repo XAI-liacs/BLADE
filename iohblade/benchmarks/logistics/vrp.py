@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -36,6 +36,7 @@ class VehicleRoutingProblem(Problem):
         self._readfile(benchmark_id)
 
         Problem.__init__(self, name=f"CVRP-{self.benchmark}", eval_timeout=eval_timeout)
+        self.dependencies += ["scipy>=1.10"]
 
         self.task_prompt = textwrap.dedent("""
 Write a python class with function `__call__`, that generate a solution for Capacitated Vehicle Routing Problem.
@@ -186,11 +187,9 @@ one-line description, describing the main idea. Give the response in the format:
         name = solution.name
         code = solution.code
         try:
-            local_ns = {}
             global_ns = prepare_namespace(code, self.dependencies)
             compiled_code = compile(code, name, "exec")
-            exec(compiled_code, global_ns, local_ns)
-
+            local_ns = run_as_module(compiled_code, global_ns)
             cls = local_ns[name]
             paths = cls(
                 self.depot.vectorise(),

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 #: Date on which the prices below were checked against the providers'
 #: pricing pages.
-PRICES_CHECKED = "2026-11-26"
+PRICES_CHECKED = "2026-12-03"
 
 
 @dataclass(frozen=True)
@@ -54,8 +54,11 @@ def _claude(input: float, output: float, cache_read: float | None = None):
 MODEL_PRICES: dict[str, ModelPrice] = {
     # Anthropic, https://platform.claude.com/docs/en/about-claude/pricing
     "claude-fable-5-2": _claude(8.0, 40.0, 0.20),
-    "claude-fable-5-1": _claude(10.0, 50.0),
+    "claude-fable-5-1": _claude(10.0, 50.0, 0.25),
     "claude-fable-5": _claude(10.0, 50.0),
+    "claude-mythos-5-2": _claude(8.0, 40.0, 0.20),
+    "claude-mythos-5-1": _claude(10.0, 50.0, 0.25),
+    "claude-mythos-5": _claude(10.0, 50.0),
     "claude-opus-5-5": _claude(4.0, 20.0, 0.20),
     "claude-opus-5": _claude(5.0, 25.0),
     "claude-opus-4-8": _claude(5.0, 25.0),
@@ -64,7 +67,6 @@ MODEL_PRICES: dict[str, ModelPrice] = {
     "claude-sonnet-5-5": _claude(2.0, 10.0, 0.10),
     "claude-sonnet-5": _claude(2.0, 10.0),
     "claude-sonnet-4-6": _claude(3.0, 15.0),
-    "claude-sonnet-4-5": _claude(3.0, 15.0),
     "claude-haiku-5-5": _claude(0.10, 0.50),
     "claude-haiku-4-5": _claude(1.0, 5.0),
     # OpenAI, https://developers.openai.com/api/docs/pricing
@@ -75,7 +77,7 @@ MODEL_PRICES: dict[str, ModelPrice] = {
     "gpt-6-astra": ModelPrice(10.0, 50.0, 1.0),
     "gpt-6-sol": ModelPrice(2.0, 10.0, 0.20),
     "gpt-6-luna": ModelPrice(0.10, 0.50, 0.01),
-    "gpt-5.6-sol": ModelPrice(4.0, 20.0, 0.40),
+    "gpt-5.6-sol": ModelPrice(5.0, 30.0, 0.50),
     "gpt-5.6-terra": ModelPrice(2.0, 12.0, 0.20),
     "gpt-5.6-luna": ModelPrice(0.20, 1.20, 0.02),
     "gpt-5.5": ModelPrice(5.0, 30.0, 0.50),
@@ -99,8 +101,8 @@ MODEL_PRICES: dict[str, ModelPrice] = {
     "o3-pro": ModelPrice(20.0, 80.0),
     # Google, https://ai.google.dev/gemini-api/docs/pricing (paid tier,
     # text input, prompts up to 200k tokens; output includes thinking)
-    "gemini-4-carbon": ModelPrice(2.0, 10.0, 0.10),
-    "gemini-4-argon": ModelPrice(2.0, 10.0, 0.10),
+    "gemini-4-carbon": ModelPrice(4.0, 20.0, 0.20),
+    "gemini-4-argon": ModelPrice(4.0, 20.0, 0.20),
     "gemini-4-neon": ModelPrice(3.0, 15.0, 0.15),
     "gemini-4-hydrogen": ModelPrice(1.50, 7.50, 0.075),
     "gemini-3.8-flash": ModelPrice(0.75, 3.75, 0.075),
@@ -109,8 +111,6 @@ MODEL_PRICES: dict[str, ModelPrice] = {
     "gemini-3.1-pro-preview": ModelPrice(2.0, 12.0, 0.20),
     "gemini-3.1-flash-lite": ModelPrice(0.25, 1.50, 0.025),
     "gemini-3-flash-preview": ModelPrice(0.50, 3.0, 0.05),
-    "gemini-2.5-pro": ModelPrice(1.25, 10.0, 0.125),
-    "gemini-2.5-flash": ModelPrice(0.30, 2.50, 0.03),
     "gemini-2.5-flash-lite": ModelPrice(0.10, 0.40, 0.01),
     # DeepSeek, https://api-docs.deepseek.com/quick_start/pricing (peak
     # rates; off-peak requests cost half)

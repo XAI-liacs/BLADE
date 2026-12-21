@@ -2,25 +2,14 @@ from iohblade.methods.moeh_method.population import Population
 from iohblade.solution import Solution
 
 
-def test_population_accepts_valid_solution():
-    s = Solution()
-
-    s.set_scores(0.72, "Scored 0.72, best known solution is 0.912.")
-
+def test_population_accepts_only_valid_solutions():
     p = Population(10, True)
-    p.append(s)
-
-    assert len(p) == 1
-
-
-def test_population_rejects_invalid_solution():
-    s = Solution()
-
-    p = Population(10, True)
-
-    p.append(s)
-
+    p.append(Solution())  # not evaluated
     assert len(p) == 0
+    s = Solution()
+    s.set_scores(0.72, "Scored 0.72, best known solution is 0.912.")
+    p.append(s)
+    assert len(p) == 1
 
 
 def test_population_selection_matrix():

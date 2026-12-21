@@ -10,7 +10,11 @@ from typing import Any
 import numpy as np
 
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -23,7 +27,9 @@ class ErdosMinOverlap(Problem):
         * Bounds: f(x), g(x) ∈ [0,1] for all x ∈ [-1,1]
     Optimisation;
         * Minimise superposition of x in [-2, 2], over f(t)g(x+t).
-        * Alpha evolve: C_5 ≤ 0.380924 (previous best: 0.380927).
+        * Best known: C_5 ≤ 0.3808586 (EinsteinArena, Aug 2026, 3,584 cells;
+          independently replayed, Tao's optimizationproblems constant 1b).
+          AlphaEvolve 0.380924, previously 0.380927.
 
     A candidate returns the heights of a step function f on N equal bins of
     [-1, 1] (dx = 2/N). Any length 1 <= N <= ``max_bins`` is accepted;
@@ -36,7 +42,7 @@ class ErdosMinOverlap(Problem):
         task_name="erdos_min_overlap",
         n_bins: int = 800,
         tolerance=1e-6,
-        best_known=0.380924,
+        best_known=0.3808586,
         best_solution: list[float] | None = None,
         max_bins: int = 100_000,
         eval_timeout: int = 600,
@@ -144,14 +150,12 @@ Give an excellent and novel algorithm to solve this task and also give it a one-
         return max(0.0, dx * float(np.max(corr)))
 
     def evaluate(self, solution: Solution, explogger=None):
-        local_ns = {}
         code = solution.code
         name = solution.name if solution.name else "StepFunctionCandidate"
         try:
             safe_globals = prepare_namespace(code, self.dependencies)
             compiled = compile(code, filename=name, mode="exec")
-            exec(compiled, safe_globals, local_ns)
-
+            local_ns = run_as_module(compiled, safe_globals)
             cls = local_ns[name]
 
             if self.best_solution is not None:

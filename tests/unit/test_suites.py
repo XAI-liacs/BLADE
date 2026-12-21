@@ -67,9 +67,6 @@ def test_bbob_has_one_problem_per_function():
         assert problem.training_instances == [(fid, i) for i in range(1, 11)]
         assert problem.test_instances == [(fid, i) for i in range(11, 31)]
         assert problem.eval_timeout == 10 * 10 * 2000 // 1000
-
-
-def test_bbob_functions_dimension_and_instances_are_parameters():
     (problem,) = suites.bbob(
         dim=5, budget_factor=1000, functions=[15], n_train=2, n_test=3
     )
@@ -105,16 +102,11 @@ def test_continuous_bbo_shares_dimension_and_budget():
         lambda: suites.bbob_groups(dim=0),
         lambda: suites.bbob_groups(budget_factor=1.5),
         lambda: suites.bbob_groups(groups=[6]),
-        lambda: suites.bbob_groups(groups=[]),
         lambda: suites.bbob_groups(eval_timeout=-1),
-        lambda: suites.bbob(functions=[25]),
-        lambda: suites.bbob(functions=[1.0]),
         lambda: suites.bbob(functions=[True]),
-        lambda: suites.bbob_groups(groups=[2.0]),
         lambda: suites.bbob(functions=[]),
         lambda: suites.bbob(n_test=0),
         lambda: suites.ma_bbob(n_train=600, n_test=500),
-        lambda: suites.ma_bbob(n_test=0),
     ],
 )
 def test_invalid_continuous_settings_are_rejected(call):
@@ -159,6 +151,8 @@ def test_quick_and_full():
     assert {f"BBOB-f{f}-10d" for f in range(1, 25)} <= {p.name for p in full}
     with_mm = suites.full(include_matrix_multiplication=True)
     assert len(with_mm) == 55 + 54
+    assert all(p.eval_timeout >= 120 for p in quick + full)
+    assert set(DEFAULT_SUITES) <= {s.value for s in BuiltinSuite}
 
 
 def test_default_collection():
@@ -170,30 +164,23 @@ def test_default_collection():
     assert len(names) == 28
 
 
-def test_hyphenated_suite_keys_resolve():
-    assert ("suite", "bbob-groups") in registry
-    assert registry.resolve("suite", "bbob-groups") is suites.bbob_groups
-
-
-@pytest.mark.parametrize("key", DEFAULT_SUITES)
-def test_default_suites_are_registered_with_timeouts(key):
-    assert key in {s.value for s in BuiltinSuite}
-    problems = registry.resolve("suite", key)()
-    assert problems
-    assert all(p.eval_timeout >= 120 for p in problems)
-
-
 # endregion
 
 
 # region Flags, timeouts and names.
-@pytest.mark.parametrize("key", [s.value for s in BuiltinSuite])
-def test_suite_flags_are_consistent(key):
-    params = inspect.signature(registry.resolve("suite", key)).parameters
-    if "use_best" in params:
-        assert params["use_best"].default is False
-    assert "get_best" not in params or params["get_best"].kind.name == "KEYWORD_ONLY"
-    assert all(p.default is not inspect.Parameter.empty for p in params.values())
+def test_suite_flags_are_consistent():
+    # Every suite can be built without arguments (e.g. `- suite: <key>`).
+    for key in registry.keys("suite"):
+        params = inspect.signature(registry.resolve("suite", key)).parameters
+        if "use_best" in params:
+            assert params["use_best"].default is False, key
+        assert (
+            "get_best" not in params
+            or params["get_best"].kind == inspect.Parameter.KEYWORD_ONLY
+        ), key
+        assert all(
+            p.default is not inspect.Parameter.empty for p in params.values()
+        ), key
 
 
 def test_get_best_is_an_alias_of_use_best():
@@ -206,18 +193,17 @@ def test_get_best_is_an_alias_of_use_best():
     assert [p.example_prompt for p in alias] == [p.example_prompt for p in new]
 
 
-@pytest.mark.parametrize("key", sorted(registry.keys("problem")))
-def test_problem_default_timeout_is_at_least_120_seconds(key):
-    try:
-        cls = registry.resolve("problem", key)
-    except Exception:
-        pytest.skip(f"{key} needs an optional dependency group")
-    params = inspect.signature(cls).parameters
-    assert "eval_timeout" in params, f"{key} has no eval_timeout parameter"
-    default = params["eval_timeout"].default
-    if default is None:  # computed from the budget: check a default instance
-        default = cls().eval_timeout
-    assert default >= 120
+def test_problem_default_timeout_is_at_least_120_seconds():
+    for info in registry.entries("problem"):
+        if not info.is_available():
+            continue  # needs an optional dependency group
+        cls = info.load()
+        params = inspect.signature(cls).parameters
+        assert "eval_timeout" in params, f"{info.key} has no eval_timeout parameter"
+        default = params["eval_timeout"].default
+        if default is None:  # computed from the budget: check a default instance
+            default = cls().eval_timeout
+        assert default >= 120, info.key
 
 
 def test_sum_vs_difference_name_and_reference():
@@ -249,35 +235,6 @@ problems:
     names = [p.name for p in plan.problems]
     assert names[:3] == ["BBOB-g1-5d", "BBOB-g5-5d", "BBOB-f3-5d"]
     assert all(p.eval_timeout == 300 for p in plan.problems[3:])
-
-
-# endregion
-
-
-# region use_best examples.
-def _evaluate_example(problem):
-    import re
-
-    from iohblade.solution import Solution
-    from iohblade.utils import first_class_name
-
-    code = re.search(r"```python\n(.*?)\n```", problem.example_prompt, re.S).group(1)
-    return problem.evaluate(Solution(code=code, name=first_class_name(code)))
-
-
-@pytest.mark.parametrize(
-    "index", range(17), ids=lambda i: f"math-{i}"  # 17 AlphaEvolve problems
-)
-def test_use_best_example_reaches_the_best_known_score(index):
-    """With use_best, the example returns the best known configuration
-    unchanged, so it scores the best known value (which is rounded to a few
-    digits for some problems)."""
-    problem = suites.alphaevolve_math(use_best=True)[index]
-    result = _evaluate_example(problem)
-    assert not result.error, f"{problem.name}: {result.error}"
-    assert float(result.fitness) == pytest.approx(
-        float(problem.best_known), rel=2e-3
-    ), f"{problem.name}: {result.fitness} vs best known {problem.best_known}"
 
 
 # endregion

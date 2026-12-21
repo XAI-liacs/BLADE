@@ -4,7 +4,10 @@ from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple
 
 import numpy as np
 
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.solution import Solution
 
 # Type hint only - not imported at runtime
@@ -91,14 +94,13 @@ def get_evaluator(
         safe_globals = prepare_namespace(code, allowed_libraries)
 
         # --- 1. execute candidate code ------------------------------------
-        # safe_globals  – read-only “whitelist” of modules/functions exposed
-        # local_ns      – receives every symbol the candidate defines; we do
-        #                 not leak these bindings into the global interpreter
+        # safe_globals  – the modules the candidate imports (allow-listed);
+        #                 the code runs in it as a module
+        # local_ns      – every symbol the candidate defines; nothing leaks
+        #                 into the global interpreter
 
         try:
-            local_ns: dict = {}
-            exec(code, safe_globals, local_ns)
-            local_ns = clean_local_namespace(local_ns, safe_globals)
+            local_ns = run_as_module(code, safe_globals)
 
             # use the class named in the solution; if that name is missing,
             # fall back to the last class the candidate defines (helper
