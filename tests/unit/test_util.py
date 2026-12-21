@@ -1,4 +1,6 @@
-import ioh
+import pickle
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -19,172 +21,66 @@ from iohblade.utils import (
 )
 
 
-def test_code_compare():
-    code1 = "print('Hello')"
-    code2 = "print('Hello')\nprint('One more line')"
-    distance = code_compare(code1, code2)
+def test_code_helpers():
+    distance = code_compare("print('Hello')", "print('Hello')\nprint('One more')")
     assert 0.0 <= distance <= 1.0
-
-
-def test_is_jsonable():
-    assert is_jsonable({"a": 1})
-    assert not is_jsonable(set([1, 2, 3]))
-
-
-def test_first_class_name():
-    code_example = """
+    code = """
 class my_class:
     \"\"\"A simple class example.\"\"\"
     def __init__(self):
         pass
 """
-    assert (
-        first_class_name(code_example) == "my_class"
-    ), "The class name should be 'my_class'"
-    assert (
-        class_info(code_example)[1] == "A simple class example."
-    ), "The class docstring should match"
+    assert first_class_name(code) == "my_class"
+    assert class_info(code)[1] == "A simple class example."
+    # Code that does not parse falls back to a regular expression.
+    broken = 'class Algo:\n    """Doc line."""\n    def f(:\n'
+    assert class_info(broken) == ("Algo", "Doc line.")
+    assert class_info("def f(:") == (None, None)
 
 
-def test_convert_to_serializable():
+def test_serialisation_helpers():
+    assert is_jsonable({"a": 1})
+    assert not is_jsonable({1, 2, 3})
     data = {
         "a": np.int32(5),
         "b": np.float64(3.14),
         "arr": np.array([1, 2, 3]),
         "normal": "string",
     }
-    s = convert_to_serializable(data)
-    assert s["a"] == 5
-    assert s["b"] == 3.14
-    assert s["arr"] == [1, 2, 3]
-    assert s["normal"] == "string"
+    assert convert_to_serializable(data) == {
+        "a": 5,
+        "b": 3.14,
+        "arr": [1, 2, 3],
+        "normal": "string",
+    }
+    assert convert_to_serializable({"s": {1}}) == {"s": "{1}"}
 
 
-def test_correct_aoc():
-    class MockLogger:
-        def __init__(self):
-            self.lower = 1e-8
-            self.upper = 1e8
-            self.aoc = 10
-            self.transform = lambda x: x
-
-    class MockFunction:
-        def __init__(self):
-            self.state = type("State", (), {})()
-            self.state.current_best_internal = type("Best", (), {})()
-            self.state.current_best_internal.y = 2.0
-            self.state.evaluations = 50
-
-    aoc_val = correct_aoc(MockFunction(), MockLogger(), budget=100)
-    # Because we start with logger.aoc=10 and fraction = 2 / range(1e-8 .. 1e8) ~ 2 / 1e8 => basically 0
-    # The math ends up just a small difference. We'll just assert it doesn't error out.
-    assert 0 <= aoc_val <= 1
-
-
-def test_aoc_logger():
-    logger_instance = aoc_logger(
-        budget=5, upper=1e2, triggers=[ioh.logger.trigger.ALWAYS]
-    )
-    log_info = ioh.LogInfo(
-        evaluations=1,
-        raw_y=0.0,
-        raw_y_best=0.0,
-        transformed_y=0.0,
-        transformed_y_best=0.0,
-        y=0.0,
-        y_best=0.0,
-        x=[0.0],
-        violations=[],
-        penalties=[],
-        optimum=ioh.iohcpp.RealSolution([1.0], -1.0),
-        has_improved=False,
-    )
-
-    # If evaluations > budget => OverBudgetException
+def test_aoc_logger_and_correct_aoc():
+    assert aoc_logger(10).transform(100.0) == pytest.approx(2.0)  # log scale
     with pytest.raises(OverBudgetException):
-        logger_instance(
-            ioh.LogInfo(
-                evaluations=6,
-                raw_y=0.0,
-                raw_y_best=0.0,
-                transformed_y=0.0,
-                transformed_y_best=0.0,
-                y=0.0,
-                y_best=0.0,
-                x=[0.0],
-                violations=[],
-                penalties=[],
-                optimum=ioh.iohcpp.RealSolution([1.0], -1.0),
-                has_improved=False,
-            )
+        aoc_logger(5)(SimpleNamespace(evaluations=6, raw_y_best=0.0))
+
+    log = aoc_logger(10, lower=0.0, upper=10.0, scale_log=False)
+    assert log.transform(5.0) == 5.0
+    log(SimpleNamespace(evaluations=1, raw_y_best=5.0))
+    assert log.aoc == pytest.approx(0.5)
+    func = SimpleNamespace(
+        state=SimpleNamespace(
+            current_best_internal=SimpleNamespace(y=2.0), evaluations=1
         )
+    )
+    # 1 logged evaluation at 0.5, 9 remaining evaluations at 2/10
+    assert correct_aoc(func, log, 10) == pytest.approx(1 - (0.5 + 9 * 0.2) / 10)
+    pickle.loads(pickle.dumps(log.transform))  # no lambda
 
 
-def test_cliffs_delta_all_less():
-    a = [1, 2]
-    b = [3, 4]
-    assert cliffs_delta(a, b) == -1.0
-
-
-def test_paired_cohens_d():
-    a = [2, 4, 7]
-    b = [1, 3, 5]
-    assert paired_cohens_d(a, b) == pytest.approx(2.309, rel=1e-3)
-
-
-def test_bootstrap_ci_contains_mean():
+def test_statistics():
+    assert cliffs_delta([1, 2], [3, 4]) == -1.0
+    assert paired_cohens_d([2, 4, 7], [1, 3, 5]) == pytest.approx(2.309, rel=1e-3)
     diff = np.array([1.0, 2.0, 3.0])
     ci_low, ci_high = bootstrap_ci(diff, n_boot=1000, alpha=0.1, rng=123)
     assert ci_low < diff.mean() < ci_high
-
-
-def test_compare_auc_basic():
-    class DummyLogger:
-        def __init__(self, frame):
-            self.frame = frame
-
-        def get_methods_problems(self):
-            return ["method_a", "method_b"], ["problem_1"]
-
-        def get_problem_data(self, problem_name):
-            return self.frame.copy()
-
-    rows = []
-    for seed in [1, 2]:
-        for idx in range(3):
-            rows.append(
-                {
-                    "method_name": "method_a",
-                    "seed": seed,
-                    "_id": idx,
-                    "fitness": idx + seed,
-                    "code": "a",
-                }
-            )
-            rows.append(
-                {
-                    "method_name": "method_b",
-                    "seed": seed,
-                    "_id": idx,
-                    "fitness": idx,
-                    "code": "b",
-                }
-            )
-
-    logger_instance = DummyLogger(pd.DataFrame(rows))
-    result = compare_auc(
-        logger_instance,
-        "method_a",
-        "method_b",
-        budget=3,
-        metric="fitness",
-        test="ttest",
-        n_boot=500,
-        alpha=0.1,
-        rng=123,
-    )
-    assert result.shape[0] == 1
-    assert result["n_seeds"].iloc[0] == 2
 
 
 def _auc_logger(rows, minimisation=None):

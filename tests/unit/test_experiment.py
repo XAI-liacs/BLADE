@@ -1,10 +1,8 @@
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -15,18 +13,6 @@ from iohblade.method import Method
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 from iohblade.utils import HarnessError
-
-
-@pytest.fixture
-def cleanup_tmp_dir():
-    # Creates a temporary directory for tests, yields its name, then cleans up
-    dirname = "test_results"
-    if not os.path.exists(dirname):
-        os.mkdir(dirname)
-    yield dirname
-    # Cleanup
-    if os.path.exists(dirname):
-        shutil.rmtree(dirname)
 
 
 class EvalProblem(Problem):
@@ -55,253 +41,93 @@ class EvalProblem(Problem):
         return {}
 
 
-def test_ma_bbob_experiment_init(cleanup_tmp_dir):
-    class DummyMethod(Method):
-        def __call__(self, problem):
-            pass
+class DummyLLM(LLM):
+    def __init__(self, name="l"):
+        super().__init__("", name)
 
-        def to_dict(self):
-            return {}
+    def _query(self, s):
+        return "res"
 
-        def get_config(self) -> dict[str, Any]:
-            return {}
+    def get_config(self) -> list[dict[str, Any]]:
+        return [{}]
 
-    class DummyLLM(LLM):
-        def _query(self, s):
-            return "res"
 
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
+class EvalMethod(Method):
+    """Prints, then evaluates one solution (in the evaluation subprocess)."""
 
-    llm = DummyLLM(api_key="", model="")
-    methods = [DummyMethod(llm, 10, name="m1")]
+    def __call__(self, problem):
+        print("method out")
+        print("method err", file=sys.stderr)
+        return problem(Solution())
 
+    def to_dict(self):
+        return {}
+
+    def get_config(self) -> dict[str, Any]:
+        return {}
+
+
+class FailingMethod(EvalMethod):
+    def __call__(self, problem):
+        raise ValueError("I am not feeling like running today.")
+
+
+def _assert_configuration_logged(run_dir):
+    """method.json, llm.json and problem.json are written, with hashes."""
+    for name in ("method.json", "problem.json"):
+        with open(os.path.join(run_dir, name)) as f:
+            assert json.load(f).get("hash") is not None, name
+    with open(os.path.join(run_dir, "llm.json")) as f:
+        assert all(entry.get("hash") is not None for entry in json.load(f))
+
+
+def test_ma_bbob_experiment_init(tmp_path):
     exp = MA_BBOB_Experiment(
-        methods,
+        [EvalMethod(DummyLLM(), 10, name="m1")],
         runs=2,
         budget=50,
         dims=[2, 3],
         budget_factor=1000,
-        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "mabbob_experiment")),
+        exp_logger=ExperimentLogger(str(tmp_path / "mabbob_experiment")),
     )
     assert len(exp.problems) == 1  # Just one MA_BBOB instance
     assert exp.runs == 2
     assert exp.budget == 50
 
 
-def test_experiment_run(cleanup_tmp_dir):
-    class DummyExp(Experiment):
-        def __call__(self):
-            self.exp_logger.add_run(
-                self.methods[0],
-                self.problems[0],
-                self.methods[0].llm,
-                MagicMock(),
-                log_dir="test",
-                seed=0,
-            )
-
-    class DummyMethod(Method):
-        def __call__(self, problem):
-            pass
-
-        def to_dict(self):
-            return {}
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyProblem(Problem):
-        def get_prompt(self):
-            return "Problem prompt"
-
-        def evaluate(self, s):
-            return s
-
-        def test(self, s):
-            return s
-
-        def to_dict(self):
-            return {}
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyLLM(LLM):
-        def _query(self, session_messages):
-            return "response"
-
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
-
-    l = DummyLLM("", "")
-    m = DummyMethod(l, 5, name="DMethod")
-    p = DummyProblem()
-
-    exp = DummyExp(
-        methods=[m],
-        problems=[p],
-        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "mabbob_experiment")),
-    )
-    exp()  # call
-    # Check something about the exp_logger, or just ensure it doesn't crash
-
-
-def test_experiment_log_stdout(cleanup_tmp_dir):
-    class DummyMethod(Method):
-        def __call__(self, problem):
-            print("out")
-            print("err", file=sys.stderr)
-            return Solution()
-
-        def to_dict(self):
-            return {}
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyProblem(Problem):
-        def get_prompt(self):
-            return "Problem prompt"
-
-        def evaluate(self, s):
-            return s
-
-        def test(self, s):
-            return s
-
-        def to_dict(self):
-            return {}
-
-        def _ensure_env(self):
-            return None
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyLLM(LLM):
-        def __init__(self, name, base_url):
-            super().__init__("", name, base_url)
-
-        def _query(self, s):
-            return "res"
-
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
-
-    llm = DummyLLM("llm:dummy/mad", "")
-    method = DummyMethod(llm, 1, name="m")
-    problem = DummyProblem(name="p")
+def test_experiment_logs_output_and_configuration(tmp_path):
+    """Output of the method and of the evaluation subprocess goes to the run's
+    stdout.log / stderr.log, next to the hashed configuration."""
     exp = Experiment(
-        methods=[method],
-        problems=[problem],
-        log_stdout=True,
-        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "exp")),
-    )
-    exp()
-    run_dir = os.path.join(exp.exp_logger.dirname, "run-m-llm-dummy-mad-p-0")
-    with open(os.path.join(run_dir, "stdout.log")) as f:
-        assert "out" in f.read()
-    with open(os.path.join(run_dir, "stderr.log")) as f:
-        assert "err" in f.read()
-
-
-def test_experiment_logs_problem_eval_stdout(cleanup_tmp_dir):
-    class EvalMethod(Method):
-        def __call__(self, problem):
-            sol = Solution()
-            return problem(sol)
-
-        def to_dict(self):
-            return {}
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyLLM(LLM):
-        def __init__(self, name, base_url):
-            super().__init__("", name, base_url)
-
-        def _query(self, s):
-            return "res"
-
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
-
-    llm = DummyLLM("l", "")
-    method = EvalMethod(llm, 1, name="m")
-    problem = EvalProblem(name="p")
-    exp = Experiment(
-        methods=[method],
-        problems=[problem],
+        methods=[EvalMethod(DummyLLM(), 1, name="m")],
+        problems=[EvalProblem(name="p")],
         log_stdout=True,
         runs=1,
-        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "exp_eval")),
+        exp_logger=ExperimentLogger(str(tmp_path / "exp")),
     )
     exp()
     run_dir = os.path.join(exp.exp_logger.dirname, "run-m-l-p-0")
     with open(os.path.join(run_dir, "stdout.log")) as f:
-        assert "eval out" in f.read()
+        out = f.read()
+    assert "method out" in out and "eval out" in out
     with open(os.path.join(run_dir, "stderr.log")) as f:
-        assert "eval err" in f.read()
+        err = f.read()
+    assert "method err" in err and "eval err" in err
+    _assert_configuration_logged(run_dir)
 
 
-def test_experiment_logs_configuration(cleanup_tmp_dir):
-    class EvalMethod(Method):
-        def __call__(self, problem):
-            sol = Solution()
-            return problem(sol)
-
-        def to_dict(self):
-            return {}
-
-        def get_config(self) -> dict[str, Any]:
-            return {}
-
-    class DummyLLM(LLM):
-        def __init__(self, name, base_url):
-            super().__init__("", name, base_url)
-
-        def _query(self, s):
-            return "res"
-
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
-
-    llm = DummyLLM("l", "")
-    method = EvalMethod(llm, 1, name="m")
-    problem = EvalProblem(name="p")
+def test_experiment_logs_configuration_of_a_failed_run(tmp_path):
     exp = Experiment(
-        methods=[method],
-        problems=[problem],
-        log_stdout=True,
+        methods=[FailingMethod(DummyLLM(), 1, name="m")],
+        problems=[EvalProblem(name="p")],
         runs=1,
-        exp_logger=ExperimentLogger(os.path.join(cleanup_tmp_dir, "exp_eval")),
+        exp_logger=ExperimentLogger(str(tmp_path / "exp")),
     )
-    exp()
-    path = os.path.join(cleanup_tmp_dir, "exp_eval", "run-m-l-p-0")
-
-    assert os.path.exists(os.path.join(path, "method.json"))
-    assert os.path.exists(os.path.join(path, "llm.json"))
-    assert os.path.exists(os.path.join(path, "problem.json"))
-
-    ## Check ids are genenrated:
-    with open(os.path.join(path, "method.json")) as f:
-        data = json.load(f)
-        assert (
-            data.get("hash") is not None
-        ), "method.json wasn't hashed, set it's 'id' as Experiment._get_hash(method.get_config)."
-    with open(os.path.join(path, "llm.json")) as f:
-        data = json.load(f)
-        for llm_instance in data:
-            assert (
-                llm_instance.get("hash") is not None
-            ), "llm.json wasn't hashed, set it's 'id' as Experiment._get_hash(llm.get_config)."
-    with open(os.path.join(path, "problem.json")) as f:
-        data = json.load(f)
-        assert (
-            data.get("hash") is not None
-        ), "problem.json wasn't hashed, set it's 'id' as Experiment._get_hash(problem.get_config)."
+    with pytest.raises(
+        RuntimeError, match="ValueError: I am not feeling like running today."
+    ):
+        exp()
+    _assert_configuration_logged(os.path.join(exp.exp_logger.dirname, "run-m-l-p-0"))
 
 
 @pytest.mark.parametrize(
@@ -352,16 +178,6 @@ def test_failed_run_is_recorded_and_others_continue(tmp_path, error):
     class BrokenMethod(OkMethod):
         def __call__(self, problem):
             raise error
-
-    class DummyLLM(LLM):
-        def __init__(self, name):
-            super().__init__("", name)
-
-        def _query(self, s):
-            return "res"
-
-        def get_config(self) -> list[dict[str, Any]]:
-            return [{}]
 
     llm = DummyLLM("l")
     exp = Experiment(

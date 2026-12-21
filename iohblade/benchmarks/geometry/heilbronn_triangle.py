@@ -6,7 +6,11 @@ import numpy as np
 
 from iohblade.benchmarks.geometry.geometry_base_class import GeometryBase
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import clean_local_namespace, prepare_namespace
+from iohblade.misc.prepare_namespace import (
+    clean_local_namespace,
+    prepare_namespace,
+    run_as_module,
+)
 from iohblade.problem import Problem
 
 
@@ -18,7 +22,7 @@ class HeilbronnTriangle(GeometryBase, Problem):
       - (triangle, points) with triangle shape (3,2), which we rescale to area 1, or
       - {'triangle': tri, 'points': pts}.
     Score = minimum triangle area among the n points (maximize).
-    Best Known = 0.0365 for n = 11
+    Best Known = 0.0365298899 for n = 11 (AlphaEvolve; unchanged as of Dec 2026)
     """
 
     def __init__(
@@ -137,10 +141,9 @@ one-line description, describing the main idea. Give the response in the format:
         name = solution.name
         try:
             safe = prepare_namespace(code, self.dependencies)
-            local_ns = {}
             compiled_code = compile(code, filename=name, mode="exec")
 
-            exec(compiled_code, safe, local_ns)
+            local_ns = run_as_module(compiled_code, safe)
             cls = local_ns[solution.name]
             if self.best_solution is None:
                 triangle, points = cls(self.n_points)()

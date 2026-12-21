@@ -16,12 +16,15 @@ class AutoCorrIneq2(AutoCorrBaseSpec, Problem):
         functionality.
         Optimisation:
             \[\min -(||f*f||_2^2 / (||f*f||_1 • ||f*f||_\infty))\]
-        Best known auto-correlation 2 score by alpha evolve: is C_2 >= 0.8962 (prev 0.8892).
+        Best known score: C_2 >= 0.961021 (Georgiev et al., arXiv:2511.02864,
+        a 50,000-cell step function); first AlphaEvolve result 0.8962,
+        previously 0.8892. A 1,999,999-cell leaderboard entry reaches 0.963661
+        (EinsteinArena, Nov 2026; not peer reviewed).
     """
 
     def __init__(
         self,
-        best_known: float = 0.8962,
+        best_known: float = 0.961021,
         best_solution: list[float] | None = None,
         eval_timeout: int = 600,
     ):
@@ -63,6 +66,7 @@ class AutoCorrIneq2(AutoCorrBaseSpec, Problem):
             if self.require_non_negative and np.any(f < 0):
                 raise ValueError("C2 requires f ≥ 0")
 
+            f = self._rescaled(f)
             dx = self.dx
             # f is piecewise constant on bins of width dx, so g = f*f is
             # piecewise linear; g holds its values at the knots, and it is

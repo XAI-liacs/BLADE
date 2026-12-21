@@ -35,6 +35,7 @@ from typing import Any
 
 import numpy as np
 
+from iohblade.misc.prepare_namespace import code_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 from iohblade.utils import OverBudgetException, first_class_name
@@ -440,8 +441,10 @@ class MultiObjectiveBenchmark(Problem):
             Exception: Errors of the candidate code propagate; BLADE turns
                 them into the failure fitness with the error as feedback.
         """
-        namespace: dict = {"np": np, "math": math}
-        exec(solution.code, namespace)  # noqa: S102 (isolated subprocess)
+        namespace = code_namespace(solution.code, self.dependencies, self.imports)
+        namespace.setdefault("np", np)
+        namespace.setdefault("math", math)
+        run_as_module(solution.code, namespace)
         name = solution.name or first_class_name(solution.code)
         alg_cls = namespace.get(name) or namespace.get(
             first_class_name(solution.code) or ""

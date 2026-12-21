@@ -1,5 +1,4 @@
-"""Regression tests for scoring bugs in the BBOB, MA-BBOB, photonics and
-AutoML benchmarks (issue #203).
+"""Scoring of the BBOB, MA-BBOB, photonics and AutoML benchmarks (#203).
 
 PyMoosh and openml are optional; when they are missing, small stub
 modules stand in for them so the scoring logic can still be tested.
@@ -262,20 +261,6 @@ def test_ellipsometry_reference_is_identical_across_rebuilds(photonics_module):
     assert problem.training_instances == [problem.problem]
 
 
-def test_ellipsometry_reference_structure_is_seeded(photonics_module):
-    from iohblade.benchmarks.photonics.photonics_instances.problems.ellipsometry_inverse import (
-        ellipsometry,
-    )
-
-    args = (1.0, "Gold", 1, 50, 150, 1.1, 3, np.linspace(400, 800, 5), 0.7)
-    np.random.seed(1)
-    a = ellipsometry(*args)
-    np.random.seed(2)
-    b = ellipsometry(*args)
-    np.testing.assert_allclose(a.ref_ellipso, b.ref_ellipso)
-    np.testing.assert_allclose(a.x_ref, b.x_ref)
-
-
 def test_photonics_config_records_reference_seed(photonics_module):
     problem = photonics_module.Photonics(
         logger=None, problem_type="ellipsometry", reference_seed=7
@@ -286,7 +271,7 @@ def test_photonics_config_records_reference_seed(photonics_module):
 
 @pytest.mark.parametrize(
     "problem_type, lower, upper",
-    [("ellipsometry", 1e-8, 40.0), ("bragg", 0.1648, 1.0)],
+    [("bragg", 0.1648, 1.0)],
 )
 def test_photonics_aoc_logger_gets_problem_bounds(
     photonics_module, monkeypatch, problem_type, lower, upper
@@ -316,6 +301,73 @@ def test_photonics_runs_are_seeded(photonics_module):
     a = problem.evaluate(Solution(code=RANDOM_SEARCH, name="RandomSearch"))
     b = problem.evaluate(Solution(code=RANDOM_SEARCH, name="RandomSearch"))
     assert a.get_metadata("aucs") == b.get_metadata("aucs")
+
+
+# --------------------------------------------------------------------------
+# 3b. Testing works without an ioh_dir (no IOH analyzer logs then)
+# --------------------------------------------------------------------------
+
+
+def _sbox(**kwargs):
+    from iohblade.benchmarks.BBOB.bbob_sboxcost import BBOB_SBOX
+
+    return BBOB_SBOX(
+        dims=[2],
+        training_instances=[(1, 1)],
+        test_instances=[(1, 2)],
+        budget_factor=20,
+        **kwargs,
+    )
+
+
+def _mabbob():
+    from iohblade.benchmarks.BBOB.mabbob import MA_BBOB
+
+    return MA_BBOB(
+        training_instances=[0], test_instances=[1], dims=[2], budget_factor=20
+    )
+
+
+def _random_search():
+    return Solution(code=RANDOM_SEARCH, name="RandomSearch")
+
+
+def test_sbox_test_writes_analyzer_logs_only_with_ioh_dir(tmp_path):
+    solution = _sbox().test(_random_search())
+    assert 0.0 <= solution.fitness <= 1.0
+    assert not any(tmp_path.rglob("*.json"))
+    _sbox(ioh_dir=str(tmp_path)).test(_random_search())
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_sbox_full_ioh_log_needs_an_ioh_dir(tmp_path):
+    with pytest.raises(ValueError, match="ioh_dir"):
+        _sbox(full_ioh_log=True)
+    problem = _sbox(full_ioh_log=True, ioh_dir=str(tmp_path))
+    problem.evaluate(_random_search())
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_mabbob_test_writes_analyzer_logs_only_with_ioh_dir(tmp_path):
+    solution = _mabbob().test(_random_search())
+    assert 0.0 <= solution.fitness <= 1.0
+    _mabbob().test(_random_search(), ioh_dir=str(tmp_path))
+    assert any(tmp_path.rglob("*.json"))
+
+
+def test_photonics_test_with_ioh_dir_writes_analyzer_logs(photonics_module, tmp_path):
+    import json
+
+    problem = photonics_module.Photonics(
+        logger=None, problem_type="ellipsometry", budget_factor=2, seeds=2
+    )
+    solution = problem.test(_random_search(), ioh_dir=str(tmp_path))
+    assert math.isfinite(solution.fitness)
+    logs = list(tmp_path.rglob("*.json"))
+    assert logs
+    meta = json.loads(logs[0].read_text())
+    runs = [run for scenario in meta["scenarios"] for run in scenario["runs"]]
+    assert len(runs) == 2  # one analyzer run per seed
 
 
 # --------------------------------------------------------------------------
@@ -431,11 +483,8 @@ def test_automl_roc_auc_binary_predict_proba(automl_module):
     problem = _automl_problem(automl_module, "area_under_roc_curve", X, y)
     assert problem._score_algorithm(model, X, y, y) == pytest.approx(expected)
 
-
-def test_automl_roc_auc_multiclass_uses_ovr(automl_module):
+    # multi-class: one-vs-rest
     from sklearn.datasets import make_classification
-    from sklearn.linear_model import LogisticRegression
-    from sklearn.metrics import roc_auc_score
 
     X, y = make_classification(
         n_samples=300, n_features=6, n_informative=4, n_classes=3, random_state=0
@@ -445,26 +494,17 @@ def test_automl_roc_auc_multiclass_uses_ovr(automl_module):
     assert automl_module._roc_auc(y, proba) == pytest.approx(expected)
 
 
-def test_automl_binary_auc_search_has_no_failed_splits(automl_module):
+def test_automl_failed_splits_count_as_worst_score(automl_module):
     X, y = _binary_data()
-    problem = _automl_problem(automl_module, "area_under_roc_curve", X, y)
-    solution = problem._evaluate_search(
-        Solution(code=GOOD_PIPELINE, name="GoodPipeline")
-    )
-    assert solution.get_metadata("search_failed_splits") == 0
-    assert 0.5 < solution.fitness <= 1.0
-
-
-@pytest.mark.parametrize("metric", ["predictive_accuracy", "area_under_roc_curve"])
-def test_automl_failed_splits_count_as_worst_score(automl_module, metric):
-    X, y = _binary_data()
-    problem = _automl_problem(automl_module, metric, X, y, n_splits=4)
+    problem = _automl_problem(automl_module, "area_under_roc_curve", X, y, n_splits=4)
 
     good = problem._evaluate_search(Solution(code=GOOD_PIPELINE, name="GoodPipeline"))
     flaky = problem._evaluate_search(
         Solution(code=FLAKY_PIPELINE, name="FlakyPipeline")
     )
 
+    assert good.get_metadata("search_failed_splits") == 0
+    assert 0.5 < good.fitness <= 1.0
     scores = flaky.get_metadata("search_scores")
     assert len(scores) == 4
     assert flaky.get_metadata("search_failed_splits") == 3

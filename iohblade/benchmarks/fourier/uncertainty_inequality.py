@@ -8,7 +8,7 @@ from numpy.polynomial.polynomial import polyval
 
 from iohblade.benchmarks.fourier.fourier_base import FourierBase
 from iohblade.benchmarks.suite_utils import log_instantiated
-from iohblade.misc.prepare_namespace import prepare_namespace
+from iohblade.misc.prepare_namespace import prepare_namespace, run_as_module
 from iohblade.problem import Problem
 from iohblade.solution import Solution
 
@@ -138,11 +138,10 @@ class UncertaintyInequality(FourierBase, Problem):
         name = solution.name
         # 1) execute candidate
         try:
-            local_ns = {}
             safe_globals = prepare_namespace(code, self.dependencies)
 
             compiled_code = compile(code, filename=name, mode="exec")
-            exec(compiled_code, safe_globals, local_ns)
+            local_ns = run_as_module(compiled_code, safe_globals)
             cls = local_ns[name]
 
             if self.best_known_configuration is not None:

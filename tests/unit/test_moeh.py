@@ -132,417 +132,109 @@ Respond in the following format:
 # endregion
 
 # region Prompt:
+_EXAMPLE = "class Optimiser:\n    def __call__(self, f):\n        return f(0)\n"
+_FORMAT = "# Description: <text>\n# Code:\n```python\n<code>\n```\n"
 
 
-def test_i1_prompt():
-    task_prompt = "Write a simple black box optimiser class, that takes in a function, and optimises it. Tha class must contain __call__ method, that is in budget, and returns best result on execution."
-    example_prompt = """
-class Optimiser:
-    def __init__(self, f):
-        self.f = f
-
-    def __call__(self, budget = 5000) -> Solution:
-        self.budget = budget
-        self.initialise()
-        self.evaluate()
-        while(not self.budget_exhauseted()):
-            self.evolve_population()
-            self.evaluate()
-            self.selection()
-        return self.best
-"""
-
-    output_prompt = """
-Always replay in following format:
-# Description : <short description of the approach.>
-# Code:
-```python
-<code>
-```
-"""
-
-    prompt = MoEH_Prompts.get_prompt_i1(task_prompt, example_prompt, output_prompt)
-    assert prompt == task_prompt + "\n" + example_prompt + "\n" + output_prompt
+def _scored_solution(code, description, fitness):
+    solution = Solution(code=code, description=description)
+    solution.set_scores(fitness, f"Scored {fitness}.")
+    return solution
 
 
-def test_e2_prompt():
-    solution = Solution()
-    solution.code = '''
-class BBOBSolver:
-    def __init__(self, func, budget, dim, rng=None):
-        """
-        Parameters
-        ----------
-        func : callable
-            Objective function taking a 1D numpy array.
-        budget : int
-            Maximum number of function evaluations.
-        dim : int
-            Problem dimension.
-        rng : np.random.Generator, optional
-            Random number generator.
-        """
-        self.func = func
-        self.budget = budget
-        self.dim = dim
-        self.rng = rng or np.random.default_rng()
-
-        self.best_x = None
-        self.best_f = np.inf
-        self.evaluations = 0
-
-    def ask(self):
-        """
-        Generate a candidate solution.
-        Override this method for your own algorithm.
-        """
-        return self.rng.uniform(-5, 5, self.dim)
-
-    def tell(self, x, fx):
-        """
-        Update the algorithm state.
-        Override this method if needed.
-        """
-        if fx < self.best_f:
-            self.best_f = fx
-            self.best_x = x.copy()
-
-    def run(self):
-        """
-        Run the optimization until the evaluation budget is exhausted.
-
-        Returns
-        -------
-        best_x : ndarray
-            Best solution found.
-        best_f : float
-            Objective value of the best solution.
-        """
-        while self.evaluations < self.budget:
-            x = self.ask()
-            fx = self.func(x)
-
-            self.evaluations += 1
-            self.tell(x, fx)
-
-        return self.best_x, self.best_f'''
-    solution.description = "a minimal Python template for optimizing a BBOB function. It accepts a function and an evaluation budget, provides a run() method, and returns the best solution found."
-
-    solution2 = Solution()
-    solution2.code = """
-class Solver:
-    def __init__(self, func, budget, dim):
-        self.func = func
-        self.budget = budget
-        self.dim = dim
-
-    def run(self):
-        best_x, best_f = None, float("inf")
-
-        for _ in range(self.budget):
-            x = np.random.uniform(-5, 5, self.dim)
-            f = self.func(x)
-
-            if f < best_f:
-                best_x, best_f = x, f
-
-        return best_x, best_f
-"""
-
-    solution2.description = "A simple random search optimiser for the bbob problem."
-
-    solution.set_scores(0.83, "Scored 0.83, higher is better.")
-
-    solution2.set_scores(0.12, "Scored 0.12, higher is better.")
-
-    example_prompt = """
-class Optimiser:
-    def __init__(self, f):
-        self.f = f
-
-    def __call__(self, budget = 5000) -> Solution:
-        self.budget = budget
-        self.initialise()
-        self.evaluate()
-        while(not self.budget_exhauseted()):
-            self.evolve_population()
-            self.evaluate()
-            self.selection()
-        return self.best
-"""
-
-    output_prompt = """
-Always replay in following format:
-# Description : <short description of the approach.>
-# Code:
-```python
-<code>
-```
-"""
-    prompt = MoEH_Prompts.get_prompt_e2(
-        example_prompt, output_prompt, [solution, solution2]
+def test_prompts_contain_their_parts():
+    assert MoEH_Prompts.get_prompt_i1("TASK", _EXAMPLE, _FORMAT) == (
+        "TASK\n" + _EXAMPLE + "\n" + _FORMAT
     )
 
-    assert solution.code in prompt
-    assert solution2.code in prompt
+    a = _scored_solution("class A:\n    pass\n", "First approach.", 0.83)
+    b = _scored_solution("class B:\n    pass\n", "Second approach.", 0.12)
+    prompt = MoEH_Prompts.get_prompt_e2(_EXAMPLE, _FORMAT, [a, b])
+    for part in (a.code, b.code, a.description, b.description, _EXAMPLE, _FORMAT):
+        assert part in prompt
 
-    assert solution.description in prompt
-    assert solution2.description in prompt
-
-    assert example_prompt in prompt
-    assert output_prompt in prompt
-
-
-def test_m_prompts():
-    solution = Solution()
-    solution.code = '''
-class BBOBSolver:
-    def __init__(self, func, budget, dim, rng=None):
-        """
-        Parameters
-        ----------
-        func : callable
-            Objective function taking a 1D numpy array.
-        budget : int
-            Maximum number of function evaluations.
-        dim : int
-            Problem dimension.
-        rng : np.random.Generator, optional
-            Random number generator.
-        """
-        self.func = func
-        self.budget = budget
-        self.dim = dim
-        self.rng = rng or np.random.default_rng()
-
-        self.best_x = None
-        self.best_f = np.inf
-        self.evaluations = 0
-
-    def ask(self):
-        """
-        Generate a candidate solution.
-        Override this method for your own algorithm.
-        """
-        return self.rng.uniform(-5, 5, self.dim)
-
-    def tell(self, x, fx):
-        """
-        Update the algorithm state.
-        Override this method if needed.
-        """
-        if fx < self.best_f:
-            self.best_f = fx
-            self.best_x = x.copy()
-
-    def run(self):
-        """
-        Run the optimization until the evaluation budget is exhausted.
-
-        Returns
-        -------
-        best_x : ndarray
-            Best solution found.
-        best_f : float
-            Objective value of the best solution.
-        """
-        while self.evaluations < self.budget:
-            x = self.ask()
-            fx = self.func(x)
-
-            self.evaluations += 1
-            self.tell(x, fx)
-
-        return self.best_x, self.best_f'''
-    solution.description = "A minimal Python template for optimizing a BBOB function. It accepts a function and an evaluation budget, provides a run() method, and returns the best solution found."
-
-    example_prompt = """
-class Optimiser:
-    def __init__(self, f):
-        self.f = f
-
-    def __call__(self, budget = 5000) -> Solution:
-        self.budget = budget
-        self.initialise()
-        self.evaluate()
-        while(not self.budget_exhauseted()):
-            self.evolve_population()
-            self.evaluate()
-            self.selection()
-        return self.best
-"""
-
-    output_prompt = """
-Always replay in following format:
-# Description : <short description of the approach.>
-# Code:
-```python
-<code>
-```
-"""
-    prompt = MoEH_Prompts.get_prompt_m1(example_prompt, output_prompt, solution)
-    assert solution.code in prompt
-    assert solution.description in prompt
-    assert output_prompt in prompt
-    assert example_prompt in prompt
-    assert (
-        "modified version of the provided algorithm" in prompt
-    )  # M1 is considered mutation.
-
-    prompt = MoEH_Prompts.get_prompt_m2(example_prompt, output_prompt, solution)
-    assert solution.code in prompt
-    assert solution.description in prompt
-    assert output_prompt in prompt
-    assert example_prompt in prompt
-    assert (
-        " a new algorithm that has different parameter settings" in prompt
-    )  # M1 is considered as hyper parameter optimisation.
+    for get_prompt, marker in [
+        (MoEH_Prompts.get_prompt_m1, "modified version of the provided algorithm"),
+        (MoEH_Prompts.get_prompt_m2, "a new algorithm that has different parameter"),
+    ]:
+        prompt = get_prompt(_EXAMPLE, _FORMAT, a)
+        for part in (a.code, a.description, _EXAMPLE, _FORMAT, marker):
+            assert part in prompt
 
 
 # endregion
 
 
 # region Population
-def test_population_matrix_returns_empty_array_when_empty():
-    p = Population(10, True)
-    x = p._get_delta_domination_matrix()
-    assert x.shape == (0, 0)
+def _population(fitnesses, minimisation=True, codes=None):
+    p = Population(len(fitnesses), minimisation)
+    codes = codes or ["ABC", "ACD", "DEF", "FPG", "GHI", "JKL", "MNO", "PQR"]
+    for code, fitness in zip(codes, fitnesses):
+        s = Solution(code)
+        s.set_scores(fitness, "test")
+        p.append(s)
+    return p
 
 
-def test_population_matrix_returns_appropriate_array():
-    p = Population(4, True)
-    s1 = Solution("ABC")
-    s1.set_scores(8, "test")
-    s2 = Solution("ACD")
-    s2.set_scores(2, "test")
-    s3 = Solution("DEF")
-    s3.set_scores(4, "test")
-    s4 = Solution("FPG")
-    s4.set_scores(1, "test")
+def test_population_matrix_follows_the_direction():
+    assert Population(10, True)._get_delta_domination_matrix().shape == (0, 0)
 
-    p.append(s1)
-    p.append(s2)
-    p.append(s3)
-    p.append(s4)
-
-    m = p._get_delta_domination_matrix()
-    print([x.fitness for x in p._population])
+    p = _population([8, 2, 4, 1])
     expected = [[0, 0, 0, 0], [-1, 0, -1, 0], [-1, 0, 0, 0], [-1, -1, -1, 0]]
-    print("\n", m)
-    for i, row in enumerate(m):
-        for j, cell in enumerate(row):
-            assert expected[i][j] == cell
+    assert p._get_delta_domination_matrix().tolist() == expected
 
     p.minimisation = False
     expected = [[0, -1, -1, -1], [0, 0, 0, -1], [0, -1, 0, -1], [0, 0, 0, 0]]
+    assert p._get_delta_domination_matrix().tolist() == expected
 
+
+def test_population_matrix_compares_whole_programs(monkeypatch):
+    """codebleu wants a list of references per candidate; given a bare
+    string it compared single characters, so every pair scored about 0.
+    The grammar must come with the installed package: a download at first
+    use failed on CI runners without (working) network."""
+    import codebleu.syntax_match
+
+    def no_download(lang):
+        raise AssertionError("downloaded grammar requested")
+
+    monkeypatch.setattr(codebleu.syntax_match, "get_tree_sitter_language", no_download)
+    same_shape_a = "def f(x):\n    y = x + 1\n    return y * 2\n"
+    same_shape_b = "def f(x):\n    y = x + 3\n    return y * 2\n"
+    other = (
+        "import numpy as np\n\nclass A:\n"
+        "    def __call__(self, f):\n        return np.zeros(3)\n"
+    )
+    p = _population([1, 2, 3], codes=[same_shape_a, same_shape_b, other])
     m = p._get_delta_domination_matrix()
-    print("\n", m)
-    for i, row in enumerate(m):
-        for j, cell in enumerate(row):
-            assert expected[i][j] == cell
+    assert m[0, 1] == -1.0  # same syntax tree
+    assert m[0, 2] == 0.0  # no shared subtree
+    assert m[1, 0] == 0.0  # dominated
 
 
-def test_parent_selection_gracefully_exits_selection_on_empty():
-    p = Population(10, True)
-    assert p.parent_selection(4) == []
+def test_parent_selection_picks_distinct_parents():
+    assert Population(10, True).parent_selection(4) == []
+    selected = _population([8, 2, 4, 1]).parent_selection(2, True)
+    assert len(selected) == 2
+    assert selected[0].code != selected[1].code
 
 
-def test_parent_selection_works_properly():
-    p = Population(4, True)
-    s1 = Solution("ABC")
-    s1.set_scores(8, "test")
-    s2 = Solution("ACD")
-    s2.set_scores(2, "test")
-    s3 = Solution("DEF")
-    s3.set_scores(4, "test")
-    s4 = Solution("FPG")
-    s4.set_scores(1, "test")
-
-    p.append(s1)
-    p.append(s2)
-    p.append(s3)
-    p.append(s4)
-
-    selected_population = p.parent_selection(2, True)
-    assert len(selected_population) == 2
-    for idx1, parent1 in enumerate(selected_population):
-        assert parent1 in selected_population
-        for idx2, parent2 in enumerate(selected_population):
-            if idx1 != idx2:
-                assert parent1.code != parent2.code
-
-
-def test_population_management_fails_gracefully():
-    p = Population(10, False)
-    p.population_management(test=True)
-
-
-def test_population_management_sorts_properly():
-    p = Population(10, False)
-    np.random.seed(420)
-    choices = range(ord("a"), ord("z") + 1)
-    for i in range(10):
-        code = ""
-        code = "".join([chr(np.random.choice(choices)) for _ in range(4)])
-        print(code)
-        s = Solution(code=code)
-        s.set_scores(2 ** (10 - i))
-        p.append(s)
-
-    new_population = p.population_management(test=True)
-    for i in range(len(new_population) - 1):
-        print(new_population[i].fitness, new_population[i + 1].fitness)
-        assert new_population[i].fitness > new_population[i + 1].fitness
-
+def test_population_management_sorts_by_direction():
+    Population(10, False).population_management(test=True)  # empty: no error
+    p = _population([2 ** (8 - i) for i in range(8)], minimisation=False)
+    fitnesses = [s.fitness for s in p.population_management(test=True)]
+    assert fitnesses == sorted(fitnesses, reverse=True)
     p.minimisation = True
-    new_population = p.population_management(True)
-    for i in range(len(new_population) - 1):
-        print(new_population[i].fitness, new_population[i + 1].fitness)
-        assert new_population[i].fitness < new_population[i + 1].fitness
-
-
-def test_get_best_returns_empty():
-    p = Population(10, True)
-    assert p.get_best() == []
+    fitnesses = [s.fitness for s in p.population_management(True)]
+    assert fitnesses == sorted(fitnesses)
 
 
 def test_get_best_handles_scalars():
-    p = Population(10, True)
-    np.random.seed(420)
-    choices = range(ord("a"), ord("z") + 1)
-    for i in range(10):
-        code = ""
-        code = "".join([chr(np.random.choice(choices)) for _ in range(4)])
-        print(code)
-        s = Solution(code=code)
-        s.set_scores(2 ** (10 - i))
-        p.append(s)
-
-    assert len(p.get_best()) == 1
-    assert p.get_best()[0].fitness == 2
+    assert Population(10, True).get_best() == []
+    p = _population([2 ** (8 - i) for i in range(8)])
+    assert [s.fitness for s in p.get_best()] == [2]
     p.minimisation = False
-
-    assert len(p.get_best()) == 1
-    assert p.get_best()[0].fitness == 1024
-
-
-def test_get_best_handles_scalars():
-    p = Population(10, True)
-    np.random.seed(420)
-    choices = range(ord("a"), ord("z") + 1)
-    for i in range(10):
-        code = "".join([chr(np.random.choice(choices)) for _ in range(4)])
-        s = Solution(code=code)
-        s.set_scores(2 ** (10 - i))
-        p.append(s)
-
-    assert len(p.get_best()) == 1
-    assert p.get_best()[0].fitness == 2
-    p.minimisation = False
-
-    assert len(p.get_best()) == 1
-    assert p.get_best()[0].fitness == 1024
+    assert [s.fitness for s in p.get_best()] == [256]
 
 
 def test_get_best_handles_vectors():
@@ -574,35 +266,9 @@ def test_get_best_handles_vectors():
 # endregion
 
 
-def test_initialise_ok():
-    llm = Dummy_LLM()
-    moeh = MoEH_Method(
-        llm=llm,
-        budget=10,
-        population_size=2,
-        iterations=2,
-        use_e2_operator=True,
-        use_m1_operator=False,
-        use_m2_operator=False,
-        minimisation=True,
-    )
-
-    assert moeh.llm == llm
-    assert moeh.budget == 10
-    assert moeh.population_size == 2
-    assert moeh.iterations == 2
-    assert moeh.use_e2_operator == True
-    assert moeh.use_m1_operator == False
-    assert moeh.use_m2_operator == False
-    assert moeh.minimisation == True
-
-
 def test_algorithm_fails_gracefully():
-    problem = DummyProblem()
-    llm = Dummy_LLM()
-
     moeh = MoEH_Method(
-        llm=llm,
+        llm=Dummy_LLM(),
         budget=10,
         population_size=2,
         iterations=2,
@@ -611,7 +277,4 @@ def test_algorithm_fails_gracefully():
         use_m2_operator=True,
         minimisation=True,
     )
-
-    out = moeh(problem)
-
-    assert len(out) == 0
+    assert len(moeh(DummyProblem())) == 0

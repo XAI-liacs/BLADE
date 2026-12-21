@@ -3,7 +3,10 @@
 The example is shown to the LLM as a model answer, and `iohblade check`
 evaluates it as the reference solution, so a broken example misleads both.
 The examples are evaluated in-process here (no virtualenv), which keeps the
-test fast; `iohblade check` covers the isolated evaluation.
+test fast; `iohblade check` covers the isolated evaluation. With `use_best`,
+the example returns the best known configuration unchanged, so it must
+score the best known value. Every problem's `get_config()` must also give the
+keys the experiment log needs.
 """
 
 import math
@@ -11,6 +14,7 @@ import re
 
 import pytest
 
+from iohblade.experiment import Experiment
 from iohblade.registry import registry
 from iohblade.solution import Solution
 from iohblade.utils import first_class_name
@@ -91,6 +95,12 @@ def _problem_instances():
 
 CASES = _problem_instances()
 
+CONFIG_KEYS = {"tags", "name", "prompt", "minimisation", "evaluator", "config"}
+
+# Seeds (AlphaEvolve's configurations) that are clearly below the best
+# known value, with the score they reach.
+SEED_SCORES = {"kissing_number_11d": 593, "auto_corr_ineq_2": 0.8962799}
+
 
 def test_every_builtin_problem_is_covered():
     covered = set()
@@ -131,3 +141,26 @@ def test_example_in_prompt_evaluates(key):
         assert all(
             math.isfinite(v) for v in values
         ), f"{problem.name}: fitness {result.fitness} ({result.feedback})"
+        best_known = getattr(problem, "best_known", None)
+        if key.endswith("best=True") and best_known is not None:
+            expected = SEED_SCORES.get(problem.name, best_known)
+            assert values[0] == pytest.approx(
+                float(expected), rel=2e-3
+            ), f"{problem.name}: {values[0]} vs best known {expected}"
+        assert CONFIG_KEYS <= set(problem.get_config()), problem.name
+
+
+def test_get_config_of_problems_without_example_check():
+    from iohblade.benchmarks.kerneltuner.kerneltuner import Kerneltuner
+
+    configs = [Kerneltuner().get_config()]
+    try:
+        from iohblade.benchmarks.photonics.photonics import Photonics
+
+        configs.append(Photonics(None).get_config())
+    except ImportError:  # needs the extraproblems dependency group (PyMoosh)
+        pass
+    for config in configs:
+        assert CONFIG_KEYS <= set(config)
+        # Experiment._log_data hashes this config when every run finishes.
+        assert Experiment._get_hash(None, config)

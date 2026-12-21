@@ -25,14 +25,6 @@ except ModuleNotFoundError:  # pragma: no cover - optional dependency
 
     logger = _DummyLogger()
 
-try:
-    import pandas as pd
-    from scipy.stats import ttest_rel, wilcoxon
-except ModuleNotFoundError:  # pragma: no cover - optional dependency
-    pd = None
-    ttest_rel = None
-    wilcoxon = None
-
 
 class TimeoutException(Exception):
     """Custom exception for handling timeouts."""
@@ -291,6 +283,11 @@ def compare_auc(
         pd.DataFrame: Per-problem summary of AUC comparisons, including the
         ``minimisation`` direction used.
     """
+    # Imported here: pandas and scipy.stats take most of the import time of
+    # this module, which every evaluation subprocess loads.
+    import pandas as pd
+    from scipy.stats import ttest_rel, wilcoxon
+
     from .plots import best_so_far, run_columns
 
     methods, problems = logger.get_methods_problems()

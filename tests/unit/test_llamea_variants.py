@@ -1,4 +1,4 @@
-"""LLaMEA variants (``variant`` parameter of the llamea method), issue #255."""
+"""LLaMEA variants (``variant`` parameter of the llamea method)."""
 
 import copy
 from types import SimpleNamespace
@@ -45,23 +45,18 @@ def test_resolve_variant_names():
     assert resolve_variant("mo")[0] == "mo"  # supported since llamea 1.6.1
 
 
-def test_variant_sets_name_and_config(llm):
+def test_variant_sets_name_config_and_presets(llm):
     method = LLaMEA(llm, budget=10, variant="bo")
     assert method.name == "LLaMEA-BO"
     assert method.get_config()["config"]["variant"] == "bo"
     assert method.to_dict()["variant"] == "bo"
     assert LLaMEA(llm, budget=10, name="Mine", variant="bo").name == "Mine"
     assert LLaMEA(llm, budget=10).name == "LLaMEA"
-
-
-def test_hpo_variant_uses_hpo_unless_overridden(llm):
+    # Presets can be overridden by explicit parameters.
     assert LLaMEA(llm, budget=10, variant="hpo").uses_hpo
     assert not LLaMEA(llm, budget=10, variant="hpo", HPO=False).uses_hpo
     assert not LLaMEA(llm, budget=10, variant="bo").uses_hpo
     assert LLaMEA(llm, budget=10, HPO=True).uses_hpo
-
-
-def test_multi_objective_flag(llm):
     assert LLaMEA(llm, budget=10, variant="mo").is_multi_objective
     assert LLaMEA(llm, budget=10, multi_objective=True).is_multi_objective
     assert not LLaMEA(
@@ -188,6 +183,11 @@ def test_yaml_variant_builds_named_methods():
     plan = load_plan(data, env={})
     assert plan.methods[0].variant == "bo"
     assert plan.methods[0].name == "LLaMEA-BO"
+    # bo adds its packages to the problem, with a note.
+    (problem,) = plan.problems
+    assert any(d.startswith("scikit-learn") for d in problem.dependencies)
+    assert any(d.startswith("scipy") for d in problem.dependencies)
+    assert any("variant 'bo'" in n and "scikit-learn" in n for n in plan.notes)
 
 
 def test_yaml_variant_errors_point_at_the_parameter():
@@ -200,29 +200,13 @@ def test_yaml_variant_errors_point_at_the_parameter():
     assert "methods[0].params.multi_objective: LLaMEA's multi-objective" in issues
     issues = _issues({"variant": 3})
     assert "methods[0].params.variant: 'variant' must be a name" in issues
-
-
-def test_yaml_operators_use_the_variant_n_parents():
-    # The bo preset has 4 parents, so an operator with 5 parents is too many.
-    params = {"variant": "bo", "operators": [{"prompt": "x", "number_of_parents": 5}]}
-    assert "than n_parents (4)" in _issues(params)
-
-
-def test_yaml_bo_is_refused_for_non_bbo_problems():
-    # BASE uses circle_packing, which is not a black-box optimisation problem.
+    # circle_packing is not a black-box optimisation problem.
     issues = _issues({"variant": "bo"})
     assert "methods[0].params.variant: variant 'bo' designs Bayesian" in issues
     assert "'circles'" in issues
-
-
-def test_yaml_bo_on_bbob_adds_packages_and_a_note():
-    data = _plan_data({"variant": "bo"})
-    data["problems"] = [{"type": "bbob_sbox", "name": "sbox"}]
-    plan = load_plan(data, env={})
-    (problem,) = plan.problems
-    assert any(d.startswith("scikit-learn") for d in problem.dependencies)
-    assert any(d.startswith("scipy") for d in problem.dependencies)
-    assert any("variant 'bo'" in n and "scikit-learn" in n for n in plan.notes)
+    # The bo preset has 4 parents, so an operator with 5 parents is too many.
+    params = {"variant": "bo", "operators": [{"prompt": "x", "number_of_parents": 5}]}
+    assert "than n_parents (4)" in _issues(params)
 
 
 # ------------------------------------------------------- multi-objective (mo)
