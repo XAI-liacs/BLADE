@@ -145,6 +145,9 @@ def test_set_operator_stores_plain_text_and_id():
     assert b"llamea" not in pickle.dumps(s)
     assert pickle.loads(pickle.dumps(s)).operator_id == op.id
     assert s.copy().operator_id == op.id
+    # a plain operator set later does not keep the old id
+    s.set_operator("crossover")
+    assert s.operator_id is None
 
     plain = Solution()
     plain.set_operator("crossover")

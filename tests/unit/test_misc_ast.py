@@ -2,6 +2,7 @@
 
 from iohblade.misc.ast import (
     _process_code_internal,
+    analyse_complexity,
     print_results,
     process_code,
     process_file_paths,
@@ -33,5 +34,9 @@ def test_process_file_paths_prints_stats(tmp_path, capsys):
 
 def test_process_code_cached_matches_uncached():
     code = "def f(x):\n    return [i * x for i in range(3)]\n"
-    # process_code caches on disk; the uncached path must agree with it.
+    # process_code and analyse_complexity cache on disk (across test runs);
+    # the uncached paths must agree with them.
     assert process_code(code) == _process_code_internal(code, visualize=False)
+    stats = analyse_complexity.func(code)
+    assert stats == analyse_complexity(code)
+    assert stats["total_complexity"] == 2  # f plus the comprehension's loop

@@ -85,6 +85,7 @@ def test_client_is_rebuilt_after_copy_and_pickle(monkeypatch, cls, sdk, client_c
 )
 def test_logged_config_has_no_api_key(cls, kwargs):
     (config,) = cls(**kwargs).get_config()
+    assert set(config) == {"model", "config", "hardware"}
     assert config["model"] == kwargs["model"]
     assert "api_key" not in config["config"]
     assert "sk-secret" not in repr(config)

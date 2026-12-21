@@ -16,3 +16,18 @@ def test_methods_import_without_the_methods_group():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def test_evaluation_imports_stay_light():
+    """Every evaluation starts two processes that import iohblade.problem and
+    the problem's module; pandas, scipy.stats or the logging stack there
+    cost about a second per evaluation."""
+    code = (
+        "import sys\n"
+        "import iohblade.benchmarks, iohblade.problem\n"
+        "heavy = ('pandas', 'scipy.stats', 'sklearn', 'mlflow', 'anthropic')\n"
+        "print([m for m in heavy if m in sys.modules])\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "[]"

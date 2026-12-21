@@ -7,7 +7,6 @@ from typing import Any
 
 import ioh
 import numpy as np
-import pandas as pd
 from ioh import get_problem
 from ioh import logger as ioh_logger
 
