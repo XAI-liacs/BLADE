@@ -16,7 +16,7 @@ from iohblade.config.yaml_loader import (
 
 def _write(tmp_path, text, name="exp.yml"):
     path = tmp_path / name
-    path.write_text(textwrap.dedent(text))
+    path.write_text(textwrap.dedent(text), encoding="utf-8")
     return path
 
 

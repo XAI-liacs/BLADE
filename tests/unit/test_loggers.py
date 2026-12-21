@@ -59,14 +59,15 @@ def _write_log(directory, rows):
 def test_experiment_logger_add_run_and_get_data(tmp_path):
     exp_logger = ExperimentLogger(name=str(tmp_path / "my_experiment"))
     method = DummyMethod(None, 100, name="dummy_method")
+    log_dir = os.path.join(exp_logger.dirname, "run-1")
     exp_logger.add_run(
-        method, DummyProblem(), DummyLLM("", ""), Solution(), log_dir="d", seed=42
+        method, DummyProblem(), DummyLLM("", ""), Solution(), log_dir=log_dir, seed=42
     )
 
     with open(os.path.join(exp_logger.dirname, "experimentlog.jsonl")) as f:
         entry = json.loads(f.readline())
     assert entry["method_name"] == "dummy_method"
-    assert entry["log_dir"] == os.path.relpath("d", exp_logger.dirname)
+    assert entry["log_dir"] == "run-1"
     assert entry["seed"] == 42
     df = exp_logger.get_data()
     assert len(df) == 1 and df["method_name"][0] == "dummy_method"
