@@ -1380,3 +1380,9 @@ Reading: on BBOB no control channel moves the final best; temperature
 widens the design space (more families, more concept diversity) without
 a direction, whereas the dial moves exploration and the DE share in the
 direction it is set (most clearly on the exploit side).
+Held-out instances (`14_bbob_test.py --tag llamea-bbob-f*-temp11`): train
+0.255 / 0.567 / 0.338, test 0.252 / 0.564 / 0.335 (f20 / f2 / f9), gap
+0.003, no failures. `results/llamea-bbob-f*-temp11/paired.txt` is written
+as `07_paired.py llamea-bbob-f* --with llamea-bbob-f*-temp11` (temp11 last,
+so the other configurations' numbers equal `llamea-bbob-f*/paired.txt`);
+the paper's BBOB tables read it.
