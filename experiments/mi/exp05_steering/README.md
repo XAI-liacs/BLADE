@@ -1342,3 +1342,41 @@ model), against about 24 min on Qwen3-8B in `llamea-fixed` (six runs).
 Generation is therefore not the bottleneck; full runs should take about as
 long as on 8B (about 17 h at six runs per shard), i.e. two rounds of
 shards in about 2-3 days.
+
+### Temperature 1.1 on BBOB: result (2026-12-23)
+
+Plan: `preregistration/PREREG_bbob_temp11.md`. Campaigns
+`llamea-bbob-f{20,2,9}-temp11` ran 2026-12-21/22 on GPUs 0 and 3 (30 runs,
+no errors). Analysis: `06_llamea_analyze.py` per tag; `07_paired.py
+llamea-bbob-f*-temp11 --with llamea-bbob-f*` (`results/llamea-bbob-f*-temp11/paired.txt`);
+`scripts/24_bbob_temp11_analyze.py` (`results/llamea-bbob-temp11/`);
+`16_review_stats.py` now includes the three temp11 rows (own random
+generator, so every earlier CI and p-value is unchanged; the Holm-adjusted
+p-values over the whole family shift slightly and no comparison changes
+side of 0.05; `multiplicity.csv` goes from 40 to 43 rows).
+
+**Primary** (best AOCC @100, temp11 vs control, n = 10, exact sign-flip,
+Holm over three): f20 +0.015 (−0.007 to +0.047; 6/10; p 0.51), f2 −0.026
+(−0.263 to +0.217; 5/10; p 0.84), f9 +0.005 (−0.007 to +0.016; 6/10; p
+0.46); Holm p = 1.0 for all three. Equivalence bounds 0.042, 0.224 and
+0.014: on f20 and f9 temp11 is within a few hundredths of control, on f2
+(bimodal per run) the data do not narrow it down.
+
+**Descriptive.** Against the dials and prompt explore: no difference on
+f20 and f9 (all |diff| <= 0.009); on f2 temp11 matches explore (+0.030) and
+adaptive (−0.031) and beats prompt explore (+0.215, 0.063 to 0.373, 7/10,
+p 0.043 uncorrected). Breakthrough runs on f2 (best > 0.5): temp11 6/10,
+as control, explore and adaptive; exploit 2, prompt explore 2, prompt
+exploit 1. Unlike every dial and prompt arm, temp11 *raises* the number
+of families (f20 +7.7, 2.3 to 12.9; f2 +4.0, 0.1 to 7.6; f9 +3.1, n.s.) and
+concept diversity (+0.06 to +0.07; significant on f2 and f9) without
+moving measured exploration (−4.0, +3.5, −1.4; all n.s.). DE share of
+working algorithms: f20 39% (control 20%), f2 30% (control 37%, explore
+54%, exploit 5%), f9 30% (control 46%). So temperature keeps DE on f2,
+unlike the exploit dial and both prompts, but does not raise it as the
+explore and adaptive dials do. f20 failures +0.05 (0.00 to 0.09).
+
+Reading: on BBOB no control channel moves the final best; temperature
+widens the design space (more families, more concept diversity) without
+a direction, whereas the dial moves exploration and the DE share in the
+direction it is set (most clearly on the exploit side).

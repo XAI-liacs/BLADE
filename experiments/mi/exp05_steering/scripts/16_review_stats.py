@@ -2,7 +2,7 @@
 
 Every steered or prompted LLaMEA arm is compared with control on the best
 score of the run, on every problem (MA-BBOB at 100 and 200 evaluations,
-Bragg, packing, BBOB f20, f2, f9): paired by seed, two-sided exact
+Bragg, packing, BBOB f20, f2, f9; on BBOB also temperature 1.1): paired by seed, two-sided exact
 sign-flip permutation test (all 2^n sign patterns for n <= 24 seeds; for
 Bragg's 50 seeds, 10^6 random sign patterns), with
 Holm's correction over the whole family and within each problem.
@@ -39,9 +39,9 @@ def runs() -> pd.DataFrame:
         # 50 seeds (410-459; fixed025 only 410-421)
         ("Bragg", ["llamea-bragg2", "llamea-bragg2-ext"]),
         ("packing", ["llamea-dial-packing", "llamea-stage1-packing"]),
-        ("BBOB f20", ["llamea-bbob-f20"]),
-        ("BBOB f2", ["llamea-bbob-f2"]),
-        ("BBOB f9", ["llamea-bbob-f9"]),
+        ("BBOB f20", ["llamea-bbob-f20", "llamea-bbob-f20-temp11"]),
+        ("BBOB f2", ["llamea-bbob-f2", "llamea-bbob-f2-temp11"]),
+        ("BBOB f9", ["llamea-bbob-f9", "llamea-bbob-f9-temp11"]),
     ]:
         r = pd.concat([pd.read_csv(RES / t / "runs.csv") for t in tags])
         rows.append(
@@ -86,6 +86,7 @@ def holm(p: np.ndarray) -> np.ndarray:
 def main():
     rng = np.random.default_rng(0)
     bragg_rng = np.random.default_rng(410)
+    temp_rng = np.random.default_rng(1100)
     r = runs()
     out = []
     for prob, g in r.groupby("problem", sort=False):
@@ -102,6 +103,10 @@ def main():
                 for _ in range(2):
                     rng.choice(np.zeros(12), (10000, 12), replace=True)
                 r_ci = bragg_rng
+            if arm == "temp11" and prob.startswith("BBOB"):
+                # Added 2026-12-23 (PREREG_bbob_temp11.md): own generator, so
+                # the CIs of the other BBOB arms stay as before.
+                r_ci = temp_rng
             lo95, hi95 = boot_ci(d, 0.95, r_ci)
             lo90, hi90 = boot_ci(d, 0.90, r_ci)
             out.append(
