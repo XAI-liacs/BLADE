@@ -1386,3 +1386,20 @@ Held-out instances (`14_bbob_test.py --tag llamea-bbob-f*-temp11`): train
 as `07_paired.py llamea-bbob-f* --with llamea-bbob-f*-temp11` (temp11 last,
 so the other configurations' numbers equal `llamea-bbob-f*/paired.txt`);
 the paper's BBOB tables read it.
+
+## Closed loop on Qwen3-14B: result (2026-12-24)
+
+`llamea-q14b-mabbob200` (PREREG_q14b_loop.md): 72/72 runs at 200
+evaluations, no crashes, no restarts. Analysis: `scripts/25_q14b_analyze.py`
+(after `06_llamea_analyze.py`), output in
+`results/llamea-q14b-mabbob200/q14b.md`.
+
+* Primary (best AOCC @200, paired t, Holm over two, n = 24):
+  exploit - control -0.224 (-0.277 to -0.165), 1/24 seeds, Holm p < 0.001;
+  fixed025 - control +0.020 (-0.031 to +0.069), 14/24, Holm p = 0.44.
+* Descriptive: fixed025 - control +0.062 at 100 (+0.007 to +0.124,
+  p = 0.052) and auc200 +0.055 (+0.002 to +0.110, p = 0.059). Exploit:
+  -20.8 families (-24.8 to -16.6), DE share 0% (control 53%), failures
+  +6.8 points. Measured exploration: exploit -1.8, fixed025 -5.7 (n.s.).
+* 14B minus 8B effect: exploit -0.031 (-0.160 to +0.091), fixed025 -0.044
+  (-0.123 to +0.035).
