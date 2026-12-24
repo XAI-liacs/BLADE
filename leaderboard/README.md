@@ -35,10 +35,24 @@ mistralai/Mistral-Small-4-119B-2603-NVFP4 (BLADE main at 8c5b837):
 | `configs/leaderboard-mistral-small-4-hpo.yml` | `leaderboard-mistral-small-4-hpo` | LLaMEA-HPO on the 5 BBOB groups. |
 | `configs/leaderboard-mistral-small-4-llamea55.yml` | `leaderboard-mistral-small-4-llamea55` | LLaMEA-5+5. |
 
-For both LLMs the leaderboard's LLaMEA is the LLaMEA-5+5 configuration (an
+Qwen/Qwen3.8-27B-FP8 with thinking (reasoning effort medium) and
+thinkingmachines/Inkling-2-Mini (reasoning effort 0.0), both with at most
+32,768 output tokens (BLADE main at 8c5b837 plus #277):
+
+| Config | Results folder | What |
+|---|---|---|
+| `configs/leaderboard-qwen3.8-27b-thinking.yml` | `leaderboard-qwen3.8-27b-thinking` | LLaMEA-5+5, EoH and RandomSearch on the 28 problems. |
+| `configs/leaderboard-inkling-2-mini.yml` | `leaderboard-inkling-2-mini` | LLaMEA-5+5, EoH, FunSearch, MCTS-AHD, RandomSearch and ShinkaEvolve on the 28 problems (ReEvo and LHNS-VNS were too slow). |
+| `configs/leaderboard-inkling-2-mini-hpo.yml` | `leaderboard-inkling-2-mini-hpo` | LLaMEA-HPO on the 5 BBOB groups. |
+
+The `trial-*.yml` configs are the budget-12 trials used to set these two up.
+
+For every LLM the leaderboard's LLaMEA is the LLaMEA-5+5 configuration (an
 elitist (5+5) strategy with the refine, new and simplify operators); the
-(4+12) runs stay in the raw data. `scripts/` holds the run scripts of the Mistral experiment
-(`start_vllm.sh` starts the server, `run_full.sh` runs a config).
+(4+12) runs stay in the raw data. `scripts/` holds the run scripts
+(`start_vllm.sh`, `start_vllm_qwen.sh` and `start_vllm_inkling.sh` start the
+servers of Mistral, Qwen with thinking and Inkling; `run_full.sh` runs a
+config).
 
 Run one with `uv run iohblade run leaderboard/configs/<config>.yml` (see
 the [YAML experiments guide](https://xai-liacs.github.io/BLADE/yaml_experiments.html)).
@@ -52,7 +66,7 @@ default since llamea 1.7.0, so the configs keep it off to reproduce (and
 
 ## Build the page
 
-The raw results (all seven folders, one archive per LLM) are on Zenodo:
+The raw results (all ten folders, in three archives) are on Zenodo:
 [doi:10.5281/zenodo.25082696](https://doi.org/10.5281/zenodo.25082696). Requires numpy, scipy and pyyaml (all
 installed with BLADE). With the result folders in `leaderboard/results/`, where
 the configs write them (unpack the Zenodo archives' `results/` folders there):
@@ -66,6 +80,9 @@ uv run python leaderboard/build_leaderboard.py \
   leaderboard/results/leaderboard-mistral-small-4 \
   leaderboard/results/leaderboard-mistral-small-4-hpo \
   leaderboard/results/leaderboard-mistral-small-4-llamea55 \
+  leaderboard/results/leaderboard-qwen3.8-27b-thinking \
+  leaderboard/results/leaderboard-inkling-2-mini \
+  leaderboard/results/leaderboard-inkling-2-mini-hpo \
   --exclude-method "qwen3.8-27b | LLaMEA" \
   --exclude-method "mistral-small-4 | LLaMEA" \
   --rename "LLaMEA-5+5=LLaMEA" \
