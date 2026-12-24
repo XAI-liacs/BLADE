@@ -107,6 +107,7 @@ class Solution:
             self.operator_id = getattr(op, "id", None)
         else:
             self.operator = operator
+            self.operator_id = None
 
     def add_metadata(self, key, value):
         """

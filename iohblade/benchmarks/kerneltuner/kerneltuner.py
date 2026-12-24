@@ -11,7 +11,6 @@ from pathlib import Path, PurePath
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 try:
     from autotuning_methodology.experiments import (
@@ -79,6 +78,8 @@ class Kerneltuner(Problem):
     """
 
     supports_hpo = True
+    # The evaluation runs generated code with these names already defined.
+    predefined_names = _GENERATED_CODE_NAMES
 
     def __init__(
         self,

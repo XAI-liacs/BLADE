@@ -15,12 +15,12 @@
     "label": "Qwen3.8-27B thinking",
     "model": "Qwen/Qwen3.8-27B-FP8",
     "settings": "vLLM, thinking on (reasoning effort medium), temperature 1.0, top-k 20, top-p 0.95, at most 32,768 output tokens; only LLaMEA, EoH and random search. Thinking often fills the 32,768 tokens before any code is written (60.7% valid code). EoH retries a reply without code without counting it as an evaluation, so 40 of its 140 runs end below 200 evaluations (lowest 109) and its valid-code rate (80.6%) is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
-    "code": "BLADE main at 8c5b837, as for Mistral Small 4."
+    "code": "BLADE main at 8c5b837 plus #277: a reply without text (all output tokens spent on reasoning) fails like a reply without code instead of ending the run."
   },
   "inkling-2-mini": {
     "label": "Inkling 2 Mini",
     "model": "thinkingmachines/Inkling-2-Mini",
     "settings": "vLLM 0.35 on one GPU, reasoning effort 0.0 (the minimum; the model still reasons), temperature 1.0, at most 32,768 output tokens; ReEvo and LHNS-VNS not run (too slow). EoH retries a reply without code without counting it as an evaluation, so 11 of its 140 runs end below 200 evaluations (lowest 161) and its valid-code rate is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
-    "code": "BLADE main at 8c5b837, as for Mistral Small 4."
+    "code": "BLADE main at 8c5b837 plus #277: a reply without text (all output tokens spent on reasoning) fails like a reply without code instead of ending the run."
   }
 }

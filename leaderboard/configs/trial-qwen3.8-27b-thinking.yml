@@ -36,6 +36,7 @@ methods:
       n_parents: 5
       n_offspring: 5
       elitism: true
+      static_check: null  # off, as in the published runs (they predate LLaMEA's static check)
       operators:
         - name: refine
           prompt: "Refine the strategy of the selected solution to improve it."

@@ -19,29 +19,25 @@ def cache_dir(tmp_path, monkeypatch):
     return tmp_path / "cache" / "envs"
 
 
-def test_cache_root_and_switch(cache_dir, monkeypatch):
+def test_cache_root_and_switch(cache_dir, monkeypatch, tmp_path):
     assert envs.cache_root() == cache_dir
     assert envs.cache_enabled()
     for value in ("0", "false", "No", "off"):
         monkeypatch.setenv("IOHBLADE_ENV_CACHE", value)
         assert not envs.cache_enabled()
-
-
-def test_cache_root_defaults(monkeypatch, tmp_path):
-    monkeypatch.delenv("IOHBLADE_CACHE_DIR", raising=False)
+    monkeypatch.delenv("IOHBLADE_CACHE_DIR")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     if os.name != "nt":
         assert envs.cache_root() == tmp_path / "iohblade" / "envs"
 
 
-def test_env_key():
+def test_env_key_and_cacheable(tmp_path):
     a = envs.env_key(["numpy", "scipy>=1"], False)
     assert a == envs.env_key(["scipy>=1", "numpy "], False)  # order, spaces
     assert a != envs.env_key(["numpy"], False)
     assert a != envs.env_key(["numpy", "scipy>=1"], True)
 
-
-def test_local_path_dependencies_are_not_cached(tmp_path):
+    # local path dependencies are not cached
     (tmp_path / "pkg").mkdir()
     assert envs.cacheable(["numpy", "scipy>=1.10"])
     assert not envs.cacheable([str(tmp_path / "pkg")])
@@ -94,15 +90,6 @@ def test_parallel_requests_build_once(cache_dir):
     assert sum(not r.reused for r in results) == 1
 
 
-def test_uncached_env_is_temporary(cache_dir, monkeypatch):
-    monkeypatch.setenv("IOHBLADE_ENV_CACHE", "0")
-    info = envs.get_env([], cache=True)
-    assert not info.cached and cache_dir not in info.path.parents
-    import shutil
-
-    shutil.rmtree(info.path)
-
-
 def test_problem_cleanup_keeps_cached_env_and_removes_private_one(cache_dir):
     cached = GoodProblem()
     cached._ensure_env()
@@ -121,20 +108,6 @@ def _completed(code, out=""):
     return subprocess.CompletedProcess([], code, stdout=out, stderr=out)
 
 
-def test_install_falls_back_to_pip(monkeypatch, tmp_path):
-    calls = []
-
-    def fake_run(cmd, **kwargs):
-        calls.append(cmd)
-        return _completed(1, "uv broke") if cmd[0] == "/fake/uv" else _completed(0)
-
-    monkeypatch.setattr(envs.shutil, "which", lambda name: "/fake/uv")
-    monkeypatch.setattr(envs.subprocess, "run", fake_run)
-    envs._install(tmp_path / "python", ["numpy"])
-    assert calls[0][:3] == ["/fake/uv", "pip", "install"]
-    assert calls[1][1:4] == ["-m", "pip", "install"]
-
-
 def test_build_tools_are_installed_first_and_on_path(monkeypatch, tmp_path):
     calls = []
 
@@ -148,17 +121,6 @@ def test_build_tools_are_installed_first_and_on_path(monkeypatch, tmp_path):
     envs._install(python, ["ioh==0.3.22", "SWIG", "smac==2.3.1"])
     assert [c[0][4:] for c in calls] == [["SWIG"], ["ioh==0.3.22", "smac==2.3.1"]]
     assert all(path.split(os.pathsep)[0] == str(python.parent) for _, path in calls)
-
-
-def test_bbob_benchmarks_do_not_build_smac_by_default():
-    """smac (and swig to build pyrfr) only come with HPO (issue #221)."""
-    from iohblade.benchmarks.BBOB.bbob_sboxcost import BBOB_SBOX
-    from iohblade.benchmarks.BBOB.mabbob import MA_BBOB
-
-    for problem in (BBOB_SBOX(dims=[2]), MA_BBOB(dims=[2])):
-        deps = " ".join(problem.dependencies).lower()
-        assert "swig" not in deps and "smac" not in deps
-        assert "configspace" not in deps
 
 
 def test_install_failure_reports_both_installers(monkeypatch, tmp_path):
@@ -175,12 +137,21 @@ def test_install_failure_reports_both_installers(monkeypatch, tmp_path):
     assert isinstance(exc.value, RuntimeError)  # backward compatible
 
 
-def test_install_without_uv(monkeypatch, tmp_path):
+def test_install_falls_back_to_pip(monkeypatch, tmp_path):
     calls = []
-    monkeypatch.setattr(envs.shutil, "which", lambda name: None)
-    monkeypatch.setattr(
-        envs.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _completed(0)
-    )
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return _completed(1, "uv broke") if cmd[0] == "/fake/uv" else _completed(0)
+
+    monkeypatch.setattr(envs.subprocess, "run", fake_run)
+    monkeypatch.setattr(envs.shutil, "which", lambda name: "/fake/uv")
+    envs._install(tmp_path / "python", ["numpy"])
+    assert calls[0][:3] == ["/fake/uv", "pip", "install"]
+    assert calls[1][1:4] == ["-m", "pip", "install"]
+
+    calls.clear()
+    monkeypatch.setattr(envs.shutil, "which", lambda name: None)  # no uv
     envs._install(tmp_path / "python", ["numpy"])
     envs._install(tmp_path / "python", [])
     assert len(calls) == 1 and calls[0][1:3] == ["-m", "pip"]

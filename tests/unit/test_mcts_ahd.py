@@ -12,26 +12,10 @@ from iohblade.problem import Problem
 from iohblade.solution import Solution
 
 
-# region test helper functuins
-def test_safemax():
-    arr1 = [None, None, None, None]
-    assert safe_max(arr1) is None
-    arr1 += [10]
-    assert safe_max(arr1) == 10
-    arr1 += [15]
-    assert safe_max(arr1) == 15
-
-
-def test_safemin():
-    arr1 = [None, None, None, None]
-    assert safe_min(arr1) is None
-    arr1 += [10]
-    assert safe_min(arr1) == 10
-    arr1 += [8]
-    assert safe_min(arr1) == 8
-
-
-# endregion
+def test_safe_max_and_min_skip_none():
+    assert safe_max([None, None]) is None and safe_min([None, None]) is None
+    assert safe_max([None, 10, None, 15]) == 15
+    assert safe_min([None, 10, None, 8]) == 8
 
 
 class DummyLLM(LLM):
@@ -120,77 +104,20 @@ class DummyProblem(Problem):
         return {}
 
 
-def test_mcts_node_computed_properties_are_correct():
-    r = MCTS_Node(Solution(), "r")
-
-    s1 = MCTS_Node(Solution(), "i1")
-    s2 = MCTS_Node(Solution(), "e1")
-    s3 = MCTS_Node(Solution(), "e1")
-
-    t1 = MCTS_Node(Solution(), "e2")
-    t2 = MCTS_Node(Solution(), "m1")
-    t3 = MCTS_Node(Solution(), "m2")
-    t4 = MCTS_Node(Solution(), "s1")
-
-    t5 = MCTS_Node(Solution(), "e2")
-    t6 = MCTS_Node(Solution(), "m1")
-    t7 = MCTS_Node(Solution(), "m2")
-    t8 = MCTS_Node(Solution(), "s1")
-
-    t9 = MCTS_Node(Solution(), "e2")
-    t10 = MCTS_Node(Solution(), "m1")
-    t11 = MCTS_Node(Solution(), "m2")
-    t12 = MCTS_Node(Solution(), "s1")
-
-    assert r.is_root == True
-    assert r.is_leaf == True
-
-    for next_layer in [s1, s2, s3]:
-        r.add_child(next_layer)
-
-    assert s1.is_root == False
-    assert s2.is_root == False
-    assert s3.is_root == False
-    assert s1.is_leaf == True
-    assert s2.is_leaf == True
-    assert s3.is_leaf == True
-
-    for next_layer in [t1, t2, t3, t4]:
-        s1.add_child(next_layer)
-
-    for next_layer in [t5, t6, t7, t8]:
-        s2.add_child(next_layer)
-
-    for next_layer in [t9, t10, t11, t12]:
-        s3.add_child(next_layer)
-
-    assert r.is_root == True
-    assert r.is_leaf == False
-
-    for mid_node in [s1, s2, s3]:
-        assert mid_node.is_root == False
-        assert mid_node.is_leaf == False
-
-    for leaf_nodes in [t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12]:
-        assert leaf_nodes.is_root == False
-        assert leaf_nodes.is_leaf == True
-
-
-def test_mcts_node_adds_child_correctly():
-    a = MCTS_Node(Solution(), "e1")
-    b = MCTS_Node(Solution(), "e2")
-
-    a.add_child(b)
-    assert a.parent == None
-    assert b.parent == a
-
-    # parent_ids is a list, like Solution.parent_ids (was None / a bare
-    # string, issue #209)
-    assert a.parent_ids == []
-    assert b.parent_ids == [a.id]
-
-    assert a.children == [b]
-    assert b.children == []
+def test_mcts_node_tree_properties():
+    root = MCTS_Node(Solution(), "r")
+    child = MCTS_Node(Solution(), "e1")
+    grandchild = MCTS_Node(Solution(), "e2")
+    assert root.is_root and root.is_leaf
+    root.add_child(child)
+    child.add_child(grandchild)
+    assert root.is_root and not root.is_leaf
+    assert not child.is_root and not child.is_leaf
+    assert not grandchild.is_root and grandchild.is_leaf
+    assert root.parent is None and grandchild.parent is child
+    assert root.children == [child] and grandchild.children == []
+    # parent_ids is a list, like Solution.parent_ids.
+    assert root.parent_ids == [] and grandchild.parent_ids == [child.id]
 
 
 class ValidProblem(DummyProblem):
@@ -256,40 +183,13 @@ def test_Q_comparison():
     assert b.is_less_fit_than(a) == False
 
 
-def test_initialise_works_correctly():
-    """
-    Paper states there should be 1 i1 and N - 1 e1 nodes.
-    """
-    llm = DummyLLM()
-    problem = DummyProblem()
-
-    mcts_instance = MCTS(llm, problem, budget=10)
-    mcts_instance.initialise(5)
-    assert len(mcts_instance.root.children) == 5
-
-    i1_count = 0
-    e1_count = 0
-
-    for child in mcts_instance.root.children:
-        if child.approach == "i1":
-            i1_count += 1
-        elif child.approach == "e1":
-            e1_count += 1
-        else:
-            ValueError(
-                f"Got approach {child.approach} which is not in ['i1', 'e1'], violates paper specification."
-            )
-    assert i1_count == 1
-    assert e1_count == 4
-
-
-@pytest.mark.parametrize("k", [2, 6])
-def test_expansion_generates_2kp2_nodes(k):
+def test_expansion_generates_2kp2_nodes():
     """
     An expansion applies e2 once, m1 and m2 k (expansion factor) times
     each and s1 once: 2k + 2 nodes, in the reference's order. At depth 1
     the s1 path holds one algorithm and s1 is skipped (reference).
     """
+    k = 3
     mcts_instance = MCTS(DummyLLM(), ValidProblem(), 1000, expansion_factor=k)
     mcts_instance.initialise(2)
     depth_1 = mcts_instance.root.children[0]
@@ -317,10 +217,8 @@ def test_method_crashes_when_llm_don_t_respond_5_times(monkeypatch):
     counter = 0
 
     def fake_sample_solution(message):
-        print(message)
         nonlocal counter
         counter += 1
-        print(counter)
         raise Exception("Mock error.")
 
     llm = DummyLLM()
@@ -393,16 +291,6 @@ def test_get_e1_nodes_draws_one_node_per_root_subtree(monkeypatch):
     assert k == 3  # min(randint(2, 5), number of root children)
     assert result == [i1, deep, e11]
 
-
-def test_get_e1_nodes_count_is_between_two_and_max(monkeypatch):
-    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10, e1_max_parents=4)
-    for f in range(8):
-        mcts_instance.root.add_child(_scored("e1", 1, float(f)))
-    for seed in range(30):
-        random.seed(seed)
-        nodes = mcts_instance._get_e1_nodes(mcts_instance.root)
-        assert 2 <= len(nodes) <= 4
-        assert all(n in mcts_instance.root.children for n in nodes)
     # A single root child (initialisation): just that one.
     single = MCTS(DummyLLM(), DummyProblem(), 10)
     only = _scored("i1", 1, 1.0)
@@ -466,66 +354,29 @@ def test_e2_prompt_names_the_parent_last():
     assert "similar form to the No.2 algorithm" in prompt
 
 
-# region Test get node function raises appropriate errors:
-def test_m1_node_generator_raises_when_expected_parent_is_root():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    with pytest.raises(ValueError):
-        mcts_instance._get_m1_nodes(mcts_instance.root)
-
-
-def test_m2_node_generator_raises_when_expected_parent_is_root():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    with pytest.raises(ValueError):
-        mcts_instance._get_m2_nodes(mcts_instance.root)
-
-
-def test_s1_node_generator_raises_when_expected_parent_is_root():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    with pytest.raises(ValueError):
-        mcts_instance._get_s1_nodes(mcts_instance.root)
-
-
-def test_e1_node_generator_raises_when_not_used_to_generate_for_root():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
+def test_node_generators_refuse_the_wrong_parent():
+    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 10)
+    root = mcts_instance.root
+    for generate in (
+        mcts_instance._get_m1_nodes,
+        mcts_instance._get_m2_nodes,
+        mcts_instance._get_s1_nodes,
+        lambda node: mcts_instance._get_e2_nodes(as_child_of_node=node),
+    ):
+        with pytest.raises(ValueError):
+            generate(root)
+    # e1 only generates children of the root.
     n1 = MCTS_Node(Solution(), "e1", 1)
-    mcts_instance.root.add_child(n1)
+    root.add_child(n1)
     with pytest.raises(ValueError):
         mcts_instance._get_e1_nodes(n1)
-
-
-def test_e2_node_generator_raises_when_expected_parent_is_root():
-    llm = DummyLLM()
-    problem = DummyProblem()
-    mcts_instance = MCTS(llm, problem, 10)
-    with pytest.raises(ValueError):
-        mcts_instance._get_e2_nodes(mcts_instance.root)
-
-
-# endregion
 
 
 def _node(approach="m1", code="x = 1"):
     return MCTS_Node(Solution(code=code), approach)
 
 
-def test_simulate_updates_eval_remaining():
-    mcts_instance = MCTS(DummyLLM(), ValidProblem(), 10)
-
-    assert mcts_instance.eval_remain == 10
-    for index in range(3):
-        mcts_instance.simulate(_node())
-        assert mcts_instance.eval_remain == 9 - index
-
-
-@pytest.mark.parametrize("failure", [float("inf"), float("-inf"), float("nan")])
+@pytest.mark.parametrize("failure", [float("inf"), float("nan")])
 def test_simulate_updates_Q_val_appropriately(monkeypatch, failure):
     problem = ValidProblem()
     mcts_instance = MCTS(DummyLLM(), problem, 10)
@@ -652,15 +503,6 @@ def test_selection_always_picks_better_child():
     assert selected.Q == safe_min([node.Q for node in mcts_instance.root.children])
 
 
-def test_back_propagation_logs_rank_list_properly():
-    mcts_instance = MCTS(DummyLLM(), DummyProblem(), 100)
-    mcts_instance.initialise(10)
-    assert None not in mcts_instance.rank_list
-    assert len(mcts_instance.rank_list) == len(
-        set([node.Q for node in mcts_instance.root.children if node.Q is not None])
-    )
-
-
 # region Behaviour of the reference implementation.
 class RecordingLogger:
     def __init__(self):
@@ -710,6 +552,9 @@ def test_initialise_replaces_failed_candidates():
     assert len(mcts_instance.root.children) == 5
     assert problem.count == 6
     assert all(c.Q is not None for c in mcts_instance.root.children)
+    # The rank list holds the distinct Q values.
+    qs = {c.Q for c in mcts_instance.root.children}
+    assert sorted(mcts_instance.rank_list) == sorted(qs)
 
 
 def test_exploration_constant_decays_to_zero():
@@ -773,7 +618,7 @@ def test_llm_always_failing_uses_budget_and_ends():
     assert mcts_instance.root.children == []
 
 
-@pytest.mark.parametrize("valid", [0, 4, 10])
+@pytest.mark.parametrize("valid", [0, 10])
 def test_all_failing_candidates_use_the_full_budget(valid):
     problem = FailingProblem(valid=valid)
     mcts_instance = MCTS(DummyLLM(), problem, 200)

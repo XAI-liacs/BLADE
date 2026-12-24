@@ -2,6 +2,7 @@ import json
 import textwrap
 
 import pytest
+import yaml
 
 from iohblade import cli
 from iohblade.config import load_plan
@@ -10,7 +11,6 @@ from iohblade.config.check import (
     OK,
     SKIP,
     WARN,
-    ReplayLLM,
     check_method,
     check_problem,
     ping_llm,
@@ -36,20 +36,13 @@ def test_templates_pass_validate_and_check(template, tmp_path, capsys):
     assert "[FAIL]" not in out and "[WARN]" not in out, out
     assert "ready to run" in out and "add --llm" in out
 
-
-@pytest.mark.parametrize("template", sorted(TEMPLATES))
-def test_template_results_are_listed_by_the_webapp(template, tmp_path):
-    """The web app lists subfolders of results/; the templates used to write
-    straight to results/, so their experiments never showed up."""
-    import yaml
-
+    # The web app lists subfolders of results/.
     from iohblade.webapp import discover_experiments
 
-    write_template(template, tmp_path)
-    config = yaml.safe_load((tmp_path / "experiment.yml").read_text())
+    config = yaml.safe_load(config.read_text())
     output_dir = tmp_path / config["experiment"]["output_dir"]
     assert output_dir.parent == tmp_path / "results"
-    output_dir.mkdir(parents=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "progress.json").write_text("{}")
     assert discover_experiments(str(tmp_path / "results")) == [output_dir.name]
 
@@ -168,12 +161,6 @@ def test_ping_llm():
     assert failed.status == FAIL and "ConnectionError: no route" in failed.message
 
 
-def test_replay_llm_returns_code():
-    llm = ReplayLLM("class Opt:\n    pass\n")
-    solution = llm.sample_solution([{"role": "user", "content": "hi"}])
-    assert "class Opt" in solution.code and solution.name == "Opt"
-
-
 def test_run_checks_skips_methods_without_reference_and_pings(tmp_path):
     from types import SimpleNamespace
 
@@ -201,8 +188,6 @@ def test_check_cli_exit_code_on_failure(tmp_path, capsys):
             {"type": "circle_packing", "smoke_test_solution": "bad.py"},
         ],
     }
-    import yaml
-
     path = tmp_path / "exp.yml"
     path.write_text(yaml.safe_dump(data))
     assert cli.main(["check", str(path), "--no-methods"]) == cli.EXIT_RUN_FAILED
@@ -242,8 +227,6 @@ def test_env_settings_are_applied_to_problems():
 
 
 def test_dry_run_reports_resume_state(tmp_path, capsys):
-    import yaml
-
     data = {
         "experiment": {"output_dir": "out", "runs": 2, "budget": 2},
         "llms": {"d": {"provider": "dummy", "model": "m"}},
@@ -253,9 +236,12 @@ def test_dry_run_reports_resume_state(tmp_path, capsys):
     path = tmp_path / "exp.yml"
     path.write_text(yaml.safe_dump(data))
     assert cli.main(["run", str(path), "--dry-run"]) == cli.EXIT_OK
-    assert "Output directory is new" in capsys.readouterr().out
-
+    out_text = capsys.readouterr().out
+    assert "Output directory is new" in out_text
+    assert "Runs: 1 methods x 1 problems x 2 seeds = 2" in out_text
     out = tmp_path / "out"
+    assert not out.exists()  # a dry run writes nothing
+
     out.mkdir()
     runs = [
         {

@@ -1,3 +1,4 @@
+import ast
 import importlib.util
 import re
 import textwrap
@@ -5,6 +6,7 @@ from typing import Any, Iterable
 
 from llamea import LLaMEA as LLAMEA_Algorithm
 from llamea import get_variant
+from llamea.static_check import basic_check, ruff_check
 
 from ..llm import LLM
 from ..method import Method
@@ -17,6 +19,93 @@ from .prompt_utils import task_prompt_with_context
 #: reason. Empty since llamea 1.6.1, whose multi-objective mode accepts
 #: BLADE's ``iohblade.fitness.Fitness``.
 UNSUPPORTED_VARIANTS: dict[str, str] = {}
+
+
+#: LLaMEA's ``static_check`` in BLADE unless a method sets it: generated code
+#: is checked with ruff's fatal pyflakes rules (syntax errors, undefined
+#: names, ...) before it is evaluated, and the LLM repairs what fails (see
+#: :class:`ProblemStaticCheck`). ``static_check: null`` turns it off.
+DEFAULT_STATIC_CHECK = "ruff"
+
+_UNDEFINED_NAME = re.compile(r"F821 Undefined name `([^`]+)`")
+
+
+#: Returned by :func:`predefined_names` in place of a name when the
+#: problem's ``imports`` contain a star import: the names it binds are not
+#: known, so no undefined name is reported.
+ANY_NAME = "*"
+
+
+def _module_level(statements):
+    """Statements that run at module level: ``if``/``try``/``with`` bodies
+    included, function and class bodies not."""
+    for node in statements:
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        for field in ("body", "orelse", "finalbody", "handlers"):
+            yield from _module_level(getattr(node, field, None) or [])
+
+
+def predefined_names(problem) -> set[str]:
+    """Names that generated code may use without defining them.
+
+    The names that the problem's ``imports`` block (``np`` for the default
+    ``import numpy as np``), which the evaluation runs first, binds at
+    module level, and the problem's ``predefined_names``. A star import
+    binds unknown names; the result then contains :data:`ANY_NAME`.
+    """
+    names = set(getattr(problem, "predefined_names", None) or ())
+    try:
+        tree = ast.parse(getattr(problem, "imports", None) or "")
+    except SyntaxError:
+        return names
+    for node in _module_level(tree.body):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                names.add(alias.asname or alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                names.add(ANY_NAME if alias.name == "*" else alias.asname or alias.name)
+    return names
+
+
+class ProblemStaticCheck:
+    """LLaMEA's ``"basic"`` or ``"ruff"`` static check for one problem.
+
+    The same as LLaMEA's, except that an undefined name that the problem
+    defines for generated code (see :func:`predefined_names`) is not an
+    error: ruff checks the code on its own and would reject working code
+    that uses, e.g., ``np`` without importing it. With :data:`ANY_NAME`
+    among the names (a star import), no undefined name is reported.
+
+    Args:
+        mode: ``"basic"`` (compile the code) or ``"ruff"``.
+        names: Names that count as defined.
+    """
+
+    def __init__(self, mode: str, names: Iterable[str] = ()):
+        if mode not in ("basic", "ruff"):
+            raise ValueError(f"Unknown static check mode: {mode!r}.")
+        self.mode = mode
+        self.names = set(names)
+
+    def __call__(self, code: str) -> str | None:
+        if self.mode == "basic":
+            return basic_check(code)
+        report = ruff_check(code)
+        if not report:
+            return None
+        lines = []
+        for line in report.splitlines():
+            match = _UNDEFINED_NAME.search(line)
+            if match and (ANY_NAME in self.names or match.group(1) in self.names):
+                continue
+            lines.append(line)
+        return "\n".join(lines) or None
+
+    def __repr__(self) -> str:
+        return f"ProblemStaticCheck({self.mode!r})"
 
 
 #: Packages that LLaMEA-BO's algorithms need (Gaussian processes, optimisers
@@ -292,6 +381,15 @@ class LLaMEA(Method):
                 problems (see :func:`mo_unsupported_reason`); the objective
                 names come from ``multi_objective_keys`` or the problem.
             kwargs: Additional arguments for configuring LLaMEA.
+                ``static_check`` defaults to :data:`DEFAULT_STATIC_CHECK`
+                (``"ruff"``): candidates are checked before they are
+                evaluated and the LLM repairs failures, at most
+                ``static_check_repairs`` times (default 2); these repair
+                queries are LLM calls that do not count against ``budget``.
+                ``"basic"`` only compiles the code; ``None`` turns the check
+                off. With ``"basic"`` or ``"ruff"``, names the problem
+                defines for generated code are not reported as undefined
+                (see :class:`ProblemStaticCheck`).
 
         Raises:
             ValueError: For an unknown variant.
@@ -315,6 +413,7 @@ class LLaMEA(Method):
                 "LLaMEA 1.5.1. Install it with `uv sync --group feature-guidance` "
                 "or `pip install 'llamea[feature-guidance]'`."
             )
+        kwargs.setdefault("static_check", DEFAULT_STATIC_CHECK)
         self.kwargs = kwargs
 
     @property
@@ -361,6 +460,10 @@ class LLaMEA(Method):
                 raise ValueError(reason)
             configure_bo([self], [problem])  # no-op if already prepared
             task_prompt = task_prompt.rstrip() + "\n" + BO_PROMPT
+        if kwargs.get("static_check") in ("basic", "ruff"):
+            kwargs["static_check"] = ProblemStaticCheck(
+                kwargs["static_check"], predefined_names(problem)
+            )
         format_prompt = problem.format_prompt
         if self.uses_hpo:
             format_prompt = format_prompt.rstrip() + "\n" + HPO_FORMAT_PROMPT
