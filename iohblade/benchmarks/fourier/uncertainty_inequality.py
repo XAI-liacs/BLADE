@@ -91,9 +91,21 @@ class UncertaintyInequality(FourierBase, Problem):
     def _largest_sign_change(self, hcoef: np.ndarray) -> float:
         """Largest positive x at which P(x) / x^2 changes sign.
 
-        P is even with P(0) = 0, so P(x) / x^2 is a polynomial Q. Its real
-        positive roots are found with numpy; the largest one at which Q
-        changes sign is refined by bisection and returned.
+        P is even with P(0) = 0, so P(x) / x^2 is a polynomial Q, flipped if
+        needed so that it is positive for large x. The largest sign change
+        is the supremum of the x > 0 where Q is negative beyond rounding
+        error, Q(x) < -100 eps sum_i |q_i| x^i. So a root of even
+        multiplicity, where Q only touches zero, is no sign change, also
+        when rounding splits it into two roots with a pocket of rounding
+        size between them.
+
+        The roots of Q, found with numpy, split the positive axis into
+        intervals on which Q has one sign; Q is tested midway in each, and
+        the end of the last negative interval is refined by bisection. All
+        near-real roots take part: a multiple root comes back as nearby
+        roots, possibly with small imaginary parts, so a probe right next to
+        a single numerical root can miss the sign change (a triple root
+        spreads further than such a probe).
         """
         power = herm2poly(hcoef)  # P in the monomial basis, low -> high
         scale = float(np.max(np.abs(power)))
@@ -106,30 +118,54 @@ class UncertaintyInequality(FourierBase, Problem):
         if q[-1] < 0:
             # Leading coefficient negative: flip P (preserves the roots).
             q = -q
+        abs_q = np.abs(q)
+        eps = float(np.finfo(np.float64).eps)
 
-        def Q(x: float) -> float:
-            return float(polyval(x, q))
+        def margin(x: float) -> float:
+            """Rounding error bound of evaluating Q at x (times 100)."""
+            return 100.0 * eps * float(polyval(x, abs_q))
+
+        def negative(x: float) -> bool:
+            """Q(x) < 0 beyond the rounding error of evaluating it."""
+            return float(polyval(x, q)) < -margin(x)
 
         roots = np.roots(q[::-1])
-        real = np.sort(roots.real[np.abs(roots.imag) <= 1e-7 * (1 + np.abs(roots))])
-        for r in real[::-1]:
-            if r <= 0:
-                break
-            delta = 1e-6 * max(r, 1.0)
-            a, b = r - delta, r + delta
-            fa, fb = Q(a), Q(b)
-            if fa < 0.0 < fb:
-                # Bisection: Q(a) < 0 <= Q(b).
-                for _ in range(100):
-                    m = 0.5 * (a + b)
-                    if Q(m) >= 0.0:
-                        b = m
-                    else:
-                        a = m
-                    if b - a < 1e-14 * max(r, 1.0):
-                        break
-                return 0.5 * (a + b)
-        raise ValueError("P(x) / x^2 has no positive sign change.")
+        near_real = np.abs(roots.imag) <= 1e-3 * (1.0 + np.abs(roots))
+        real = np.unique(roots.real[near_real & (roots.real > 0.0)])
+        if real.size == 0:
+            raise ValueError("P(x) / x^2 has no positive sign change.")
+
+        # One point inside each interval between consecutive roots, from
+        # below the smallest root to beyond the largest.
+        points = np.concatenate(
+            ([0.5 * real[0]], 0.5 * (real[:-1] + real[1:]), [2.0 * real[-1] + 1.0])
+        )
+        below = [i for i, x in enumerate(points) if negative(x)]
+        if not below or below[-1] == len(points) - 1:
+            raise ValueError("P(x) / x^2 has no positive sign change.")
+        # Q is negative at lo and at no point above it; hi is the next point
+        # where Q is positive beyond rounding (the last point always is).
+        lo = points[below[-1]]
+        hi = next(
+            x for x in points[below[-1] + 1 :] if float(polyval(x, q)) > margin(x)
+        )
+
+        def bisect(a: float, b: float, is_low) -> tuple[float, float]:
+            for _ in range(200):
+                m = 0.5 * (a + b)
+                if is_low(m):
+                    a = m
+                else:
+                    b = m
+                if b - a < 1e-14 * max(b, 1.0):
+                    break
+            return a, b
+
+        # The end of the negative region, first with the rounding margin,
+        # then on the sign of Q (to place the root, not the margin's edge).
+        a, _ = bisect(lo, hi, negative)
+        a, b = bisect(a, hi, lambda x: float(polyval(x, q)) < 0.0)
+        return 0.5 * (a + b)
 
     # ---- evaluation ----------------------------------------------------------
 
