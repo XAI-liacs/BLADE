@@ -19,7 +19,8 @@ only what is not in that repository.
 | `blade-mi-activations-exp01.zip` | ~20 GB | residual-stream activations of every generated algorithm in the probing campaigns (Sec. 4.1, 4.2) |
 | `blade-mi-activations-exp03-05.zip` | ~4.5 GB | SAE codes (Sec. 4.3), activations of the contrastive corpus and transfer screens (Sec. 6), per-query activations of the in-loop Bragg pre-screen runs (Sec. 4.2) |
 | `blade-mi-review-followup.zip` | ~1.3 GB | reader-control activations of the crash probe (Sec. 4.1), ranked multi-parent counterfactuals (Sec. 5), regex concept labels against an LLM judge (Sec. 7), with result tables; see its `README_followup.md` |
-| `SHA256SUMS` | | checksums of the four zips |
+| `blade-mi-update.zip` | ~90 MB | campaigns run afterwards: closed loop on Qwen3-14B, temperature 1.1 on BBOB, Bragg extension seeds (Sec. 6, Appendix), run logs and result tables; see its `README_update.md` |
+| `SHA256SUMS` | | checksums of the five zips |
 
 `FILES.txt` (inside `blade-mi-results.zip`) lists every file of all
 three zips with its size in bytes.
@@ -35,6 +36,7 @@ unzip blade-mi-results.zip -x README.md FILES.txt
 unzip blade-mi-activations-exp01.zip
 unzip blade-mi-activations-exp03-05.zip
 unzip blade-mi-review-followup.zip -x README_followup.md FILES_followup.txt
+unzip blade-mi-update.zip -x README_update.md FILES_update.txt
 ```
 
 This fills `experiments/mi/<experiment>/data/{raw,processed}/<campaign>/`,
