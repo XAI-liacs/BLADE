@@ -91,9 +91,14 @@ class UncertaintyInequality(FourierBase, Problem):
     def _largest_sign_change(self, hcoef: np.ndarray) -> float:
         """Largest positive x at which P(x) / x^2 changes sign.
 
-        P is even with P(0) = 0, so P(x) / x^2 is a polynomial Q. Its real
-        positive roots are found with numpy; the largest one at which Q
-        changes sign is refined by bisection and returned.
+        P is even with P(0) = 0, so P(x) / x^2 is a polynomial Q. Its roots
+        are found with numpy and grouped into clusters: a root of
+        multiplicity m comes back as m nearby roots, possibly with small
+        imaginary parts. Q changes sign at a cluster when its sign differs
+        on the two sides, which is checked away from the roots (midway to
+        the next cluster). The largest such cluster is refined by bisection.
+        (Probing right next to each root misses a sign change at a triple
+        root, whose numerical roots spread further than the probe.)
         """
         power = herm2poly(hcoef)  # P in the monomial basis, low -> high
         scale = float(np.max(np.abs(power)))
@@ -110,25 +115,46 @@ class UncertaintyInequality(FourierBase, Problem):
         def Q(x: float) -> float:
             return float(polyval(x, q))
 
+        # Near-real roots (a split multiple root has small imaginary parts).
         roots = np.roots(q[::-1])
-        real = np.sort(roots.real[np.abs(roots.imag) <= 1e-7 * (1 + np.abs(roots))])
-        for r in real[::-1]:
-            if r <= 0:
-                break
-            delta = 1e-6 * max(r, 1.0)
-            a, b = r - delta, r + delta
+        near_real = np.abs(roots.imag) <= 1e-3 * (1.0 + np.abs(roots))
+        real = np.sort(roots.real[near_real & (roots.real > 0.0)])
+        if real.size == 0:
+            raise ValueError("P(x) / x^2 has no positive sign change.")
+
+        # Clusters of roots closer than a relative 1e-3.
+        clusters = [[real[0], real[0]]]
+        for r in real[1:]:
+            if r - clusters[-1][1] <= 1e-3 * max(r, 1.0):
+                clusters[-1][1] = r
+            else:
+                clusters.append([r, r])
+
+        # Points between the clusters: 0, the midpoints, and beyond the last.
+        top = clusters[-1][1]
+        points = [0.0]
+        for (_, hi), (lo, _) in zip(clusters[:-1], clusters[1:]):
+            points.append(0.5 * (hi + lo))
+        points.append(top + max(top, 1.0))
+
+        for i in range(len(clusters) - 1, -1, -1):
+            a, b = points[i], points[i + 1]
             fa, fb = Q(a), Q(b)
-            if fa < 0.0 < fb:
-                # Bisection: Q(a) < 0 <= Q(b).
-                for _ in range(100):
-                    m = 0.5 * (a + b)
-                    if Q(m) >= 0.0:
-                        b = m
-                    else:
-                        a = m
-                    if b - a < 1e-14 * max(r, 1.0):
-                        break
-                return 0.5 * (a + b)
+            if fa == 0.0 or fb == 0.0 or (fa < 0.0) == (fb < 0.0):
+                continue  # no sign change across this cluster
+            # Bisection, keeping Q(a) and Q(b) of opposite sign.
+            for _ in range(200):
+                m = 0.5 * (a + b)
+                fm = Q(m)
+                if fm == 0.0:
+                    return m
+                if (fm < 0.0) == (fa < 0.0):
+                    a, fa = m, fm
+                else:
+                    b = m
+                if b - a < 1e-14 * max(b, 1.0):
+                    break
+            return 0.5 * (a + b)
         raise ValueError("P(x) / x^2 has no positive sign change.")
 
     # ---- evaluation ----------------------------------------------------------

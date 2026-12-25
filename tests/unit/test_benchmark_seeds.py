@@ -255,6 +255,20 @@ def test_fourier_rejects_bad_coefficients():
         assert result.error
 
 
+def test_fourier_finds_sign_change_at_a_triple_root():
+    # A candidate from a leaderboard run: P(x) / x^2 has simple roots at
+    # 1.108 and 1.718 and a triple root at 3.0994, where it changes sign.
+    # Numerically the triple root splits into roots about 3e-5 apart; the
+    # old evaluator probed only 3e-6 away from each, missed the sign change
+    # and returned 1.108 (score 0.1955, below the proven lower bound).
+    problem = UncertaintyInequality()
+    result = _evaluate(
+        problem, _returns("[-1.0, -0.02156424367946532, 0.00040877653427281335]")
+    )
+    exact_r = 3.0994230473069724  # largest sign change, exact (sympy)
+    assert result.fitness == pytest.approx(exact_r**2 / (2 * math.pi), rel=1e-5)
+
+
 # ---------------------------------------------- 6. auto-correlation 3 (C3)
 
 
