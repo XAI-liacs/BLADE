@@ -64,6 +64,13 @@ runs predate LLaMEA's static check, which BLADE's `llamea` method turns on by
 default since llamea 1.7.0, so the configs keep it off to reproduce (and
 `--extend`) them.
 
+One correction to the raw results: in `leaderboard-qwen3.8-27b-thinking`,
+three candidates of `run-EoH-qwen3.8-27b-thinking-fourier_uncertainty_C4-2`
+(evaluations 47, 62 and 159) exploited an evaluator bug at a triple root
+(score 0.1955, below the proven lower bound). They are rescored with the
+fixed evaluator (XAI-liacs/BLADE#288) to 1.529; the original `log.jsonl` and
+`progress.json` are kept next to them as `*.before-fourier-fix`.
+
 ## Build the page
 
 The raw results (all ten folders, in three archives) are on Zenodo:
