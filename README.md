@@ -39,7 +39,7 @@
 
 ## 🔥 News
 
-- 2026.12 🏆 **BLADE leaderboard with reasoning LLMs**: Qwen3.8-27B with thinking and Inkling 2 Mini; both score higher than the non-reasoning LLMs, at three to six times the tokens.
+- 2026.12 🏆 **BLADE leaderboard with reasoning LLMs**: Qwen3.8-27B with thinking and Inkling 2 Mini; both score higher than the non-reasoning LLMs with all methods but ReEvo, at 2.4 to 7.1 times the tokens.
 - 2026.12 ✨ **BLADE v1.3.0**: the BLADE leaderboard, LLaMEA variants (HPO, BO, SAGE, multi-objective), EoH, ReEvo, MCTS-AHD and LHNS aligned with their reference implementations, and fixed evaluators for the auto-correlation and hexagon packing problems.
 - 2026.12 🏆 **BLADE leaderboard with a second LLM**: Mistral Small 4 next to Qwen3.8-27B, with a tab that compares the LLMs method by method.
 - 2026.12 🏆 **[BLADE leaderboard](https://xai-liacs.github.io/BLADE/leaderboard.html)**: all built-in methods on the 28 problems of the `default` suite with Qwen3.8-27B, budget 200, 5 seeds; rankings, convergence curves and the best algorithms found.
@@ -213,16 +213,16 @@ AUC@200 over all 28 problems per LLM (– = not run), and in brackets the mean r
 
 | Method | Qwen3.8-27B | Mistral Small 4 | Qwen3.8-27B thinking | Inkling 2 Mini |
 |---|---|---|---|---|
-| LLaMEA | 0.660 (2.89) | 0.467 (3.27) | 0.726 (1.64) | 0.759 (2.61) |
-| EoH | 0.632 (3.25) | 0.477 (2.91) | 0.707 (1.96) | 0.734 (3.29) |
-| MCTS-AHD | 0.630 (3.54) | 0.418 (4.45) | – | 0.737 (3.18) |
-| FunSearch | 0.602 (4.39) | 0.388 (5.39) | – | 0.709 (3.79) |
-| ShinkaEvolve | 0.593 (4.71) | 0.394 (5.36) | – | 0.653 (4.46) |
-| ReEvo | 0.532 (5.43) | 0.417 (4.52) | – | – |
-| RandomSearch | 0.554 (5.71) | 0.423 (4.43) | 0.693 (2.39) | 0.737 (3.68) |
-| LHNS-VNS | 0.500 (6.07) | 0.366 (5.68) | – | – |
+| LLaMEA | 0.660 (2.89) | 0.467 (3.27) | 0.726 (1.64) | 0.759 (2.75) |
+| EoH | 0.632 (3.25) | 0.477 (2.91) | 0.707 (1.96) | 0.734 (3.57) |
+| MCTS-AHD | 0.630 (3.54) | 0.418 (4.45) | – | 0.737 (3.50) |
+| FunSearch | 0.602 (4.39) | 0.388 (5.39) | – | 0.709 (4.11) |
+| ShinkaEvolve | 0.593 (4.71) | 0.394 (5.36) | – | 0.653 (4.89) |
+| ReEvo | 0.532 (5.43) | 0.417 (4.52) | – | 0.114 (8.00) |
+| RandomSearch | 0.554 (5.71) | 0.423 (4.43) | 0.693 (2.39) | 0.737 (4.00) |
+| LHNS-VNS | 0.500 (6.07) | 0.366 (5.68) | – | 0.675 (5.18) |
 
-Every method scores lower with Mistral Small 4 than with Qwen3.8-27B, and higher with the two reasoning LLMs, which also narrow the gap between the search methods and random search.
+Every method scores lower with Mistral Small 4 than with Qwen3.8-27B, and higher with the two reasoning LLMs, which also narrow the gap between the search methods and random search. The exception is ReEvo with Inkling 2 Mini: 125 of its 140 runs end early, because most replies for its initial population spend all output tokens on reasoning and contain no code.
 
 The [interactive leaderboard](https://xai-liacs.github.io/BLADE/leaderboard/index.html) has a page per problem with convergence curves, failed runs and the best algorithm found, and the full configuration of every method. The experiment configurations, anchors and build script are in [`leaderboard/`](leaderboard/); the raw data (all runs, including every generated algorithm and LLM conversation) is on [Zenodo](https://doi.org/10.5281/zenodo.25082696).
 

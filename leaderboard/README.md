@@ -42,8 +42,9 @@ thinkingmachines/Inkling-2-Mini (reasoning effort 0.0), both with at most
 | Config | Results folder | What |
 |---|---|---|
 | `configs/leaderboard-qwen3.8-27b-thinking.yml` | `leaderboard-qwen3.8-27b-thinking` | LLaMEA-5+5, EoH and RandomSearch on the 28 problems. |
-| `configs/leaderboard-inkling-2-mini.yml` | `leaderboard-inkling-2-mini` | LLaMEA-5+5, EoH, FunSearch, MCTS-AHD, RandomSearch and ShinkaEvolve on the 28 problems (ReEvo and LHNS-VNS were too slow). |
+| `configs/leaderboard-inkling-2-mini.yml` | `leaderboard-inkling-2-mini` | LLaMEA-5+5, EoH, FunSearch, MCTS-AHD, RandomSearch and ShinkaEvolve on the 28 problems (ReEvo and LHNS-VNS were too slow on one GPU). |
 | `configs/leaderboard-inkling-2-mini-hpo.yml` | `leaderboard-inkling-2-mini-hpo` | LLaMEA-HPO on the 5 BBOB groups. |
+| `configs/leaderboard-inkling-2-mini-reevo-lhns.yml` | `leaderboard-inkling-2-mini-reevo-lhns` | ReEvo and LHNS-VNS on the 28 problems, later, on three GPUs (data parallel), from leaderboard-next at 1eb4a75 (the changes since the other Inkling runs only touch logging). 125 of the 140 ReEvo runs end early; they are kept as failed. |
 
 The `trial-*.yml` configs are the budget-12 trials used to set these two up.
 
@@ -73,7 +74,7 @@ fixed evaluator (XAI-liacs/BLADE#288) to 1.529; the original `log.jsonl` and
 
 ## Build the page
 
-The raw results (all ten folders, in three archives) are on Zenodo:
+The raw results (all eleven folders, in three archives) are on Zenodo:
 [doi:10.5281/zenodo.25082696](https://doi.org/10.5281/zenodo.25082696). Requires numpy, scipy and pyyaml (all
 installed with BLADE). With the result folders in `leaderboard/results/`, where
 the configs write them (unpack the Zenodo archives' `results/` folders there):
@@ -90,6 +91,7 @@ uv run python leaderboard/build_leaderboard.py \
   leaderboard/results/leaderboard-qwen3.8-27b-thinking \
   leaderboard/results/leaderboard-inkling-2-mini \
   leaderboard/results/leaderboard-inkling-2-mini-hpo \
+  leaderboard/results/leaderboard-inkling-2-mini-reevo-lhns \
   --exclude-method "qwen3.8-27b | LLaMEA" \
   --exclude-method "mistral-small-4 | LLaMEA" \
   --rename "LLaMEA-5+5=LLaMEA" \

@@ -20,7 +20,7 @@
   "inkling-2-mini": {
     "label": "Inkling 2 Mini",
     "model": "thinkingmachines/Inkling-2-Mini",
-    "settings": "vLLM 0.35 on one GPU, reasoning effort 0.0 (the minimum; the model still reasons), temperature 1.0, at most 32,768 output tokens; ReEvo and LHNS-VNS not run (too slow). EoH retries a reply without code without counting it as an evaluation, so 11 of its 140 runs end below 200 evaluations (lowest 161) and its valid-code rate is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
+    "settings": "vLLM 0.35 on one GPU (ReEvo and LHNS-VNS, run later, on three GPUs as data-parallel replicas), reasoning effort 0.0 (the minimum; the model still reasons), temperature 1.0, at most 32,768 output tokens. 125 of the 140 ReEvo runs end early (median 3 evaluations): 95 with no valid initial individual and 30 with no two valid individuals of different score (Selection failed); ReEvo samples its 20 initial algorithms at temperature 1.3, and about 55% of these replies are empty because the reasoning uses all 32,768 output tokens. EoH retries a reply without code without counting it as an evaluation, so 11 of its 140 runs end below 200 evaluations (lowest 161) and its valid-code rate is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
     "code": "BLADE main at 8c5b837 plus #277: a reply without text (all output tokens spent on reasoning) fails like a reply without code instead of ending the run."
   }
 }
