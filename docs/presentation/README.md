@@ -4,7 +4,7 @@
 The hands-on parts follow the video tutorials (`docs/videos`, branch
 `tutorial-videos`); part 4 adds our research on analysing and extending these
 methods. Speaker notes hold the narration and a target time per slide. For a
-30-minute slot, hide slides 27-29, 33 and 34.
+30-minute slot, hide slides 7, 27-29, 33 and 34.
 
 | Part | Slides | Tutorial episodes |
 |------|--------|-------------------|
