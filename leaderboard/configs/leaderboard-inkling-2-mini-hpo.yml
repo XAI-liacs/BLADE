@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Inkling 2 Mini: LLaMEA-HPO on the five BBOB groups,
+# as leaderboard-hpo.yml (Qwen) and leaderboard-mistral-small-4-hpo.yml.
+# The LLM is Inkling 2 Mini (thinkingmachines/Inkling-2-Mini, Thinking
+# Machines, Nov 2026, Apache 2.0): a looped MoE with 26B total / 3.5B active
+# parameters (NVFP4 experts), served by vLLM 0.35 on one GPU
+# (leaderboard/scripts/start_vllm_inkling.sh, port 8437). Reasoning effort
+# 0.0, the minimum, as close as the model gets to Qwen's thinking-off and
+# Mistral's reasoning_effort none. It still reasons (as its model card
+# says): about 15k output tokens per answer on 16 BLADE prompts (23k at
+# the default effort 0.9), so at most 32,768 output tokens (16,384 for the
+# other LLMs, which do not reason). Temperature 1.0 (the model's generation
+# config). BLADE as for Mistral Small 4 (main at 8c5b837).
+version: 1
+
+experiment:
+  name: blade-leaderboard-inkling-2-mini-hpo
+  output_dir: ../results/leaderboard-inkling-2-mini-hpo
+  runs: 5
+  budget: 200
+  n_jobs: 25
+  log_level: INFO
+
+llms:
+  inkling-2-mini:
+    provider: openai
+    model: inkling-2-mini
+    params:
+      base_url: "http://localhost:8437/v1"
+      temperature: 1.0
+      timeout: 3600
+      extra_body:
+        max_tokens: 32768
+        chat_template_kwargs: {reasoning_effort: 0.0}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-HPO"
+    llm: inkling-2-mini
+    params:
+      variant: hpo
+      n_parents: 5
+      n_offspring: 5
+      elitism: true
+      static_check: null  # off, as in the published runs (they predate LLaMEA's static check)
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 1.0
+        - name: new
+          prompt: "Generate a new algorithm that is different from the algorithms you have tried before."
+          weight: 1.0
+        - name: simplify
+          prompt: "Refine and simplify the selected solution to improve it."
+          weight: 1.0
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 10, budget_factor: 2000, eval_timeout: 1000}
