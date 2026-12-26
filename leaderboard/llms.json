@@ -10,5 +10,17 @@
     "model": "mistralai/Mistral-Small-4-119B-2603-NVFP4",
     "settings": "vLLM, reasoning off (reasoning_effort none), temperature 0.7 (the top of Mistral's recommended range without reasoning), at most 16,384 output tokens.",
     "code": "BLADE main at 8c5b837 (after v1.3.0): generated code runs as one module (#273), so module-level helpers no longer fail with a NameError (0.1-1.4% of Qwen's candidates per method). The prompts of the 28 problems are the same."
+  },
+  "qwen3.8-27b-thinking": {
+    "label": "Qwen3.8-27B thinking",
+    "model": "Qwen/Qwen3.8-27B-FP8",
+    "settings": "vLLM, thinking on (reasoning effort medium), temperature 1.0, top-k 20, top-p 0.95, at most 32,768 output tokens; only LLaMEA, EoH and random search. Thinking often fills the 32,768 tokens before any code is written (60.7% valid code). EoH retries a reply without code without counting it as an evaluation, so 40 of its 140 runs end below 200 evaluations (lowest 109) and its valid-code rate (80.6%) is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
+    "code": "BLADE main at 8c5b837 plus #277: a reply without text (all output tokens spent on reasoning) fails like a reply without code instead of ending the run."
+  },
+  "inkling-2-mini": {
+    "label": "Inkling 2 Mini",
+    "model": "thinkingmachines/Inkling-2-Mini",
+    "settings": "vLLM 0.35 on one GPU (ReEvo and LHNS-VNS, run later, on three GPUs as data-parallel replicas), reasoning effort 0.0 (the minimum; the model still reasons), temperature 1.0, at most 32,768 output tokens. 125 of the 140 ReEvo runs end early (median 3 evaluations): 95 with no valid initial individual and 30 with no two valid individuals of different score (Selection failed); ReEvo samples its 20 initial algorithms at temperature 1.3, and about 55% of these replies are empty because the reasoning uses all 32,768 output tokens. EoH retries a reply without code without counting it as an evaluation, so 11 of its 140 runs end below 200 evaluations (lowest 161) and its valid-code rate is not comparable with the other methods. Most timeouts are on the Euclidean Steiner tree problems.",
+    "code": "BLADE main at 8c5b837 plus #277: a reply without text (all output tokens spent on reasoning) fails like a reply without code instead of ending the run."
   }
 }
