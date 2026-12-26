@@ -1,0 +1,342 @@
+{
+ "commit": "e64ce9edbfb4c8ebffd652b785b0c87261785586",
+ "seed": 2024,
+ "pool": {
+  "Design adaptive hybrid meta-heuristics synergistically fusing multiple search paradigms and dynamically tune operator parameters based on search stage or problem features": [
+   13,
+   -0.4522173,
+   2
+  ],
+  "Employ machine learning or pattern recognition to mine deep problem structures and optimal solution patterns then use learned insights to intelligently bias towards promising search regions or constructive choices": [
+   9,
+   -0.35985,
+   1
+  ],
+  "Explore objective function engineering by introducing auxiliary or surrogate objectives or by dynamically adjusting weights to reshape the search landscape aiding escape from local optima or guiding diverse exploration": [
+   11,
+   -0.54266025,
+   17
+  ],
+  "Construct problem specialized efficient solution representations and co design dedicated core operators to fully leverage representation structure for powerful solution space exploration": [
+   21,
+   -0.568918785,
+   16
+  ],
+  "Implement intelligent diversification and restart strategies based on solution feature space analysis systematically targeting uncovered feature regions to promote global search coverage and escape deep local optima": [
+   11,
+   -0.42990936,
+   19
+  ],
+  "Principle14 alpha14 beta14 gamma14": [
+   15,
+   -0.204346464,
+   29
+  ],
+  "Another5 delta5 epsilon5 zeta14": [
+   12,
+   -0.521418262,
+   29
+  ],
+  "Principle20 alpha20 beta20 gamma20": [
+   18,
+   -0.466255048,
+   10
+  ],
+  "Another2 delta2 epsilon2 zeta20": [
+   9,
+   -0.54855558,
+   10
+  ],
+  "Another7 delta7 epsilon7 zeta25": [
+   14,
+   -0.524372633,
+   7
+  ],
+  "Principle31 alpha31 beta31 gamma31": [
+   10,
+   -0.661210446,
+   26
+  ],
+  "Another4 delta4 epsilon4 zeta31": [
+   5,
+   -0.186024,
+   29
+  ],
+  "Principle57 alpha57 beta57 gamma57": [
+   18,
+   -0.558831109,
+   16
+  ],
+  "Principle63 alpha63 beta63 gamma63": [
+   10,
+   -0.49139274,
+   13
+  ],
+  "Principle68 alpha68 beta68 gamma68": [
+   15,
+   -0.600361929,
+   16
+  ],
+  "Principle75 alpha75 beta75 gamma75": [
+   15,
+   -0.625493777,
+   17
+  ],
+  "Principle80 alpha80 beta80 gamma80": [
+   3,
+   -0.49985,
+   13
+  ],
+  "Another8 delta8 epsilon8 zeta80": [
+   3,
+   -0.49985,
+   13
+  ],
+  "Principle98 alpha98 beta98 gamma98": [
+   18,
+   -0.486554764,
+   24
+  ],
+  "Principle103 alpha103 beta103 gamma103": [
+   16,
+   -0.506973431,
+   22
+  ],
+  "Principle109 alpha109 beta109 gamma109": [
+   11,
+   -0.551890247,
+   22
+  ],
+  "Another1 delta1 epsilon1 zeta109": [
+   4,
+   -0.48147,
+   19
+  ],
+  "Principle114 alpha114 beta114 gamma114": [
+   10,
+   -0.660769262,
+   26
+  ],
+  "Principle120 alpha120 beta120 gamma120": [
+   12,
+   -0.511310207,
+   25
+  ],
+  "Another3 delta3 epsilon3 zeta120": [
+   14,
+   -0.534853986,
+   24
+  ],
+  "Principle126 alpha126 beta126 gamma126": [
+   9,
+   -0.5843862,
+   23
+  ],
+  "Another0 delta0 epsilon0 zeta126": [
+   9,
+   -0.550908857,
+   24
+  ],
+  "Principle136 alpha136 beta136 gamma136": [
+   10,
+   -0.6617977,
+   25
+  ],
+  "Principle153 alpha153 beta153 gamma153": [
+   11,
+   -0.665334802,
+   28
+  ],
+  "Principle164 alpha164 beta164 gamma164": [
+   8,
+   -0.2007387,
+   29
+  ]
+ },
+ "counters": [
+  7,
+  0
+ ],
+ "evaluations": 128,
+ "population": [
+  2.75,
+  4.0,
+  4.25,
+  4.5
+ ],
+ "prompts": [
+  "7fe69df409dd1cb1",
+  "d0609519169e72b3",
+  "21b470d1136c77c0",
+  "d8b04e62ea799c17",
+  "56a5459f655cccbe",
+  "56a5459f655cccbe",
+  "7fe69df409dd1cb1",
+  "6bf421dcbf3f0dc7",
+  "21b470d1136c77c0",
+  "a29cd5140efaf893",
+  "2a6e52612a3bf300",
+  "f4de3f378ba5177b",
+  "99a7aa8f302aaf3f",
+  "46a5dc9f63988fc6",
+  "56e70625a2fbc2d2",
+  "42b1e274f9555668",
+  "42b1e274f9555668",
+  "0f2db5619e07043c",
+  "96623b0a00f5c5ef",
+  "46a5dc9f63988fc6",
+  "ec65b472b72832f8",
+  "3d0038facdcd5ec6",
+  "358d04644cd144d9",
+  "b9da26165d0d4739",
+  "46a5dc9f63988fc6",
+  "6f38e7d3f1f7b74b",
+  "e81ff4d2b2544b97",
+  "e81ff4d2b2544b97",
+  "b50130c041ebbd98",
+  "56af3252b1c4f0ed",
+  "46a5dc9f63988fc6",
+  "c46f43baf1ad5d64",
+  "6fd297f2fc93f3db",
+  "e89c8419f2892f4b",
+  "18c235e60663cf8f",
+  "46a5dc9f63988fc6",
+  "95860cc7de8dc428",
+  "935e17d3b234e6f9",
+  "935e17d3b234e6f9",
+  "134f86e3098dc113",
+  "6c9e4890ba11500d",
+  "5eac6df842995e1a",
+  "c1b78177a78d6e89",
+  "b6c4affe1091bb04",
+  "340c4b77b597d930",
+  "f9642dfb60d8f5b5",
+  "c8bca134c861448d",
+  "1852c81bc6cdefab",
+  "794e681167fa470e",
+  "794e681167fa470e",
+  "1536e347f7d289fe",
+  "6c28512305387ba7",
+  "137851d538a2e83b",
+  "09cd1e8b52a3094f",
+  "6b89fddbefc792d2",
+  "132e7674b5368982",
+  "6c28512305387ba7",
+  "7bddb8184925051e",
+  "1557cbc92ed90f56",
+  "1839b2b4c01145fc",
+  "1839b2b4c01145fc",
+  "777250cdbccfc4b3",
+  "6c28512305387ba7",
+  "7fdc77f41eb11e3e",
+  "246a805b833201e2",
+  "69e75266522bf317",
+  "3b98b033a386f696",
+  "6c28512305387ba7",
+  "e176d28eb8569433",
+  "4ff5c2342742b44c",
+  "2a4c4b608b76398e",
+  "2a4c4b608b76398e",
+  "2a4c4b608b76398e",
+  "ec7c9c0c9f0c3621",
+  "a19ec2374afe8e5d",
+  "7254f93976737a81",
+  "50577fcd82536c46",
+  "cabf1a51059f24d4",
+  "36e6d5c8d00ea9ef",
+  "a19ec2374afe8e5d",
+  "464f1821bc2c52f5",
+  "6625d0fcf6cdf2bc",
+  "6625d0fcf6cdf2bc",
+  "2e5593b6a6539094",
+  "4452b7e58aa24bc8",
+  "a19ec2374afe8e5d",
+  "e7fcbb687fdd4dfb",
+  "0beaddb052f0bbc6",
+  "7ea075dd159a226a",
+  "6840e52a82cb883c",
+  "af19e1f0dc1923ac",
+  "a19ec2374afe8e5d",
+  "90e4811261abb5ca",
+  "90e4811261abb5ca",
+  "703f3127e13378d7",
+  "2bace7d7bbd3e218",
+  "3c7aaedf9762e66c",
+  "a19ec2374afe8e5d",
+  "580142104db12c4f",
+  "81ba8fbb5588455c",
+  "a6b9f1544a2b1fae",
+  "b4ce439281dc79b0",
+  "a19ec2374afe8e5d",
+  "9c95ac38989a4e8d",
+  "9c95ac38989a4e8d",
+  "08cb62b3456a6aed",
+  "3c69b971c0fb90c1",
+  "39c7194b2a607241",
+  "a19ec2374afe8e5d",
+  "9f6b0fb03c1c09e1",
+  "10abd5f7f0cb4323",
+  "d717204a32b587eb",
+  "1fdf29cf4e21443e",
+  "a19ec2374afe8e5d",
+  "296127a1112ca905",
+  "296127a1112ca905",
+  "f127421b1f33ff4d",
+  "a301800e46f99008",
+  "6a0f88050e85a6f6",
+  "a19ec2374afe8e5d",
+  "b9fd1603b889e3a5",
+  "d4478e918337e7bb",
+  "d4478e918337e7bb",
+  "967e8004289751bd",
+  "c23d47a1be7f1fc2",
+  "a19ec2374afe8e5d",
+  "75729bd9d111d4cf",
+  "7e220d6bca0bb6bf",
+  "619867cb5ff26732",
+  "4cc10b4cc54380a9",
+  "d0434fe7aa19cb9a",
+  "f353adb24041c501",
+  "110391a6732e5f62",
+  "a3b96d0026e0a5a1",
+  "568a45e6a31a940b",
+  "c85bfc7f93795511",
+  "3d7a6f685a869a7d",
+  "3d7a6f685a869a7d",
+  "e9888c241ce6bae1",
+  "342b3a647193b977",
+  "ccf0f01b28fd8fd5",
+  "cf80de3e7f88cf81",
+  "cf80de3e7f88cf81",
+  "0946dc2323c628cc",
+  "6f31b6380444d0e8",
+  "51113a0b03e5ea4b",
+  "345132e37e4b4a7f",
+  "a81d6f7ad1e5f038",
+  "a81d6f7ad1e5f038",
+  "7680763619c544d8",
+  "e709bd9aef0e2757",
+  "0bc284b753c748d2",
+  "d4d55f32f8ff675a",
+  "5eb596948e29d5ad",
+  "6bf950f2cd0decb1",
+  "a69731472351c84a",
+  "ba24adbf897c24ed",
+  "d053b4b9c87954ae",
+  "7268de9321efe229",
+  "7268de9321efe229",
+  "03b2a6c3ca58f88f",
+  "392688498774a298",
+  "2f0ce69838ebd923",
+  "5ebd498c092527a8",
+  "011da76dd4d9f145",
+  "8668c17c180f2fff",
+  "1f97fd8ec43b472e",
+  "7734c0a3ae382570",
+  "f83f4ceb3b0c0c36",
+  "8a70beda928a7841",
+  "8a70beda928a7841",
+  "997b476995ca8620",
+  "36cd2a98ed62058f"
+ ]
+}

@@ -5,6 +5,7 @@ from .random_search import RandomSearch
 from .shinka_evolve import ShinkaEvolve
 from .lhns import LHNS_Method
 from .mcts_ahd import MCTS_Method
+from .hifo_prompt import HiFoPrompt
 
 # Optional methods: they need the `methods` dependency group
 # (`uv sync --group methods`). Without it the other methods must still
@@ -31,6 +32,7 @@ __all__ = [
     "FunSearch",
     "funsearch",
     "ShinkaEvolve",
+    "HiFoPrompt",
     "ReEvo",
     "LHNS_Method",
     "MCTS_Method",
