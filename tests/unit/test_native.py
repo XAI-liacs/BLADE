@@ -115,6 +115,7 @@ def test_api_description_mentions_seed():
     assert "f.seed() -> u64" in api_description("rust")
     assert "f.Seed() uint64" in api_description("golang")
     assert "blade_register!" in api_description("rust")
+    assert "do not declare them" in api_description("go")
     with pytest.raises(ValueError, match="not a native language"):
         api_description("python")
 
@@ -196,6 +197,27 @@ def test_run_feedback_mapping():
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
+def test_driver_runs_go_with_one_thread(monkeypatch, tmp_path):
+    """GOMAXPROCS=1 reaches the driver, so Go's GC threads do not add to
+    the candidate's CPU time."""
+    from iohblade.native import run as native_run
+
+    seen = {}
+
+    class FakeProc:
+        def __init__(self, cmd, env=None, **kwargs):
+            seen["env"] = env
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(native_run.subprocess, "Popen", FakeProc)
+    monkeypatch.setenv("GOMAXPROCS", "8")
+    native_run.run_bbob(tmp_path / "driver", tmp_path / "lib.so", [(1, 1, 2)])
+    assert seen["env"]["GOMAXPROCS"] == "1"
+    assert seen["env"]["PATH"] == os.environ["PATH"]
+
+
 def test_driver_result_helpers():
     r = _result(START, _run("done"), dict(START, fid=2), returncode=-11)
     assert r.signal_name == "SIGSEGV"

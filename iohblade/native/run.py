@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import signal
 import subprocess
 import tempfile
@@ -80,6 +81,13 @@ class DriverResult:
             return f"signal {-self.returncode}"
 
 
+# Environment of the driver. Go's runtime would otherwise run its garbage
+# collector on extra threads, which counts towards the candidate's CPU time
+# (about 1.85x its wall-clock time); with one thread Go's CPU time is
+# comparable with that of the other languages.
+DRIVER_ENV = {"GOMAXPROCS": "1"}
+
+
 def _no_core_dumps() -> None:  # pragma: no cover - runs in the child
     import resource  # Unix only
 
@@ -146,6 +154,7 @@ def run_bbob(
                 stdout=so,
                 stderr=se,
                 stdin=subprocess.DEVNULL,
+                env={**os.environ, **DRIVER_ENV},
                 preexec_fn=_no_core_dumps,
             )
             try:

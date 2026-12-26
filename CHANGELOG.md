@@ -14,7 +14,8 @@
   LLaMEA and RandomSearch generate the problem's language; other methods
   are refused for such problems by `validate` and `Experiment`. Each run's
   CPU and wall-clock time (also for Python), its seed and the compile time
-  are recorded in the solution metadata. See `docs/multilang.rst`,
+  are recorded in the solution metadata (Go runs with `GOMAXPROCS=1`).
+  See `docs/multilang.rst`,
   and `examples/configs/multilang_bbob.yml`.
 
 - **Analysis across languages** ([#279](https://github.com/XAI-liacs/BLADE/issues/279)).

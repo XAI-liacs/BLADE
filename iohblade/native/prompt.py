@@ -54,7 +54,9 @@ _GO = """\
 Write the algorithm in Go in `package main`, as a type with a method
 `Optimize(f *BlackBox)` that minimises `f`, and a function
 `func NewAlgorithm(budget, dim int) Optimizer` that returns it, e.g.
-`return &MyAlgorithm{budget: budget, dim: dim}`. The black box `f` provides:
+`return &MyAlgorithm{budget: budget, dim: dim}`. `BlackBox` and `Optimizer`
+are already defined in the package; do not declare them. The black box `f`
+provides:
 - `f.Call(x []float64) float64`: evaluates `x` (`Dim()` values).
 - `f.Dim()`, `f.Budget()`, `f.Lower()` and `f.Upper()` (bounds per
   dimension, `[]float64`), `f.Evaluations()`, `f.BestY()`, `f.BestX()`.

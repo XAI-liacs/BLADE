@@ -24,8 +24,9 @@ experiment:
   runs: 5
   budget: 100
   # Timings are only comparable within one machine: keep n_jobs fixed and
-  # the machine otherwise idle.
-  n_jobs: 1
+  # the machine otherwise idle. On a 144-core machine, 32 runs at once
+  # slowed the candidates' CPU time by about 1% (median) in a calibration.
+  n_jobs: 32
 
 llms:
   qwen3.8-27b:

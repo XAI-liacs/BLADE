@@ -100,6 +100,8 @@ Budget, seeds and timing
   ``build_wall_s``, ``build_cached``). Python solutions also record
   ``cpu_s`` and ``wall_s`` per run. Timings are only comparable on one
   machine; keep ``n_jobs`` fixed and the machine otherwise idle.
+  Go candidates run with ``GOMAXPROCS=1``, so the garbage collector does
+  not add CPU time on extra threads.
   ``eval_timeout`` only guards against code that hangs.
 
 Feedback for the LLM
