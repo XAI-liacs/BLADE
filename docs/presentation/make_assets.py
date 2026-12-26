@@ -114,54 +114,6 @@ def tile(draw):
     return wrap(f, 700, 700)
 
 
-def ceg(w=1500, h=860):
-    """The code evolution graph without labels (added as text on the slide)."""
-    f = C.Frame()
-    nodes = C.evolution()
-    toks = [n["tok"] for n in nodes]
-    lo, hi = min(toks), max(toks)
-
-    def pos(i):
-        return (
-            40 + i / (len(nodes) - 1) * (w - 80),
-            h - 40 - (nodes[i]["tok"] - lo) / (hi - lo) * (h - 80),
-        )
-
-    scored = [i for i, n in enumerate(nodes) if n["fit"] is not None]
-    best = max(scored, key=lambda i: nodes[i]["fit"])
-    lineage, i = set(), best
-    while i is not None:
-        lineage.add(i)
-        i = nodes[i]["parent"]
-    f.line(5, h - 5, w, h - 5, "#ffffff", 3, 0.3)
-    f.line(5, 0, 5, h - 5, "#ffffff", 3, 0.3)
-    for i, n in enumerate(nodes[1:], 1):
-        (ax, ay), (bx, by) = pos(n["parent"]), pos(i)
-        on, mid = i in lineage, (ax + bx) / 2
-        f.add(
-            f'<path d="M{ax:.1f},{ay:.1f} C{mid:.1f},{ay:.1f} {mid:.1f},{by:.1f} '
-            f'{bx:.1f},{by:.1f}" fill="none" stroke="{C.PINK if on else C.SOFT}" '
-            f'stroke-width="{6 if on else 1.8}" opacity="{0.95 if on else 0.35}"/>'
-        )
-    for i, n in enumerate(nodes):
-        x, y = pos(i)
-        r = 8 + 3.5 * math.sqrt(n["kids"])
-        if n["fit"] is None:
-            f.add(
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="none" '
-                f'stroke="{C.MUTED}" stroke-width="2.5" opacity=".7"/>'
-            )
-        else:
-            f.glow_dot(x, y, r, C.colour_at(n["fit"]))
-    x, y = pos(best)
-    f.add(
-        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="30" fill="none" stroke="#ffffff" '
-        f'stroke-width="5"/>'
-    )
-    print("best algorithm at", round(x / w, 3), round(y / h, 3))
-    return wrap(f, w, h)
-
-
 def icon(name):
     """A provider logo in a white circle (see figure/icons/ATTRIBUTION.md)."""
     f = C.Frame()
@@ -185,7 +137,6 @@ def main() -> None:
         "bg-title": (background("#050a24", 1.0), 1920, 1080),
         "curves": (curves(), 1920, 1080),
         "leaf": leaf(),
-        "ceg": (ceg(), 1500, 860),
         "tile-continuous": (tile(C.v_ma_bbob), 700, 700),
         "tile-packing": (tile(C.v_packing), 700, 700),
         "tile-spheres": (tile(C.v_spheres), 700, 700),

@@ -10,7 +10,6 @@ background, the violet/pink/amber/mint accents and the leaf.
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from lxml import etree
 from pptx import Presentation
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
-from pptx.util import Inches, Pt
+from pptx.util import Inches
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"

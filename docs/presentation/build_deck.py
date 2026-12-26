@@ -1,4 +1,4 @@
-"""Build the BLADE talk (30 slides, about 30 minutes) from the template.
+"""Build the BLADE talk (36 slides, about 40 minutes, then 3 of references) from the template.
 
     uv run --with python-pptx python docs/presentation/build_deck.py
 
@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from lxml import etree
+from PIL import Image
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
@@ -264,6 +265,22 @@ def axis_title(axis, label):
     write(tf, [(label, {"color": LIGHT})], size=12)
 
 
+def cite(s, source, y=6.68):
+    """A small source line at the foot of a slide."""
+    text(s, 0.76, y, 11.8, 0.24, source, size=10, color=LIGHT, name="Source")
+
+
+def figure(s, name, x, y, w, h, alt):
+    """A figure from a paper, on a white panel, fitted into the box."""
+    with Image.open(ASSETS / name) as image:
+        ratio = image.width / image.height
+    fw, fh = (w, w / ratio) if w / h < ratio else (h * ratio, h)
+    left = x + (w - fw) / 2
+    panel = card(s, left - 0.08, y - 0.08, fw + 0.16, fh + 0.16, WHITE, 100, 0.08)
+    panel.name = "Figure panel"
+    picture(s, name, left, y, fw, fh, alt=alt)
+
+
 K = lambda t: (t, {"color": SOFT})  # noqa: E731  keys / keywords
 P_ = lambda t: (t, {"color": PINK})  # noqa: E731
 A_ = lambda t: (t, {"color": AMBER})  # noqa: E731
@@ -308,7 +325,7 @@ text(
 # 2 ---------------------------------------------------------------- roadmap
 s = new(
     "Content 3a",
-    "What we cover in 30 minutes",
+    "What we cover today",
     45,
     """The one thing to remember: BLADE compares LLM-driven design methods under
     the same conditions, and it keeps everything, so we can also see what was
@@ -328,7 +345,7 @@ for k, (head, sub, c) in enumerate(
         ),
         ("Your first experiment", "One YAML file and four commands", PINK),
         ("Make it your own", "Your problem, your method, a coding agent", AMBER),
-        ("What we learn", "Code evolution and the leaderboard", MINT),
+        ("What we learn", "Code evolution, the leaderboard and related research", MINT),
     ]
 ):
     y = 2.05 + 1.12 * k
@@ -419,6 +436,11 @@ text(
     ],
     size=18,
     align=PP_ALIGN.CENTER,
+)
+
+cite(
+    s,
+    "FunSearch: Romera-Paredes et al. 2024 · EoH: Liu et al. 2024 · LLaMEA: van Stein & Bäck 2025 · Review: Chauhan et al., Computer Science Review 2027",
 )
 
 # 5 --------------------------------------------------------- what goes in/out
@@ -542,6 +564,17 @@ METHODS = [
     ("MCTS-AHD", "Tree search that can return to weaker branches", AMBER),
     ("Random search", "Independent algorithms, no feedback: the baseline", MINT),
 ]
+SOURCES = [
+    "van Stein & Bäck 2025",
+    "Liu et al. 2024",
+    "Ye et al. 2024",
+    "Yao et al. 2024",
+    "Romera-Paredes et al. 2024",
+    "Lange et al. 2025",
+    "Xie et al. 2025",
+    "Zheng et al. 2025",
+    "",
+]
 for k, (name, idea, c) in enumerate(METHODS):
     i, j = divmod(k, 3)
     labelled(
@@ -551,7 +584,10 @@ for k, (name, idea, c) in enumerate(METHODS):
         3.8,
         1.25,
         c,
-        [[B(name)], (idea, {"color": LIGHT, "size": 14})],
+        [
+            [B(name), (f"   {SOURCES[k]}", {"color": SOFT, "size": 11})],
+            (idea, {"color": LIGHT, "size": 14}),
+        ],
         size=18,
         after=3,
         align=PP_ALIGN.LEFT,
@@ -574,6 +610,94 @@ for x, label, c in [
         color=LIGHT,
         anchor=MSO_ANCHOR.MIDDLE,
     )
+
+# ---------------------------------------------------------------- LLaMEA
+s = canvas(
+    "LLaMEA evolves complete algorithms",
+    90,
+    """A closer look at one of these, our own method. LLaMEA is an evolution
+    strategy in which the LLM is the variation operator. It keeps the best algorithms,
+    asks the model to refine one, to write a new one or to simplify one, evaluates the
+    result, and returns the score and any error message to the model. It evolves whole
+    classes, not a single function inside a fixed template. // In the first paper, with
+    GPT-4, it found algorithms that beat CMA-ES and differential evolution on the BBOB
+    suite in 5 dimensions, and they stayed competitive in 10 and 20 dimensions, which
+    they had never seen. // Two follow-ups. LLaMEA-HPO hands parameter tuning to a
+    hyper-parameter optimiser, so the LLM spends its queries on structure. And we
+    control how much the model changes per mutation, with a heavy-tailed rate: GPT-4o
+    follows such instructions, GPT-3.5 did not.""",
+)
+for k, (head, sub, c) in enumerate(
+    [
+        ("Select", "Keep the best algorithms (elitist μ+λ)", VIOLET),
+        ("Vary", "The LLM refines, simplifies or writes anew", PINK),
+        ("Evaluate", "Score and errors go back into the prompt", AMBER),
+    ]
+):
+    x = 0.76 + k * 4.0
+    labelled(
+        s,
+        x,
+        1.75,
+        3.55,
+        1.15,
+        c,
+        [[B(head)], (sub, {"size": 14, "color": LIGHT})],
+        size=20,
+        after=3,
+    )
+    if k:
+        arrow(s, [(x - 0.4, 2.32), (x - 0.06, 2.32)])
+arrow(s, [(10.55, 2.95), (10.55, 3.2), (2.55, 3.2), (2.55, 2.98)])
+labelled(
+    s,
+    0.76,
+    3.5,
+    11.81,
+    1.0,
+    MINT,
+    [
+        [
+            "Found algorithms that ",
+            B("outperform CMA-ES and differential evolution", MINT),
+            " on 5-D BBOB, and stay competitive in 10-D and 20-D",
+        ]
+    ],
+    size=17,
+)
+for k, (head, sub, c) in enumerate(
+    [
+        (
+            "LLaMEA-HPO",
+            "A hyper-parameter optimiser tunes each candidate, so the LLM can focus on structure: "
+            "superior or comparable results at much lower query cost",
+            SOFT,
+        ),
+        (
+            "Mutation control",
+            "The prompt sets how much code to change, drawn from a heavy-tailed distribution: "
+            "faster convergence with GPT-4o; GPT-3.5 ignored the instruction",
+            SOFT,
+        ),
+    ]
+):
+    labelled(
+        s,
+        0.76 + k * 6.0,
+        4.75,
+        5.81,
+        1.75,
+        c,
+        [[B(head)], (sub, {"size": 14, "color": LIGHT})],
+        size=18,
+        after=4,
+        align=PP_ALIGN.LEFT,
+    )
+cite(
+    s,
+    "van Stein & Bäck, IEEE TEVC 2025 · van Stein, Vermetten & Bäck, ACM TELO 2025 (LLaMEA-HPO) · "
+    "Yin et al., 2025 (mutation control)",
+)
 
 # 7 --------------------------------------------------------------- fairness
 s = canvas(
@@ -631,6 +755,8 @@ for i, row in enumerate(rows):
         head = i == 0 or j == 0
         c = WHITE if i == 0 else {0: AMBER, 1: LIGHT, 2: WHITE}[j]
         write(cell.text_frame, [(value, {"bold": head, "color": c})], size=16)
+
+cite(s, "BLADE: van Stein, Kononova, Yin & Bäck, GECCO Companion 2025")
 
 # 8 ----------------------------------------------------------- five stages
 STAGES = [
@@ -796,6 +922,11 @@ text(
     0.5,
     [[B("default", AMBER), " is the leaderboard suite"]],
     size=16,
+)
+
+cite(
+    s,
+    "BBOB: Hansen et al. 2009 · MA-BBOB: Vermetten et al. 2023 · AlphaEvolve: Novikov et al. 2025",
 )
 
 # 11 ------------------------------------------------------------------ LLMs
@@ -1588,66 +1719,207 @@ section(
 # 25 ------------------------------------------------------------------- CEG
 s = canvas(
     "See how an algorithm evolved, not only its score",
-    75,
-    """This is my favourite view, the code evolution graph. Every dot is an algorithm
-    the LLM wrote; the lines connect it to its parent. Left to right is the order of
-    evaluation, the colour is the score, and the height is a property of the code, here its
-    length. Open circles failed. The pink line is the ancestry of the best algorithm. // You can
-    see how a method searches: does it refine one line, or jump between ideas? Does the code
-    keep growing without getting better? // This is where explainability comes in: we want to
-    understand where a good algorithm came from. // The graph on this slide is illustrative data,
-    as in the videos. Replace it with one of your own runs if you have a nice example.""",
+    90,
+    """This is my favourite view, the code evolution graph, here for one real run from
+    the leaderboard: LLaMEA with Qwen3.8-27B on the first group of BBOB functions. Every
+    dot is an algorithm the LLM wrote, linked to its parent. Left to right is the order of
+    evaluation, the colour is the score, and the height is the number of code tokens. //
+    Of the 200 algorithms, 83 failed, the open circles. The best one, with a score of
+    0.70, appeared at evaluation 151. The pink line is its ancestry: eight algorithms.
+    An early one, number 8, is the parent of many others. // Look at the height: the
+    path stays near 900 to 1400 tokens for a long time, and the final step jumps to about
+    2200. Longer code is not automatically better: many of the longest algorithms score low
+    or fail.""",
 )
 picture(
     s,
     "ceg.png",
-    1.2,
-    1.75,
-    8.1,
-    alt="Code evolution graph: algorithms as dots, linked to their parents, coloured by score",
+    0.6,
+    1.65,
+    8.3,
+    alt="Code evolution graph of a real LLaMEA run: 200 algorithms by evaluation and code size",
 )
-text(
-    s,
-    1.2,
-    6.45,
-    8.1,
-    0.3,
-    "evaluation (illustrative data)",
-    size=13,
-    color=LIGHT,
-    align=PP_ALIGN.CENTER,
-)
-label = text(
-    s,
-    -1.3,
-    3.9,
-    4.4,
-    0.3,
-    "code size (tokens)",
-    size=13,
-    color=LIGHT,
-    align=PP_ALIGN.CENTER,
-)
-label.rotation = -90
 for k, (head, sub, c) in enumerate(
     [
-        ("Dot", "one generated algorithm", AMBER),
+        ("Dot", "one algorithm; larger with more children", AMBER),
         ("Line", "links it to its parent", SOFT),
-        ("Colour", "violet is worse, amber is better", PINK),
-        ("Open circle", "the evaluation failed", MUTED),
-        ("Pink path", "ancestry of the best algorithm", PINK),
+        ("Colour", "violet is worse, mint is best", MINT),
+        ("Open circle", "failed: 83 of 200", MUTED),
+        ("Pink path", "ancestry of the best one", PINK),
     ]
 ):
     text(
         s,
-        9.65,
-        1.95 + k * 0.92,
-        2.95,
-        0.8,
+        9.4,
+        1.85 + k * 0.92,
+        3.17,
+        0.85,
         [[B(head, LIGHT if c == MUTED else c)], (sub, {"size": 14})],
         size=17,
         after=2,
     )
+cite(
+    s,
+    "LLaMEA (5+5), Qwen3.8-27B, BBOB group 1, seed 0; raw data doi:10.5281/zenodo.25082696 · "
+    "Code evolution graphs: van Stein et al., GECCO 2025",
+)
+
+# ------------------------------------------------------- CEG across LLMs
+s = canvas(
+    "Each LLM writes code in its own style",
+    80,
+    """From the code evolution graph paper. We extract features from the syntax tree
+    of every generated algorithm. On the left, a t-SNE projection of those features:
+    the colours are different LLMs, plus random search, and they occupy largely separate
+    regions. So each model has its own coding style. // In the middle, the graphs
+    themselves, one row per LLM and one column per run, with code size on the vertical
+    axis. With GPT-4o the code keeps growing during a run. // Does complexity help? It
+    depends on the problem: on black-box optimisation and bin packing, more complex code
+    went with better scores; on the travelling salesperson problem, simpler code did
+    better.""",
+)
+figure(
+    s,
+    "paper-tsne.png",
+    0.72,
+    1.85,
+    4.0,
+    4.55,
+    "t-SNE of code features, one colour per LLM",
+)
+figure(
+    s,
+    "paper-cegs.png",
+    4.95,
+    1.85,
+    4.25,
+    4.55,
+    "Code evolution graphs for three LLMs and three runs each",
+)
+for k, (head, sub, c) in enumerate(
+    [
+        ("Own style", "LLMs fill different regions of code-feature space", VIOLET),
+        ("Code grows", "steadily during a run, most with GPT-4o", PINK),
+        ("It depends", "complexity helped on BBOB and bin packing, not on TSP", AMBER),
+    ]
+):
+    text(
+        s,
+        9.55,
+        1.9 + k * 1.55,
+        3.02,
+        1.4,
+        [[B(head, c if c != VIOLET else SOFT)], (sub, {"size": 15})],
+        size=19,
+        after=3,
+    )
+cite(
+    s,
+    "van Stein, Kononova, Kotthoff & Bäck, Code Evolution Graphs, GECCO 2025 (figures 1 and 2) · doi:10.1145/3712256.3726328",
+)
+
+# ------------------------------------------------------- behaviour space
+s = canvas(
+    "Behaviour explains why a variant wins",
+    80,
+    """Code is one side; what the algorithm does when it runs is the other. Here we
+    compared six LLaMEA variants on ten BBOB functions and logged behaviour metrics for
+    every generated algorithm: how much it explores, exploits, converges and stagnates.
+    // The pictures are search trajectory networks in that behaviour space, one per
+    variant. The best variant was an elitist 1+1 strategy that alternates a
+    simplification prompt and a new-random prompt. The better algorithms exploit more,
+    converge faster and stagnate less. // BLADE computes these behaviour metrics for your
+    own runs.""",
+)
+figure(
+    s,
+    "paper-stn.png",
+    0.75,
+    1.85,
+    7.4,
+    4.6,
+    "Search trajectory networks of six LLaMEA variants",
+)
+for k, (head, sub, c) in enumerate(
+    [
+        (
+            "Six variants",
+            "different mutation prompts and selection, 10 BBOB functions",
+            SOFT,
+        ),
+        ("Best one", "elitist 1+1 with simplify and random-new prompts", PINK),
+        ("Why", "more exploitation, faster convergence, less stagnation", AMBER),
+    ]
+):
+    text(
+        s,
+        8.65,
+        1.9 + k * 1.55,
+        3.9,
+        1.4,
+        [[B(head, c)], (sub, {"size": 15})],
+        size=19,
+        after=3,
+    )
+cite(
+    s,
+    "van Stein, Yin, Kononova, Bäck & Ochoa, Behaviour space analysis of LLM-driven meta-heuristic discovery, 2025 (figure 5) · arXiv:2507.03605",
+)
+
+# ------------------------------------------------------------------ SAGE
+s = canvas(
+    "Code features can steer the next mutation",
+    80,
+    """We can also use the code features while searching. LLaMEA-SAGE learns, from all
+    algorithms evaluated so far, which syntax-tree and complexity features go with good
+    scores, explains that model with SHAP, and turns the most important feature into one
+    sentence in the mutation prompt, for example to reduce the cyclomatic complexity.
+    // It reaches the same performance sooner in a small controlled experiment. The
+    figure is the larger MA-BBOB experiment: its mean is highest. Be careful: with five
+    seeds the difference with plain LLaMEA is not statistically significant.""",
+)
+figure(
+    s,
+    "paper-sage.png",
+    0.75,
+    1.85,
+    6.0,
+    4.6,
+    "Best score over evaluations for four methods on MA-BBOB",
+)
+for k, (label, head) in enumerate(
+    [
+        ("1", "Extract features from the code of each algorithm"),
+        ("2", "Fit a surrogate and explain it with SHAP"),
+        ("3", "Say it in words in the next mutation prompt"),
+    ]
+):
+    disc(s, 7.2, 1.95 + k * 0.82, 0.5, label, AMBER, 16)
+    text(s, 7.9, 1.95 + k * 0.82, 4.67, 0.6, head, size=16, anchor=MSO_ANCHOR.MIDDLE)
+labelled(
+    s,
+    7.2,
+    4.6,
+    5.37,
+    1.85,
+    VIOLET,
+    [
+        [B("On MA-BBOB")],
+        (
+            "Highest mean score of LLaMEA-SAGE, LLaMEA, LHNS and MCTS-AHD. "
+            "Against LLaMEA not significant with 5 seeds (p = 0.44).",
+            {"size": 15},
+        ),
+    ],
+    size=18,
+    after=4,
+    tint=22,
+    align=PP_ALIGN.LEFT,
+)
+cite(
+    s,
+    "van Stein, Kononova, Kotthoff & Bäck, LLaMEA-SAGE, 2026 (figure 7) · arXiv:2601.21511",
+)
 
 # 26 -------------------------------------------------------------- analysis
 s = canvas(
@@ -1850,6 +2122,12 @@ text(
     color=LIGHT,
 )
 
+cite(
+    s,
+    "Leaderboard: xai-liacs.github.io/BLADE/leaderboard.html · raw data doi:10.5281/zenodo.25082696",
+    y=6.76,
+)
+
 # 28 ---------------------------------------------------------- LLM vs method
 s = canvas(
     "Reasoning models raise scores and narrow the gap",
@@ -1949,6 +2227,123 @@ text(
     size=12,
     color=LIGHT,
 )
+
+# ------------------------------------------------------- prompts, operators
+s = canvas(
+    "What goes into the prompt matters too",
+    80,
+    """Besides the method and the model, there is the prompt. Two recent studies of
+    ours. // First: we traced which tokens of the prompt drive the generated code. The
+    code examples, with their strategy instructions, have the strongest influence. So we
+    put known benchmark algorithms in as priors. A simple 1+1 search with those priors
+    had the best average rank in five of six settings, against six other methods.
+    // Second: LLM-OpBench measures mutation and crossover prompts one parent and child
+    at a time, which is cheaper than full runs. No operator is best throughout, and
+    choosing operators adaptively beats choosing them at random.""",
+)
+for k, (head, question, points, c) in enumerate(
+    [
+        (
+            "Strong priors",
+            "Which part of the prompt shapes the code?",
+            [
+                "The code examples and their instructions, most of all",
+                "A simple (1+1) search seeded with benchmark algorithms: best average rank in 5 of 6 settings",
+            ],
+            PINK,
+        ),
+        (
+            "LLM-OpBench",
+            "Which mutation or crossover prompt should be used?",
+            [
+                "Ten operators, compared on parent and child pairs: none is best throughout",
+                "Adaptive operator selection beats uniform random selection",
+            ],
+            AMBER,
+        ),
+    ]
+):
+    x = 0.76 + k * 6.0
+    card(s, x, 1.8, 5.81, 4.65, c, 12)
+    text(s, x + 0.3, 2.05, 5.2, 0.5, [[B(head, c)]], size=22)
+    text(s, x + 0.3, 2.7, 5.2, 0.8, question, size=17, color=LIGHT)
+    for j, point in enumerate(points):
+        disc(s, x + 0.32, 3.75 + j * 1.25 + 0.08, 0.16, "", c)
+        text(s, x + 0.7, 3.75 + j * 1.25, 4.8, 1.1, point, size=16)
+cite(
+    s,
+    "Huang et al., LLMs benefit from strong priors, 2026, arXiv:2603.02792 · Kovalchyk et al., LLM-OpBench, 2026, arXiv:2612.11438",
+)
+
+# ---------------------------------------------------------- applications
+s = canvas(
+    "The same loop designs far more than heuristics",
+    90,
+    """The design loop is general: you only need something to generate and a way to
+    score it. Some examples from our group and collaborators. // Bayesian optimisation
+    algorithms, single and multi objective. Photonic structures, such as mirrors and solar
+    cell coatings. Complete AutoML pipelines. Cheap proxy functions that stand in for an
+    expensive real problem. And even the benchmark problems themselves. // Any of these can
+    become a BLADE problem.""",
+)
+for k, (head, body, source, c) in enumerate(
+    [
+        (
+            "Bayesian optimisation",
+            "LLaMEA-BO beats state-of-the-art baselines on 19 of 24 BBOB functions in 5-D",
+            "Li et al., 2025",
+            VIOLET,
+        ),
+        (
+            "Multi-objective BO",
+            "Synthetic tests: hypervolume 0.97 against 0.87 for qParEGO, about 60× less run time",
+            "Laskaris et al., 2026",
+            VIOLET,
+        ),
+        (
+            "Photonics",
+            "Generated optimisers match or surpass established methods on large inverse-design cases",
+            "Yin et al., GECCO 2025",
+            PINK,
+        ),
+        (
+            "AutoML pipelines",
+            "LACE evolves whole programs; significantly better than auto-sklearn and H2O on 68 tasks",
+            "Kitharidis et al., 2026",
+            PINK,
+        ),
+        (
+            "Expensive problems",
+            "Design on cheap proxy functions with a similar landscape, then validate on the real problem",
+            "Yin et al., 2026",
+            AMBER,
+        ),
+        (
+            "Benchmark design",
+            "Generate test functions with chosen properties, such as multimodality",
+            "Skvorc et al., EvoApplications 2026",
+            MINT,
+        ),
+    ]
+):
+    i, j = divmod(k, 3)
+    labelled(
+        s,
+        0.76 + j * 4.0,
+        1.8 + i * 2.35,
+        3.8,
+        2.15,
+        c,
+        [
+            [B(head)],
+            (body, {"size": 14, "color": LIGHT}),
+            (source, {"size": 11, "color": SOFT}),
+        ],
+        size=18,
+        after=6,
+        align=PP_ALIGN.LEFT,
+    )
+cite(s, "Full references follow the questions slide.")
 
 # 29 ------------------------------------------------------------- takeaways
 s = canvas(
@@ -2050,6 +2445,45 @@ text(
     size=17,
     after=6,
 )
+
+# ------------------------------------------------------------ references
+OURS = [
+    "N. van Stein, T. Bäck. LLaMEA: a large language model evolutionary algorithm for automatically generating metaheuristics. IEEE Trans. Evolutionary Computation, 2025. doi:10.1109/TEVC.2024.3497793",
+    "N. van Stein, D. Vermetten, T. Bäck. In-the-loop hyper-parameter optimization for LLM-based automated design of heuristics. ACM TELO, 2025. doi:10.1145/3731567",
+    "H. Yin, A. V. Kononova, T. Bäck, N. van Stein. Controlling the mutation in large language models for the efficient evolution of algorithms. 2025. arXiv:2412.03250",
+    "N. van Stein, A. V. Kononova, H. Yin, T. Bäck. BLADE: benchmark suite for LLM-driven automated design and evolution of iterative optimisation heuristics. GECCO Companion, 2025. doi:10.1145/3712255.3734347",
+    "N. van Stein, A. V. Kononova, L. Kotthoff, T. Bäck. Code evolution graphs: understanding large language model driven design of algorithms. GECCO, 2025. doi:10.1145/3712256.3726328",
+    "N. van Stein, H. Yin, A. V. Kononova, T. Bäck, G. Ochoa. Behaviour space analysis of LLM-driven meta-heuristic discovery. 2025. arXiv:2507.03605",
+    "N. van Stein, A. V. Kononova, L. Kotthoff, T. Bäck. LLaMEA-SAGE: guiding automated algorithm design with structural feedback from explainable AI. 2026. arXiv:2601.21511",
+    "Q. Huang, F. Ye, A. Shahane, T. Bäck, N. van Stein. From heuristic selection to automated algorithm design: LLMs benefit from strong priors. 2026. arXiv:2603.02792",
+    "I. Kovalchyk, K. Simonides, T. Rios, T. Bäck, A. V. Kononova, N. van Stein. LLM-OpBench: efficient benchmarking and selection of LLM operators. 2026. arXiv:2612.11438",
+    "W. Li, N. van Stein, T. Bäck, E. Raponi. LLaMEA-BO: a large language model evolutionary algorithm for automatically generating Bayesian optimization algorithms. 2025. arXiv:2505.21034",
+    "G. Laskaris, R. Brasher, N. van Stein, E. Raponi, T. Bäck, F. Neukart. LLM-driven evolutionary generation of multi-objective Bayesian optimization algorithms. 2026. arXiv:2607.08791",
+    "H. Yin, A. V. Kononova, T. Bäck, N. van Stein. Optimizing photonic structures with large language model driven algorithm discovery. GECCO Companion, 2025. doi:10.1145/3712255.3734288",
+    "S. Kitharidis, C. J. Veenman, J. N. van Rijn, T. Bäck, N. van Stein. Evolving executable pipeline programs for AutoML with language models. 2026. arXiv:2608.16416",
+    "H. Yin, S. Pan, Z. Wei, J. C. Wong, Y.-S. Ong, A. V. Kononova, T. Bäck, N. van Stein. Landscape-aware automated algorithm design. 2026. arXiv:2602.04529",
+    "U. Skvorc, N. van Stein, M. Seiler, B. Grimme, T. Bäck, H. Trautmann. LLM driven design of continuous optimization problems with controllable high-level properties. EvoApplications, 2026. arXiv:2601.18846",
+    "D. Chauhan, B. Dutta, I. Bala, N. van Stein, T. Bäck, A. Yadav. Large language models and evolutionary computation: a critical review. Computer Science Review 63, 2027. doi:10.1016/j.cosrev.2026.101050",
+]
+OTHERS = [
+    "F. Liu et al. Evolution of heuristics: towards efficient automatic algorithm design using large language model. ICML, 2024. arXiv:2401.02051",
+    "H. Ye et al. ReEvo: large language models as hyper-heuristics with reflective evolution. NeurIPS, 2024. arXiv:2402.01145",
+    "S. Yao et al. Multi-objective evolution of heuristic using large language model. 2024. arXiv:2409.16867",
+    "B. Romera-Paredes et al. Mathematical discoveries from program search with large language models. Nature 625, 2024.",
+    "R. T. Lange, Y. Imajuku, E. Cetin. ShinkaEvolve: towards open-ended and sample-efficient program evolution. 2025. arXiv:2509.19349",
+    "Z. Xie, F. Liu, Z. Wang, Q. Zhang. LLM-driven neighborhood search for efficient heuristic design. IEEE CEC, 2025.",
+    "Z. Zheng, Z. Xie, Z. Wang, B. Hooi. Monte Carlo tree search for comprehensive exploration in LLM-based automatic heuristic design. ICML, 2025. arXiv:2501.08603",
+    "A. Novikov et al. AlphaEvolve: a coding agent for scientific and algorithmic discovery. 2025. arXiv:2506.13131",
+    "N. Hansen, S. Finck, R. Ros, A. Auger. Real-parameter black-box optimization benchmarking 2009: noiseless functions definitions. INRIA RR-6829, 2009.",
+    "D. Vermetten, F. Ye, T. Bäck, C. Doerr. MA-BBOB: a problem generator for black-box optimization using affine combinations and shifts. 2023. arXiv:2312.11083",
+]
+for title, entries, size in [
+    ("References: our work", OURS[:8], 13),
+    ("References: our work, continued", OURS[8:], 13),
+    ("References: methods and benchmarks", OTHERS, 13),
+]:
+    s = canvas(title, 0, """Backup slide with the sources cited in the talk.""")
+    text(s, 0.76, 1.7, 11.81, 5.0, entries, size=size, after=7)
 
 # ---------------------------------------------------------------- finish ---
 for number, slide in enumerate(prs.slides, 1):  # slide numbers, as in the template
