@@ -53,7 +53,9 @@ methods:
 
 # The same benchmark in each language. Every evaluation runs the algorithm
 # on 24 functions x 5 instances in 5 dimensions; eval_timeout only guards
-# against hanging code (it is not a time budget), so it is generous.
+# against hanging code (it is not a time budget). 300 s is about 3x the
+# slowest valid Python candidate of the pilot (99 s); a valid native one
+# needs about a second, compiling included.
 problems:
   - type: bbob_sbox
     name: BBOB-python
@@ -61,7 +63,7 @@ problems:
       problem_type: BBOB
       dims: [5]
       budget_factor: 2000
-      eval_timeout: 1800
+      eval_timeout: 300
       language: python
   - type: bbob_sbox
     name: BBOB-cpp
@@ -78,7 +80,7 @@ problems:
       problem_type: SBOX
       dims: [5]
       budget_factor: 2000
-      eval_timeout: 1800
+      eval_timeout: 300
       language: python
   - type: bbob_sbox
     name: SBOX-cpp
