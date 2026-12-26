@@ -106,6 +106,13 @@ def test_failure_category_valid_and_no_code():
     assert failure_category("", PY) == ("valid", "")
     assert failure_category("anything", "") == ("no_code", "")
     assert failure_category(None, None, "rust") == ("no_code", "")
+    # BLADE's placeholder for a reply without code fails to compile or run
+    msg = "Could not extract generated code. The code should be encapsulated"
+    rust = f'compile_error!("{msg}");'
+    err = f"The Rust code did not compile:\nerror: {msg}"
+    assert failure_category(err, rust, "rust") == ("no_code", "")
+    py = f'raise Exception("{msg}")'
+    assert failure_category("Traceback ...", py) == ("no_code", "")
 
 
 def test_failure_category_python():

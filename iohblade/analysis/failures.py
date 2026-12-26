@@ -45,6 +45,11 @@ _PY_EXCEPTION = re.compile(r"\b([A-Za-z_][\w.]*(?:Error|Exception|Warning|Exit))
 _SIGNAL = re.compile(r"crashed \(([^)]*)\)")
 
 
+# BLADE replaces a reply without code by a placeholder that fails with this
+# message (a raise in Python, compile_error! in Rust, ...).
+_NO_CODE = "Could not extract generated code"
+
+
 def failure_category(
     error: str | None, code: str | None = None, language: str = "python"
 ) -> tuple[str, str]:
@@ -64,7 +69,7 @@ def failure_category(
         or "".
     """
     error = str(error or "").strip()
-    if not code or not str(code).strip():
+    if not code or not str(code).strip() or _NO_CODE in str(code):
         return ("no_code", "")
     if not error:
         return ("valid", "")
