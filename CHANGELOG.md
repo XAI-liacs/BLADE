@@ -17,6 +17,16 @@
   are recorded in the solution metadata. See `docs/multilang.rst`,
   and `examples/configs/multilang_bbob.yml`.
 
+- **Analysis across languages** ([#279](https://github.com/XAI-liacs/BLADE/issues/279)).
+  `iohblade.analysis` reads an experiment into one table per candidate:
+  failure category (valid, no code, compile error, runtime error, timeout,
+  budget misuse), lizard code metrics for Python, C++, Rust and Go, LLM
+  tokens, compile time and CPU / wall-clock time; plus repair success after
+  a failure, unpaired comparisons of languages (Mann-Whitney U, Cliff's
+  delta, bootstrap CIs), LLM-assigned algorithm families with a sample for
+  checking by hand, and figures. `examples/configs/multilang_pilot.yml` is
+  the pilot of the study.
+
 - **Extend runs to a larger budget, and continue unfinished runs**
   ([#272](https://github.com/XAI-liacs/BLADE/issues/272)). `iohblade run
   --extend` (or `Experiment(extend=True)`) continues recorded runs in their

@@ -109,6 +109,36 @@ Compile errors (shortened), exceptions and panics, crashes (for example a
 segmentation fault, with the end of the error output), timeouts and budget
 violations are returned to the LLM as feedback, like Python tracebacks.
 
+Analysing a study
+-----------------
+
+:mod:`iohblade.analysis` reads an experiment folder into one table with a
+row per candidate: its language, fitness, failure category (valid, no code,
+compile error, runtime error or panic, timeout, budget misuse), code
+metrics (lizard, the same for all four languages), LLM tokens, compile time
+and the CPU and wall-clock time of its runs.
+
+.. code-block:: python
+
+    from iohblade.analysis import (
+        load_candidates, run_summary, category_table, repair_table,
+        search_curves, search_auc, compare_groups,
+    )
+
+    candidates = load_candidates("results/multilang_bbob")
+    category_table(candidates)            # share of each failure per language
+    repair_table(candidates)              # valid children after a compile error
+    runs = run_summary(candidates)        # best AOCC, tokens and time per run
+    auc = search_auc(search_curves(candidates))
+    compare_groups(auc, "search_auc", by=["method_name"], reference="python")
+
+Runs in different languages do not share their LLM samples, so
+:func:`~iohblade.analysis.compare_groups` compares them unpaired
+(Mann-Whitney U, Cliff's delta, a bootstrap confidence interval).
+:mod:`iohblade.analysis.families` asks an LLM for the algorithm family of a
+candidate and draws a sample for checking the labels by hand. See
+:doc:`analysis` for the API.
+
 Not supported yet
 -----------------
 
@@ -124,9 +154,11 @@ Setting up a server
 
 Native languages need Linux with a C++17 compiler, git, Rust (``cargo``,
 ``rustc``) and Go 1.24 or newer. BLADE was tested on Ubuntu 24.04 with g++
-13.3, Rust 1.97 and Go 1.24; the driver also builds with g++ 11.5 on
-Rocky Linux 9. Distribution packages of Go and Rust are often too old, so
-install those two from their own installers.
+13.3, Rust 1.97 and Go 1.24, and on Rocky Linux 10.3 with g++ 14.4, Rust
+1.101 and the distribution's Go 1.27 (``iohblade check`` and the native
+tests pass); the driver also builds with g++ 11.5 on Rocky Linux 9.
+Distribution packages of Go and Rust are often too old, so check their
+versions and otherwise install them from their own installers.
 
 On Ubuntu:
 
