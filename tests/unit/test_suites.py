@@ -197,9 +197,13 @@ def test_problem_default_timeout_is_at_least_120_seconds():
     for info in registry.entries("problem"):
         if not info.is_available():
             continue  # needs an optional dependency group
-        params = inspect.signature(info.load()).parameters
+        cls = info.load()
+        params = inspect.signature(cls).parameters
         assert "eval_timeout" in params, f"{info.key} has no eval_timeout parameter"
-        assert params["eval_timeout"].default >= 120, info.key
+        default = params["eval_timeout"].default
+        if default is None:  # computed from the budget: check a default instance
+            default = cls().eval_timeout
+        assert default >= 120, info.key
 
 
 def test_sum_vs_difference_name_and_reference():
