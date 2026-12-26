@@ -90,6 +90,13 @@ forwards extra `params` to `llamea.LLaMEA`, so its options (`n_parents`,
 `n_offspring`, `elitism`, `operators`, ...) are documented there. Some
 components need extra packages; `iohblade list` shows how to install them.
 
+`atlas` embeds algorithms with a local model (`uv sync --group atlas`, 1.7 GB
+download on first use); `embedding: ngram` needs no model. Its defaults are
+for 500 evaluations: with 200 or fewer set `initial_archive_size: 20` and name
+the method accordingly (e.g. `ATLAS-small`). Set
+`deduplication_obj_val_threshold` (default 0.01) to the problem's fitness
+scale.
+
 ## Custom problem
 
 ```yaml

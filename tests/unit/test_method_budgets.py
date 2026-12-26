@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from iohblade.llm import LLM
-from iohblade.methods import FunSearch, RandomSearch, ShinkaEvolve
+from iohblade.methods import ATLAS, FunSearch, RandomSearch, ShinkaEvolve
 from iohblade.methods.lhns.lhns import LHNS, LHNS_Method
 from iohblade.methods.mcts_ahd.mcts import MCTS, MCTS_Method
 from iohblade.methods.moeh_method.moeh import MoEH, MoEH_Method
@@ -519,6 +519,9 @@ def test_parallel_eoh_runs_use_their_own_llm(monkeypatch, tmp_path):
 # region All methods.
 def _make_method(name: str, llm: LLM, budget: int):
     match name:
+        case "ATLAS":
+            # ATLAS parses full replies: TourLLM's have a fenced code block.
+            return ATLAS(TourLLM(), budget, embedding="ngram")
         case "RandomSearch":
             return RandomSearch(llm, budget)
         case "FunSearch":
@@ -539,6 +542,8 @@ def _make_method(name: str, llm: LLM, budget: int):
 @pytest.mark.parametrize(
     "name, budget",
     [
+        ("ATLAS", 4),
+        ("ATLAS", 60),
         ("RandomSearch", 4),
         ("FunSearch", 4),
         ("FunSearch", 21),

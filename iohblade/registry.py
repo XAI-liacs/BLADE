@@ -120,6 +120,7 @@ class BuiltinMethod(StrEnum):
     MCTS_AHD = "mcts_ahd"
     MOEH = "moeh"
     SHINKA_EVOLVE = "shinka_evolve"
+    ATLAS = "atlas"
 
 
 class LLMProvider(StrEnum):
@@ -803,6 +804,13 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         "ShinkaEvolve: islands, weighted parents, diff/full/crossover patches.",
         None,
     ),
+    (
+        ComponentKind.METHOD,
+        BuiltinMethod.ATLAS,
+        "iohblade.methods.atlas:ATLAS",
+        "ATLAS: embedding-guided quality-diversity search in three layers.",
+        "atlas",
+    ),
     # LLM providers
     (
         ComponentKind.LLM,
@@ -897,6 +905,7 @@ _REQUIRES: dict[tuple[ComponentKind, str], tuple[str, ...]] = {}
 # Optional modules imported behind a guard: the component's module imports
 # without them, so check them explicitly.
 _MODULES: dict[tuple[ComponentKind, str], tuple[str, ...]] = {
+    (ComponentKind.METHOD, BuiltinMethod.ATLAS): ("kmedoids", "sklearn"),
     (ComponentKind.LLM, LLMProvider.LMSTUDIO): ("lmstudio",),
     (ComponentKind.LLM, LLMProvider.MLX_LM): ("mlx_lm",),
     (ComponentKind.LOGGER, LoggerType.TRACKIO): ("trackio",),

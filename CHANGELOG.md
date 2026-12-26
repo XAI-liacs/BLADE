@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### New
+
+- **ATLAS** ([#291](https://github.com/XAI-liacs/BLADE/issues/291)):
+  `iohblade.methods.ATLAS` (`type: atlas`), a port of the authors' code
+  (Yazdani et al., IEEE TEVC 2026) with its prompts, operators, selection
+  logic and default hyperparameters. An embedding-based archive guides
+  CREATE, IMPROVE, TUNE, SIMPLIFY, COMBINE, DIVERGE and REPAIR in three
+  layers. `docs/methods.rst` lists every difference with the original and
+  the setting for small budgets.
+  - New dependency group `atlas` for the default embedding model
+    (gte-large-en-v1.5, run locally); `embedding: ngram` needs no model.
+    The `methods` group now includes `kmedoids` and `scikit-learn`.
+  - Example: `examples/configs/atlas.yml`.
+
 ### Changes
 
 - **LLaMEA checks generated code before evaluating it, by default**

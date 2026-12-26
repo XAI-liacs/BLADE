@@ -20,7 +20,7 @@ Core idea: LLM-based methods are given a problem prompt and iteratively generate
   ```bash
   uv sync --group dev --group docs
   ```
-- Optional groups: `methods` (EoH, ReEvo, MoEH), `feature-guidance` (xgboost for LLaMEA's `feature_guided_mutation`), `trackio`, `kerneltuner`, `apple-silicon`, `extraproblems`, `hpo`.
+- Optional groups: `methods` (EoH, ReEvo, MoEH, ATLAS's clustering), `atlas` (ATLAS's embedding model), `feature-guidance` (xgboost for LLaMEA's `feature_guided_mutation`), `trackio`, `kerneltuner`, `apple-silicon`, `extraproblems`, `hpo`.
 
 ## Development Commands
 
@@ -79,7 +79,7 @@ iohblade/               # Main package
 ├── benchmarks/         # 15+ benchmark domains (BBOB, SBOX, MA-BBOB, AutoML, ...)
 ├── baselines/          # Human-designed reference algorithms (e.g., ModCMA-ES)
 ├── loggers/            # Logging backends: file, MLflow, Trackio
-├── methods/            # LLM search methods: LLaMEA, LHNS, MCTS-AHD, RandomSearch, FunSearch, ShinkaEvolve
+├── methods/            # LLM search methods: LLaMEA, LHNS, MCTS-AHD, RandomSearch, FunSearch, ShinkaEvolve, ATLAS
 └── misc/               # AST utilities, namespace preparation for code execution
 tests/
 ├── unit/               # 19 unit test files (target: 80% coverage)
