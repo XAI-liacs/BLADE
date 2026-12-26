@@ -514,6 +514,34 @@ def test_plots_render(tmp_path):
     assert (tmp_path / "plots.png").stat().st_size > 0
 
 
+def test_search_curve_plot_counts_runs_without_valid_candidates():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from iohblade.analysis import plots
+
+    # Two Rust runs: one finds 0.6 at once, the other nothing valid yet.
+    curves = pd.DataFrame(
+        {
+            "run": ["a", "a", "b", "b"],
+            "eval": [1, 2, 1, 2],
+            "best_so_far": [0.6, 0.6, np.nan, 0.2],
+            "language": "rust",
+        }
+    )
+    fig, ax = plt.subplots()
+    plots.plot_search_curves(curves, ax=ax)
+    line = ax.get_lines()[0]
+    assert np.allclose(line.get_ydata(), [0.3, 0.4])
+    plt.close(fig)
+    # No failure category is drawn in a language's colour.
+    assert not set(plots.CATEGORY_COLOURS.values()) & set(
+        plots.LANGUAGE_COLOURS.values()
+    )
+
+
 def test_python_ast_metrics():
     from iohblade.analysis import python_ast_metrics
 

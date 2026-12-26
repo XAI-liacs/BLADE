@@ -21,13 +21,14 @@ LANGUAGE_COLOURS = {
     "rust": "#E69F00",
     "go": "#009E73",
 }
+# Paul Tol's muted scheme, so no category shares a colour with a language.
 CATEGORY_COLOURS = {
-    "valid": "#009E73",
-    "no_code": "#999999",
-    "compile_error": "#D55E00",
-    "runtime_error": "#CC79A7",
-    "timeout": "#E69F00",
-    "budget_misuse": "#56B4E9",
+    "valid": "#332288",
+    "no_code": "#BBBBBB",
+    "compile_error": "#882255",
+    "runtime_error": "#CC6677",
+    "timeout": "#DDCC77",
+    "budget_misuse": "#88CCEE",
     "harness_error": "#000000",
     "not_evaluated": "#DDDDDD",
     "other": "#666666",
@@ -149,14 +150,22 @@ def plot_quality_vs_cost(
     return ax
 
 
-def plot_search_curves(curves: pd.DataFrame, ax=None, title: str = ""):
+def plot_search_curves(
+    curves: pd.DataFrame, ax=None, title: str = "", fill: float = 0.0
+):
     """Mean best-so-far fitness over the candidates per language, with the
-    range of the runs shaded."""
+    range of the runs shaded.
+
+    Before a run's first valid candidate its curve counts as ``fill`` (as in
+    :func:`.compare.search_auc`), so runs that have not found a valid
+    algorithm yet pull the mean down instead of being left out.
+    """
     if ax is None:
         _, ax = plt.subplots(figsize=(5.5, 4))
     for lang in _languages(curves):
         rows = curves[curves["language"] == lang]
-        stats = rows.groupby("eval")["best_so_far"].agg(["mean", "min", "max"])
+        values = rows["best_so_far"].fillna(fill)
+        stats = values.groupby(rows["eval"]).agg(["mean", "min", "max"])
         colour = LANGUAGE_COLOURS.get(lang, "#999999")
         ax.plot(
             stats.index,
