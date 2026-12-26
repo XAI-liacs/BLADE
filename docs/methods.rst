@@ -221,4 +221,10 @@ Where the authors' code and paper differ, the port follows the code:
   the paper removes the other algorithm of the pair;
 * up to max(4, sqrt(archive size)) clusters are tried, not max(3, ...).
 
+``tests/unit/test_atlas_parity.py`` checks the port against the original: with
+the same scripted replies, results, embeddings and seed (3 seeds, 170
+evaluations each) both make the same calls with the same references and keep
+the same archive. It does not cover the prompts, the embedding model or real
+evaluations.
+
 Only single-objective problems are supported.
