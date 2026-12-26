@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Inkling 2 Mini: ReEvo and LHNS-VNS, the two methods left
+# out of leaderboard-inkling-2-mini.yml (too slow for one GPU), on the 28
+# problems of the `default` suite, budget 200, seeds 0-4. LLM settings as in
+# leaderboard-inkling-2-mini.yml; served on three GPUs (data parallel:
+# GPUS=0,2,3 leaderboard/scripts/start_vllm_inkling.sh). Run from
+# leaderboard-next after merging main (1eb4a75): the changes since the other
+# Inkling runs only touch logging, so ReEvo, LHNS and the evaluation behave
+# the same.
+#
+#   uv run iohblade validate leaderboard/configs/leaderboard-inkling-2-mini-reevo-lhns.yml
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-inkling-2-mini-reevo-lhns.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-inkling-2-mini-reevo-lhns
+  output_dir: ../results/leaderboard-inkling-2-mini-reevo-lhns
+  runs: 5
+  budget: 200
+  n_jobs: 280
+  log_level: INFO
+
+llms:
+  inkling-2-mini:
+    provider: openai
+    model: inkling-2-mini
+    params:
+      base_url: "http://localhost:8437/v1"
+      temperature: 1.0
+      timeout: 3600
+      extra_body:
+        max_tokens: 32768
+        chat_template_kwargs: {reasoning_effort: 0.0}
+
+methods:
+  - type: reevo
+    name: "ReEvo"
+    llm: inkling-2-mini
+  - type: lhns
+    name: "LHNS-VNS"
+    llm: inkling-2-mini
+    params: {method: vns}
+
+problems:
+  - suite: default
+    params: {dim: 10, budget_factor: 2000}
