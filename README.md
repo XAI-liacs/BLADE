@@ -39,6 +39,7 @@
 
 ## 🔥 News
 
+- 2026.12 ✨ **New method: [ATLAS](https://arxiv.org/abs/2608.15546)** (`type: atlas`), a port of the authors' code: quality-diversity search over complete algorithms, guided by embeddings. Try [`examples/configs/atlas.yml`](./examples/configs/atlas.yml).
 - 2026.12 🏆 **BLADE leaderboard with reasoning LLMs**: Qwen3.8-27B with thinking and Inkling 2 Mini; both score higher than the non-reasoning LLMs with all methods but ReEvo, at 2.4 to 7.1 times the tokens.
 - 2026.12 ✨ **BLADE v1.3.0**: the BLADE leaderboard, LLaMEA variants (HPO, BO, SAGE, multi-objective), EoH, ReEvo, MCTS-AHD and LHNS aligned with their reference implementations, and fixed evaluators for the auto-correlation and hexagon packing problems.
 - 2026.12 🏆 **BLADE leaderboard with a second LLM**: Mistral Small 4 next to Qwen3.8-27B, with a tab that compares the LLMs method by method.
@@ -180,7 +181,7 @@ The suite contains the state-of-the-art LLM-assisted search algorithms:
 | **LLM-Driven Heuristics Neighbourhood Search** | LLM-Driven Neighborhood Search for Efficient Heuristic Design | [code](https://github.com/Acquent0/LHNS) [paper](https://ieeexplore.ieee.org/abstract/document/11043025) |
 | **Monte Carlo Tree Search** | Monte Carlo Tree Search for Comprehensive Exploration in LLM-Based Automatic Heuristic Design | [code](https://github.com/zz1358m/MCTS-AHD-master/) [paper](https://arxiv.org/abs/2501.08603) |
 | **ShinkaEvolve** | Sample-efficient program evolution: islands, weighted parent selection, diff/full/crossover patches, novelty rejection, LLM bandit (reimplemented in BLADE) | [code](https://github.com/SakanaAI/ShinkaEvolve) [paper](https://arxiv.org/abs/2509.19349) |
-| **ATLAS** | Embedding-guided quality-diversity search over complete algorithms in three layers (ported from the authors' code) | [code](https://github.com/Danial-Yazdani/ATLAS) [paper](https://arxiv.org/abs/2608.15546) |
+| **ATLAS** | Embedding-guided quality-diversity search over complete algorithms in three layers (ported from the authors' code; needs `uv sync --group atlas`) | [code](https://github.com/Danial-Yazdani/ATLAS) [paper](https://arxiv.org/abs/2608.15546) |
 
 ### Supported LLM APIs
 
