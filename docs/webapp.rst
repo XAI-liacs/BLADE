@@ -129,3 +129,44 @@ section (summary, over the budget, Pareto fronts, attainment).
   is 1.1.
 - Attainment surfaces and EAF differences (computed with `moocore
   <https://multi-objective.github.io/moocore/python/>`_) need 2 objectives.
+- COCO's bbob-biobj functions are normalised with COCO's ideal and nadir
+  points (reference point 1); they have no reference front, so there is no
+  IGD+ for them and the front plots show no reference front.
+
+Export to iohinspector
+^^^^^^^^^^^^^^^^^^^^^^
+
+The log keeps a summary of each evaluation run, not every evaluation.
+:func:`~iohblade.mo_analysis.export_iohinspector` re-runs the best solution
+of every run, with the same seeds and every improving evaluation recorded,
+and writes an `iohinspector <https://github.com/IOHprofiler/IOHinspector>`_
+dataset (format v1, one column per objective) for its anytime-indicator,
+Pareto-front and EAF analyses. It needs ``uv sync --group multiobjective``.
+
+.. code-block:: python
+
+   import numpy as np
+   import iohinspector as ih
+   from iohinspector.indicators import HyperVolume
+   from iohinspector.metrics.multi_objective import get_indicator_over_time_data
+
+   mo.export_iohinspector(logger, "results/mo-zdt-test", "MO-ZDT", instances="test", runs=5)
+
+   manager = ih.DataManager()
+   manager.add_dataset("results/mo-zdt-test")
+   data = manager.load(monotonic=False, include_columns=["function_name", "algorithm_name"])
+   hv = get_indicator_over_time_data(
+       data, HyperVolume(np.array([1.1, 1.1])), obj_vars=["raw_y", "y1"], eval_max=60_000
+   )
+
+- ``instances="test"`` runs the designed algorithms on the test functions
+  (``"training"``, the default, reproduces the experiment's runs);
+  ``runs`` sets the number of runs per function.
+- The objective values are normalised as BLADE scores them (``normalise=False``
+  writes the raw values). Each run's ``reference_point`` and
+  ``reference_hypervolume`` descriptors turn iohinspector's hypervolume into
+  BLADE's normalised one.
+- Only evaluations that are not dominated by an earlier one are written;
+  the others change no Pareto-compliant indicator.
+- The solutions are evaluated in the problem's isolated environment, as in
+  the experiment (``isolated=False`` runs them in this process).
