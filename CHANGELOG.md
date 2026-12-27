@@ -30,6 +30,9 @@
 
 ### Changes
 
+- **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
+  is repeated when the server is overloaded, instead of failing the run.
+
 - **LLaMEA checks generated code before evaluating it, by default**
   (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
   `static_check: ruff`: each candidate is checked with ruff's fatal pyflakes

@@ -1,6 +1,9 @@
 """Multi-objective benchmarks (pymoo ZDT/DTLZ/WFG), issue #257."""
 
 import math
+import types
+import urllib.error
+import urllib.request
 
 import numpy as np
 import pytest
@@ -504,3 +507,34 @@ def test_log_scale_scores_the_gap_to_the_reference_hypervolume():
     assert anytime_hypervolume(far, budget=5, reference=reference)[
         "area"
     ] == pytest.approx(anytime_hypervolume(far, front, 5)["area"])
+
+
+@pytest.mark.parametrize("code, attempts", [(503, 3), (404, 1)])
+def test_pareto_front_download_is_repeated(monkeypatch, tmp_path, code, attempts):
+    """pymoo downloads DTLZ7's front; an overloaded server is not an error."""
+    remote = pytest.importorskip("pymoo.util.remote")
+    from iohblade.benchmarks.multiobjective import mo_benchmark
+
+    front = np.array([[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [0.5, 0.5, 2.5]])
+    calls, delays = [], []
+
+    def urlretrieve(url, path):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(url, code, "Backend.max_conn", {}, None)
+        np.savetxt(path, front)
+
+    empty_cache = remote.Remote("https://example.org/", str(tmp_path))
+    monkeypatch.setattr(remote.Remote, "get_instance", lambda: empty_cache)
+    monkeypatch.setattr(urllib.request, "urlretrieve", urlretrieve)
+    monkeypatch.setattr(
+        mo_benchmark, "time", types.SimpleNamespace(sleep=delays.append)
+    )
+    if code == 404:
+        with pytest.raises(urllib.error.HTTPError):
+            mo_benchmark.make_function({"name": "dtlz7", "n_obj": 3})
+    else:
+        _, reference = mo_benchmark.make_function({"name": "dtlz7", "n_obj": 3})
+        assert np.allclose(reference.ideal, front.min(axis=0))
+        assert delays == [1, 2]
+    assert len(calls) == attempts
