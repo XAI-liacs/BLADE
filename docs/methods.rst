@@ -200,3 +200,121 @@ on the exact fitness.
          pop_size: 8
          seed_insights: original      # or neutral, or a list
          extraction_prompt: original  # or neutral, or a text with {algorithms}
+
+ATLAS
+-----
+
+:class:`iohblade.methods.ATLAS` is a port of the authors'
+`code <https://github.com/Danial-Yazdani/ATLAS>`__ (commit ``453da01``, MIT
+License) of ATLAS (Yazdani et al., IEEE Transactions on Evolutionary
+Computation, 2026, `arXiv:2608.15546 <https://arxiv.org/abs/2608.15546>`_).
+Its prompts, operators, selection logic and default hyperparameters are the
+original's. ATLAS keeps an archive of at most ``max_archive_size`` valid
+algorithms, compared by the cosine similarity of an embedding of their name,
+description and code:
+
+* **Initialisation:** 20 algorithms from CREATE (from scratch), then 30 from
+  DIVERGE (unlike 3 random earlier ones).
+* **Layer 1** refines the elite region, the best algorithm and its 4 nearest
+  neighbours: IMPROVE, TUNE and SIMPLIFY 3 times each on the best, with
+  probability 0.5, 0.5 and 0.2 on the others, and 5 COMBINEs of the best with
+  a neighbour.
+* **Layer 2** does the same, with these probabilities and one COMBINE, for
+  the best algorithm of each other k-medoids cluster. The number of clusters
+  (3 to 10) is the one with the highest silhouette score.
+* **Layer 3** works across clusters: for each cluster a COMBINE of 2 cluster
+  representatives, a COMBINE of the best with one, and a DIVERGE from the
+  best and 2 representatives.
+* **Archive update:** of two algorithms with similarity 0.95 or more the
+  worse is removed, from 0.90 only if their fitness differs by at most
+  ``deduplication_obj_val_threshold`` (0.01). A full archive loses the worse
+  of its most similar pairs, but never a member of the elite region.
+* **REPAIR:** a failed algorithm is repaired once, with guidance for its kind
+  of failure (memory, time-out, constraint violation, runtime error or
+  other), and discarded if that fails.
+
+.. code-block:: yaml
+
+   methods:
+     - type: atlas              # the paper's setting
+       llm: gpt
+       budget: 500
+     - type: atlas              # scaled for small budgets
+       name: ATLAS-small
+       llm: gpt
+       budget: 200
+       params: {initial_archive_size: 20}   # 8 CREATE, 12 DIVERGE
+
+**Small budgets.** The paper uses 500 evaluations. With 200, the default
+initialisation takes a quarter of them. ``initial_archive_size: 20`` leaves
+more for the search; report such results as a scaled variant, not as ATLAS
+with the paper's settings.
+
+**Fitness scale.** The tolerance of 0.01 is absolute and was used for
+combinatorial costs. Many BLADE problems have scores between 0 and 1, where
+0.01 is a real difference: set ``deduplication_obj_val_threshold`` to what
+counts as equal on your problem.
+
+**Problem types.** The paper evaluates combinatorial problems only (FSS,
+CVRP, CVRPTW and QAP); on continuous black-box problems ATLAS is untested.
+The original's system message also speaks of combinatorial optimization; set
+``system_message`` to change it.
+
+**Embedding.** The default is the authors' model,
+``Alibaba-NLP/gte-large-en-v1.5``. It needs the ``atlas`` group
+(``uv sync --group atlas``), runs locally on a GPU if there is one and is
+downloaded (1.7 GB) on first use; on a CPU, a long algorithm takes seconds.
+``embedding`` also takes another sentence-transformers model,
+``text-embedding-3-small`` or ``text-embedding-3-large`` (with
+``OPENAI_API_KEY``), a function from text to a vector (in Python), or
+``ngram``: hashed character 3-grams, without a model.
+
+**Similarity thresholds.** 0.95 and 0.90 are the paper's values for the
+default model. Another embedding has another scale: with ``ngram`` the defaults
+are 0.83 and 0.70, chosen so that as many pairs of algorithms count as similar
+as with the default model. They were calibrated on 1545 pairs of algorithms
+of the same run, from 15 BLADE leaderboard runs (Qwen3.8 27B, 8 methods,
+AlphaEvolve math problems; no BBOB or combinatorial runs). The two embeddings
+agree only in part: 47% of the pairs above 0.95 with the default model are also
+above the strict ``ngram`` threshold, and 76% for the moderate one. For any
+other embedding, set ``deduplication_similarity_threshold_strict`` and
+``deduplication_similarity_threshold_moderate`` yourself. In these runs 11% of
+the pairs were above 0.95 and 43% above 0.90 with the default model, so on
+problems with small fitness differences the tolerance above matters.
+
+Differences with the original:
+
+* **Prompts.** The problem's own prompt is the problem description, and the
+  interface comes from its example, which only CREATE shows. The code must
+  import its libraries.
+* **LLM.** One text message instead of a system message and structured
+  output. The prompts still ask for JSON; a reply in BLADE's usual format is
+  accepted too. The LLM's own temperature is used (the original sets 1.0).
+* **Budget.** Exactly ``budget`` algorithms are evaluated, REPAIR included;
+  the original can exceed it during initialisation and by one REPAIR. As in
+  the original, a reply without a usable algorithm costs no evaluation. After
+  ``max_failed_generations`` (20) such replies or failed LLM calls in a row
+  the run stops with an error.
+* **Failures.** There is no "partial failure" class, since BLADE reports one
+  result per evaluation. Harness errors are not repaired.
+* **No valid algorithm** after initialisation: CREATE goes on until there is
+  one (the original stops with an error). With 3 algorithms or fewer the
+  archive cannot be clustered and only layer 1 runs (idem).
+* **Left out:** the token budget, checkpoints, log files, and the validation
+  and test evaluation after the search.
+
+Where the authors' code and paper differ, the port follows the code:
+
+* exact fitness ties are resolved by a hash of the code (deduplication) or
+  the order in the archive (pruning), not at random;
+* pruning skips a pair whose worse algorithm is in the elite region, while
+  the paper removes the other algorithm of the pair;
+* up to max(4, sqrt(archive size)) clusters are tried, not max(3, ...).
+
+``tests/unit/test_atlas_parity.py`` checks the port against the original: with
+the same scripted replies, results, embeddings and seed (3 seeds, 170
+evaluations each) both make the same calls with the same references and keep
+the same archive. It does not cover the prompts, the embedding model or real
+evaluations.
+
+Only single-objective problems are supported.

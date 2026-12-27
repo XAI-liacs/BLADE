@@ -41,6 +41,8 @@ import json
 import math
 import re
 import textwrap
+import time
+import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, NamedTuple
@@ -280,6 +282,9 @@ def front_reference(front: np.ndarray) -> Reference:
 
 _COCO_HYPERVOLUMES: dict | None = None
 
+# Seconds to wait before each new attempt to download a Pareto front.
+DOWNLOAD_RETRY_DELAYS = (1, 2, 4, 8, 16)
+
 
 def coco_reference_hypervolume(function: int, instance: int, dimension: int) -> float:
     """COCO's reference hypervolume of a bbob-biobj instance (normalised)."""
@@ -330,6 +335,24 @@ class _CocoFunction:
         return np.array([self._problem(x) for x in np.asarray(X, dtype=float)])
 
 
+def _pareto_front(problem) -> np.ndarray:
+    """The Pareto front of a pymoo problem.
+
+    pymoo downloads some fronts (DTLZ5 to DTLZ7 with 3 objectives) on first
+    use. The download is repeated when the server is overloaded or cannot be
+    reached.
+    """
+    for delay in (*DOWNLOAD_RETRY_DELAYS, None):
+        try:
+            return problem.pareto_front()
+        except urllib.error.URLError as e:  # includes HTTPError
+            status = getattr(e, "code", None)
+            permanent = status is not None and status < 500 and status != 429
+            if permanent or delay is None:
+                raise
+            time.sleep(delay)
+
+
 def make_function(spec: dict):
     """The function and its :class:`Reference`.
 
@@ -344,7 +367,7 @@ def make_function(spec: dict):
             function.ideal, function.nadir, 1.0, function.hypervolume, None, "log"
         )
     problem = _pymoo_problem(spec)
-    return problem, front_reference(problem.pareto_front())
+    return problem, front_reference(_pareto_front(problem))
 
 
 class MultiObjectiveFunction:

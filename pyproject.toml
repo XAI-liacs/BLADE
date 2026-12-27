@@ -70,7 +70,18 @@ methods = [
     "pymoo",
     "reevo",
     "codebleu",
-    "tree-sitter-python"
+    "tree-sitter-python",
+    # ATLAS's clustering (kmedoids is GPL-3.0, so not a core dependency).
+    "kmedoids>=0.5.0,<1",
+    "scikit-learn>=1.4.0,<2",
+]
+# ATLAS with its default embedding model (`embedding: ngram` needs only the
+# `methods` group). gte-large-en-v1.5 is built into transformers 5.
+atlas = [
+    "kmedoids>=0.5.0,<1",
+    "scikit-learn>=1.4.0,<2",
+    "sentence-transformers>=5.0.0,<6",
+    "transformers>=5.25.0,<6",
 ]
 multiobjective = [
     "coco-experiment>=2.7.3,<3; python_version >= '3.12'",

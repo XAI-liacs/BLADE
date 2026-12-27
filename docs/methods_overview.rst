@@ -3,7 +3,7 @@ Methods
 
 A *method* is an LLM-driven algorithm design strategy: it asks an LLM for
 algorithms, evaluates them on a problem and uses the results to ask for
-better ones. BLADE has ten built-in methods. All of them get the same LLM,
+better ones. BLADE has eleven built-in methods. All of them get the same LLM,
 the same problems and the same evaluation budget, so they can be compared
 fairly.
 
@@ -54,6 +54,14 @@ fairly.
        the search (foresight). Ported to BLADE.
      - `code <https://github.com/Challenger-XJTU/HiFo-Prompt>`__,
        `paper <https://arxiv.org/abs/2508.13333>`__
+   * - **ATLAS**
+     - ``atlas``
+     - Quality-diversity search over an archive of algorithms: embeddings
+       find near-duplicates, the best algorithm's neighbourhood and other
+       clusters, which are refined and combined in three layers. Ported
+       from the authors' code.
+     - `code <https://github.com/Danial-Yazdani/ATLAS>`__,
+       `paper <https://arxiv.org/abs/2608.15546>`__
    * - **LHNS**
      - ``lhns``
      - LLM-driven heuristic neighbourhood search: delete lines of the
@@ -83,7 +91,9 @@ fairly.
 EoH, ReEvo and MoEH need the optional ``methods`` dependency group
 (``uv sync --group methods``); ``uv run iohblade list methods`` shows this
 too. LLaMEA's ``feature_guided_mutation`` needs xgboost, from the
-``feature-guidance`` group (``uv sync --group feature-guidance``).
+``feature-guidance`` group (``uv sync --group feature-guidance``). ATLAS needs
+the ``atlas`` group (``uv sync --group atlas``), or only ``methods`` with
+``embedding: ngram``.
 
 Using a method
 --------------

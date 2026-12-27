@@ -2,7 +2,19 @@
 
 ## Unreleased
 
-### Changes
+### New
+
+- **ATLAS** ([#291](https://github.com/XAI-liacs/BLADE/issues/291)):
+  `iohblade.methods.ATLAS` (`type: atlas`), a port of the authors' code
+  (Yazdani et al., IEEE TEVC 2026) with its prompts, operators, selection
+  logic and default hyperparameters. An embedding-based archive guides
+  CREATE, IMPROVE, TUNE, SIMPLIFY, COMBINE, DIVERGE and REPAIR in three
+  layers. `docs/methods.rst` lists every difference with the original and
+  the setting for small budgets.
+  - New dependency group `atlas` for the default embedding model
+    (gte-large-en-v1.5, run locally); `embedding: ngram` needs no model.
+    The `methods` group now includes `kmedoids` and `scikit-learn`.
+  - Example: `examples/configs/atlas.yml`.
 
 - **HiFo-Prompt** ([#290](https://github.com/XAI-liacs/BLADE/issues/290)):
   `iohblade.methods.HiFoPrompt` (`type: hifo_prompt`), a port of the
@@ -15,6 +27,11 @@
   original` and `extraction_prompt: original` give the authors'. The
   differences between their code and the paper, and those with BLADE, are in
   `docs/methods.rst`. Example: `examples/configs/hifo_prompt.yml`.
+
+### Changes
+
+- **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
+  is repeated when the server is overloaded, instead of failing the run.
 
 - **LLaMEA checks generated code before evaluating it, by default**
   (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new

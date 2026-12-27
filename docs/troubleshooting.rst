@@ -22,7 +22,8 @@ Configuration errors (exit code 2)
 A package for a method or LLM is missing
    Methods and LLMs run in BLADE's own environment: install the package
    there (``validate`` names it). EoH, ReEvo and MoEH need
-   ``uv sync --group methods``.
+   ``uv sync --group methods``; ATLAS needs ``uv sync --group atlas`` for its
+   default embedding model.
 
 ``Cannot resume: ... holds runs of a different setup``
    The output folder holds runs that this configuration would leave out
