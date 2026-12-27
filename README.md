@@ -39,6 +39,7 @@
 
 ## 🔥 News
 
+- 2026.12 ✨ New built-in method **HiFo-Prompt** (`type: hifo_prompt`), ported from the authors' code: EoH-style search with reusable design insights and a search regime in every prompt.
 - 2026.12 🏆 **BLADE leaderboard with reasoning LLMs**: Qwen3.8-27B with thinking and Inkling 2 Mini; both score higher than the non-reasoning LLMs with all methods but ReEvo, at 2.4 to 7.1 times the tokens.
 - 2026.12 ✨ **BLADE v1.3.0**: the BLADE leaderboard, LLaMEA variants (HPO, BO, SAGE, multi-objective), EoH, ReEvo, MCTS-AHD and LHNS aligned with their reference implementations, and fixed evaluators for the auto-correlation and hexagon packing problems.
 - 2026.12 🏆 **BLADE leaderboard with a second LLM**: Mistral Small 4 next to Qwen3.8-27B, with a tab that compares the LLMs method by method.

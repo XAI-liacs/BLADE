@@ -164,8 +164,8 @@ class HiFoPrompt(Method):
             a list of your own.
         extraction_prompt: Prompt that asks for insights: ``"neutral"``,
             ``"original"`` or your own text with ``{algorithms}`` where the
-            best algorithms go. It must ask for lines that start with
-            ``- ``.
+            best algorithms go. It must ask for a list with one
+            insight per line, each starting with a dash.
         seed: Seed of the method's own random choices; by default they follow
             BLADE's run seed.
     """
