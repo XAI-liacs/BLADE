@@ -83,6 +83,11 @@ atlas = [
     "sentence-transformers>=5.0.0,<6",
     "transformers>=5.25.0,<6",
 ]
+multiobjective = [
+    "coco-experiment>=2.7.3,<3; python_version >= '3.12'",
+    "coco-experiment>=2.7.3,<2.8.3; python_version < '3.12'",
+    "iohinspector>=0.3.0,<0.4",
+]
 extraproblems = [
     "pymoosh==4.0.1",
     "openml>=0.14",
