@@ -271,8 +271,9 @@ Ways to shorten a run:
 * Lower ``eval_timeout`` so that slow candidates fail early.
 * Run problems, seeds and methods in parallel with ``experiment.n_jobs``.
 * Methods that make extra LLM calls per evaluation take longer:
-  MCTS-AHD's description calls, and ShinkaEvolve with novelty rejection or
-  meta recommendations.
+  MCTS-AHD's description calls, HiFo-Prompt's insight extraction (at most
+  one call per operator), and ShinkaEvolve with novelty rejection or meta
+  recommendations.
 
 .. _list_of_benchmarks:
 

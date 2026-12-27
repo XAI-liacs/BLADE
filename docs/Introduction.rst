@@ -5,8 +5,8 @@ Introduction
 write optimisation algorithms: the LLM proposes an algorithm as code, the
 algorithm is evaluated on a problem, and the score and feedback go back
 into the next prompt, so that the LLM can write a better one. Methods such
-as LLaMEA, EoH, ReEvo, FunSearch and ShinkaEvolve differ in *how* they
-prompt, select and combine algorithms.
+as LLaMEA, EoH, ReEvo, FunSearch, ShinkaEvolve and HiFo-Prompt differ in
+*how* they prompt, select and combine algorithms.
 
 **BLADE** (Benchmarking LLM-driven Automated Design and Evolution) is a
 benchmark suite for these methods: it runs them on the same problems, with

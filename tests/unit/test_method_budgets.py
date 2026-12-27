@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from iohblade.llm import LLM
-from iohblade.methods import FunSearch, RandomSearch, ShinkaEvolve
+from iohblade.methods import FunSearch, HiFoPrompt, RandomSearch, ShinkaEvolve
 from iohblade.methods.lhns.lhns import LHNS, LHNS_Method
 from iohblade.methods.mcts_ahd.mcts import MCTS, MCTS_Method
 from iohblade.methods.moeh_method.moeh import MoEH, MoEH_Method
@@ -525,6 +525,8 @@ def _make_method(name: str, llm: LLM, budget: int):
             return FunSearch(llm, budget, num_islands=3, samples_per_prompt=3)
         case "ShinkaEvolve":
             return ShinkaEvolve(llm, budget, novelty_rejection=True, meta_interval=5)
+        case "HiFoPrompt":
+            return HiFoPrompt(llm, budget, pop_size=3)
         case "LHNS-ils":
             return LHNS_Method(llm, budget, "ils")
         case "LHNS-ts":
@@ -544,6 +546,8 @@ def _make_method(name: str, llm: LLM, budget: int):
         ("FunSearch", 21),
         ("ShinkaEvolve", 4),
         ("ShinkaEvolve", 21),
+        ("HiFoPrompt", 4),
+        ("HiFoPrompt", 21),
         ("LHNS-ils", 21),
         ("LHNS-ts", 21),
         ("MCTS_AHD", 21),
