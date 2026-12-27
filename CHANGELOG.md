@@ -16,6 +16,18 @@
     The `methods` group now includes `kmedoids` and `scikit-learn`.
   - Example: `examples/configs/atlas.yml`.
 
+- **HiFo-Prompt** ([#290](https://github.com/XAI-liacs/BLADE/issues/290)):
+  `iohblade.methods.HiFoPrompt` (`type: hifo_prompt`), a port of the
+  authors' code (Chen et al., ICLR 2026; MIT). An EoH-style search whose
+  prompts also contain credited design principles from an insight pool and a
+  search regime chosen by a navigator. A test replays a recorded run of the
+  original code and compares every prompt. It evaluates exactly `budget`
+  solutions, in both optimisation directions. The seed insights and the
+  extraction prompt are problem-neutral by default; `seed_insights:
+  original` and `extraction_prompt: original` give the authors'. The
+  differences between their code and the paper, and those with BLADE, are in
+  `docs/methods.rst`. Example: `examples/configs/hifo_prompt.yml`.
+
 ### Changes
 
 - **LLaMEA checks generated code before evaluating it, by default**
