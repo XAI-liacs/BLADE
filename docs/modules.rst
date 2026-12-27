@@ -20,6 +20,7 @@ The configuration API (``load_plan``, ``ExperimentPlan``) is at the end of
    registry
    plots
    behaviour_metrics
+   analysis
    baselines
    assets
    utils

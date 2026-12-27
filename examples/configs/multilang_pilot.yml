@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=./experiment.schema.json
+# Pilot of the multi-language study (issue #279, Phase 6): LLaMEA on BBOB in
+# Python, C++, Rust and Go, 3 runs, budget 50. Otherwise the same as
+# multilang_bbob.yml (LLM, LLaMEA settings, problem settings).
+#   uv run iohblade check examples/configs/multilang_pilot.yml --llm
+#   uv run iohblade run examples/configs/multilang_pilot.yml
+version: 1
+
+experiment:
+  output_dir: ../../results/multilang_pilot  # relative to this file
+  runs: 3
+  budget: 50
+  # Timings are only comparable within one machine: keep n_jobs fixed and
+  # the machine otherwise idle.
+  n_jobs: 1
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b              # vLLM's --served-model-name
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-{llm}"
+    llm: qwen3.8-27b
+    params:
+      n_parents: 4
+      n_offspring: 12
+      elitism: true
+
+# The same benchmark in each language. Every evaluation runs the algorithm
+# on 24 functions x 5 instances in 5 dimensions; eval_timeout only guards
+# against hanging code (it is not a time budget), so it is generous.
+problems:
+  - type: bbob_sbox
+    name: BBOB-python
+    params: &bbob
+      problem_type: BBOB
+      dims: [5]
+      budget_factor: 2000
+      eval_timeout: 1800
+      language: python
+  - type: bbob_sbox
+    name: BBOB-cpp
+    params: {<<: *bbob, language: cpp}
+  - type: bbob_sbox
+    name: BBOB-rust
+    params: {<<: *bbob, language: rust}
+  - type: bbob_sbox
+    name: BBOB-go
+    params: {<<: *bbob, language: go}
