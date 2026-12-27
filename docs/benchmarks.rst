@@ -380,7 +380,7 @@ which leaves room for better algorithms. On the ``mo_dtlz`` test functions
 (DTLZ3-5) random search scores -0.14 and NSGA-II +0.32.
 
 COCO bbob-biobj
-"""""""""""""""
+~~~~~~~~~~~~~~~
 
 The bi-objective BBOB suite of `COCO <https://coco-platform.org>`_
 (``bbob-biobj``, 55 functions that combine pairs of ten single-objective
