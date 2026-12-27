@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Inkling 2 Mini: ATLAS-small (#291) on
+# the 3 Heilbronn problems (scores about 0.03) and the 3 Steiner tree problems (ratios between 0.97 and 1) (6 problems),
+# budget 200, seeds 0-4. LLM settings as in leaderboard-inkling-2-mini.yml; server: GPUS=0,2,3 PORT=8437 leaderboard/scripts/start_vllm_inkling.sh.
+#
+# ATLAS-small: initial_archive_size 20 (8 CREATE + 12 DIVERGE) instead of the
+# paper's 50, which is meant for 500 evaluations. ATLAS's
+# deduplication_obj_val_threshold (fitness difference that counts as equal,
+# default 0.01) is absolute, so the 28 problems are split into four configs
+# by scale (leaderboard-inkling-2-mini-atlas-*.yml). The value was fixed before
+# any run: 0.1% of the smaller of |reference| and |reference - example|
+# (anchors.yml), rounded down to a power of ten and shared within a group.
+# The embedding model runs on the CPU (embedding_device: cpu): GPU 0 is
+# nearly full with vLLM, and four processes each load the model.
+# Here: 0.00001. The problems are those of the `default` suite, built from the
+# same factories with the same arguments.
+#
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-inkling-2-mini-atlas-1e-5.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-inkling-2-mini-atlas-1e-5
+  output_dir: ../results/leaderboard-inkling-2-mini-atlas-1e-5
+  runs: 5
+  budget: 200
+  n_jobs: 140
+  log_level: INFO
+
+llms:
+  inkling-2-mini:
+    provider: openai
+    model: inkling-2-mini
+    params:
+      base_url: "http://localhost:8437/v1"
+      temperature: 1.0
+      timeout: 3600
+      extra_body:
+        max_tokens: 32768
+        chat_template_kwargs: {reasoning_effort: 0.0}
+
+methods:
+  - type: atlas
+    name: "ATLAS-small"
+    llm: inkling-2-mini
+    params:
+      initial_archive_size: 20
+      deduplication_obj_val_threshold: 0.00001
+      embedding_device: cpu
+
+problems:
+  - {suite: heilbronn_triangle, params: {eval_timeout: 600}}
+  - {suite: heilbronn_convex_region, params: {eval_timeout: 600}}
+  - {type: euclidian_steiner_tree, params: {benchmark_id: 50, eval_timeout: 300}}
+  - {type: euclidian_steiner_tree, params: {benchmark_id: 100, eval_timeout: 300}}
+  - {type: euclidian_steiner_tree, params: {benchmark_id: 250, eval_timeout: 300}}
