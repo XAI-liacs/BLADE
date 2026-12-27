@@ -121,6 +121,7 @@ class BuiltinMethod(StrEnum):
     MOEH = "moeh"
     SHINKA_EVOLVE = "shinka_evolve"
     ATLAS = "atlas"
+    HIFO_PROMPT = "hifo_prompt"
 
 
 class LLMProvider(StrEnum):
@@ -810,6 +811,13 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
         "iohblade.methods.atlas:ATLAS",
         "ATLAS: embedding-guided quality-diversity search in three layers.",
         "atlas",
+    ),
+    (
+        ComponentKind.METHOD,
+        BuiltinMethod.HIFO_PROMPT,
+        "iohblade.methods.hifo_prompt:HiFoPrompt",
+        "HiFo-Prompt: EoH-style search with an insight pool and a navigator.",
+        None,
     ),
     # LLM providers
     (

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=./experiment.schema.json
+# HiFo-Prompt and EoH, on which it builds, on MA-BBOB with the same LLM. EoH
+# needs the optional methods group (uv sync --group methods).
+#   uv run iohblade validate examples/configs/hifo_prompt.yml
+#   uv run iohblade check examples/configs/hifo_prompt.yml
+#   uv run iohblade run examples/configs/hifo_prompt.yml
+version: 1
+
+experiment:
+  output_dir: ../../results/HiFoPrompt
+  runs: 3
+  budget: 200
+
+llms:
+  qwen:
+    provider: ollama
+    model: "qwen2.5-coder:14b"
+
+methods:
+  - type: hifo_prompt
+    name: "HiFo-Prompt"
+    llm: qwen
+    params:
+      pop_size: 8                  # 16 initial evaluations, then 40 per generation
+      # The authors' insights and extraction prompt, for combinatorial problems:
+      # seed_insights: original
+      # extraction_prompt: original
+  - type: eoh
+    name: "EoH"
+    llm: qwen
+
+problems:
+  - suite: ma_bbob
+    params: {dim: 5}

@@ -263,7 +263,7 @@
           "title": "Class"
         },
         "type": {
-          "description": "Method key ('custom' for your own class): llamea, random_search, eoh, reevo, funsearch, lhns, mcts_ahd, moeh, shinka_evolve, atlas",
+          "description": "Method key ('custom' for your own class): llamea, random_search, eoh, reevo, funsearch, lhns, mcts_ahd, moeh, shinka_evolve, atlas, hifo_prompt",
           "examples": [
             "llamea",
             "random_search",
@@ -275,6 +275,7 @@
             "moeh",
             "shinka_evolve",
             "atlas",
+            "hifo_prompt",
             "custom"
           ],
           "title": "Type",

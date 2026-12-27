@@ -54,6 +54,14 @@ fairly.
        from the authors' code.
      - `code <https://github.com/Danial-Yazdani/ATLAS>`__,
        `paper <https://arxiv.org/abs/2608.15546>`__
+   * - **HiFo-Prompt**
+     - ``hifo_prompt``
+     - EoH-style operators with two additions to every prompt: design
+       principles distilled from the best algorithms and credited by their
+       results (hindsight), and a search regime chosen from the state of
+       the search (foresight). Ported to BLADE.
+     - `code <https://github.com/Challenger-XJTU/HiFo-Prompt>`__,
+       `paper <https://arxiv.org/abs/2508.13333>`__
    * - **LHNS**
      - ``lhns``
      - LLM-driven heuristic neighbourhood search: delete lines of the

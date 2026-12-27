@@ -87,7 +87,7 @@ to the implementation location and corresponding documentation entry.
 | Experiments from YAML, `iohblade` command | `iohblade/config/`, `iohblade/cli.py` | `docs/yaml_experiments.rst` |
 | Experiment orchestration | `iohblade/experiment.py` | `docs/experiment.rst` |
 | Problems and benchmark wrapping | `iohblade/problem.py`, `iohblade/benchmarks/` | `docs/problem.rst`, `docs/benchmarks.rst` |
-| Search methods (LLaMEA, LHNS, MCTS-AHD, EoH, ReEvo, Random Search, FunSearch, ShinkaEvolve, ATLAS) | `iohblade/methods/` | `docs/method.rst`, `docs/methods.rst` |
+| Search methods (LLaMEA, LHNS, MCTS-AHD, EoH, ReEvo, Random Search, FunSearch, ShinkaEvolve, ATLAS, HiFo-Prompt) | `iohblade/methods/` | `docs/method.rst`, `docs/methods.rst` |
 | LLM provider integration | `iohblade/llm.py` | `docs/llm.rst` |
 | Loggers (local, MLflow, Trackio) | `iohblade/loggers/` | `docs/loggers.rst` |
 | Baselines | `iohblade/baselines/` | `docs/baselines.rst` |
@@ -181,6 +181,7 @@ The suite contains the state-of-the-art LLM-assisted search algorithms:
 | **Monte Carlo Tree Search** | Monte Carlo Tree Search for Comprehensive Exploration in LLM-Based Automatic Heuristic Design | [code](https://github.com/zz1358m/MCTS-AHD-master/) [paper](https://arxiv.org/abs/2501.08603) |
 | **ShinkaEvolve** | Sample-efficient program evolution: islands, weighted parent selection, diff/full/crossover patches, novelty rejection, LLM bandit (reimplemented in BLADE) | [code](https://github.com/SakanaAI/ShinkaEvolve) [paper](https://arxiv.org/abs/2509.19349) |
 | **ATLAS** | Embedding-guided quality-diversity search over complete algorithms in three layers (ported from the authors' code) | [code](https://github.com/Danial-Yazdani/ATLAS) [paper](https://arxiv.org/abs/2608.15546) |
+| **HiFo-Prompt** | EoH-style search with an insight pool (hindsight) and a navigator (foresight) in the prompts (ported to BLADE) | [code](https://github.com/Challenger-XJTU/HiFo-Prompt) [paper](https://arxiv.org/abs/2508.13333) |
 
 ### Supported LLM APIs
 
