@@ -166,8 +166,8 @@ class HiFoPrompt(Method):
             ``"original"`` or your own text with ``{algorithms}`` where the
             best algorithms go. It must ask for a list with one
             insight per line, each starting with a dash.
-        seed: Seed of the method's own random choices; by default they follow
-            BLADE's run seed.
+        seed: Seed of the method's own random choices, from 0 to 2**32 - 1;
+            by default they follow BLADE's run seed.
     """
 
     def __init__(
@@ -232,6 +232,10 @@ class HiFoPrompt(Method):
                 f"that contains '{{algorithms}}' (got {extraction_prompt!r})."
             )
         self.extraction_prompt = extraction_prompt
+        if seed is not None:
+            _check_int("seed", seed, 0)
+            if seed >= 2**32:  # numpy's limit
+                raise ValueError(f"seed must be smaller than 2**32 (got {seed}).")
         self.seed = seed
         self.insight_pool: InsightPool | None = None
         self.navigator: EvolutionaryNavigator | None = None
