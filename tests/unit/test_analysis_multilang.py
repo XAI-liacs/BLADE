@@ -22,7 +22,15 @@ from iohblade.analysis import (
     search_curves,
 )
 from iohblade.analysis.candidates import llm_replies, match_tokens
-from iohblade.analysis.families import agreement, family_prompt, parse_family
+from iohblade.analysis.families import (
+    LABELS,
+    family_prompt,
+    label_agreement,
+    label_matrix,
+    label_table,
+    parse_family,
+    to_labels,
+)
 from iohblade.native.evaluate import LIBRARIES
 from iohblade.problem import HARNESS_ERROR_PREFIX
 
@@ -443,17 +451,36 @@ class _MockLLM:
 
 
 def test_parse_family():
-    assert parse_family(
+    single = parse_family(
         '{"family": "Differential Evolution", "components": '
         '["differential evolution"], "reason": "r"}'
-    )["family"] == ("differential evolution")
-    hybrid = parse_family(
-        'Sure: {"family": "hybrid", "components": ["CMA-ES-like", "local search", '
-        '"magic"], "reason": "two phases"}'
     )
-    assert hybrid["components"] == ["CMA-ES-like", "local search"]
+    assert single["family"] == "differential evolution"
+    assert single["labels"] == ["differential evolution"]
+    hybrid = parse_family(
+        'Sure: {"family": "hybrid", "components": ["local search", "CMA-ES-like", '
+        '"magic", "hybrid"], "reason": "two phases"}'
+    )
+    assert hybrid["components"] == ["local search", "CMA-ES-like", "hybrid"]
+    # Multi-label: no "hybrid", in the order of LABELS.
+    assert hybrid["labels"] == ["CMA-ES-like", "local search"]
+    # The main family joins the labels when the LLM left it out.
+    assert parse_family('{"family": "local search", "components": ["random search"]}')[
+        "labels"
+    ] == ["local search", "random search"]
     assert parse_family('{"family": "quantum annealing"}')["family"] == "other"
-    assert parse_family("no json")["family"] is None
+    nothing = parse_family("no json")
+    assert nothing["family"] is None and nothing["labels"] == []
+    assert "hybrid" not in LABELS
+
+
+def test_to_labels():
+    assert to_labels("Local search, differential evolution,hybrid") == [
+        "differential evolution",
+        "local search",
+    ]
+    assert to_labels(None) == [] and to_labels(float("nan")) == []
+    assert to_labels(["particle swarm", "particle swarm"]) == ["particle swarm"]
 
 
 def test_label_families_and_review():
@@ -475,12 +502,71 @@ def test_label_families_and_review():
         "hybrid",
         "random search",
     ]
+    assert labelled["labels"].iloc[2] == ["differential evolution", "local search"]
     assert "```rust" in llm.prompts[2] and "Rust" in llm.prompts[2]
     sample = review_sample(labelled, n=4)
-    assert len(sample) == 4 and (sample["human_family"] == "").all()
-    sample.loc[0, "human_family"] = sample.loc[0, "family"]
-    sample.loc[1, "human_family"] = "other"
-    assert agreement(sample) == pytest.approx(0.5)
+    assert len(sample) == 4
+    assert all(labels == [] for labels in sample["human_labels"])
+    assert label_agreement(sample)["n"] == 0
+
+
+def test_label_agreement():
+    reviewed = pd.DataFrame(
+        {
+            "labels": [
+                ["differential evolution", "local search"],
+                ["particle swarm"],
+                ["local search"],
+                ["random search"],
+            ],
+            "human_labels": [
+                ["differential evolution", "local search"],
+                ["particle swarm", "local search"],
+                "differential evolution",  # a comma-separated string works too
+                [],  # not reviewed: skipped
+            ],
+        }
+    )
+    result = label_agreement(reviewed)
+    assert result["n"] == 3
+    assert result["exact"] == pytest.approx(1 / 3)
+    assert result["jaccard"] == pytest.approx((1 + 0.5 + 0) / 3)
+    per = result["per_label"]
+    # local search: LLM says yes in rows 1 and 3, the human in rows 1 and 2.
+    assert per.loc["local search", ["tp", "fp", "fn", "tn"]].tolist() == [1, 1, 1, 0]
+    assert per.loc["local search", "f1"] == pytest.approx(0.5)
+    assert per.loc["particle swarm", "kappa"] == pytest.approx(1.0)
+    assert "random search" not in per.index
+
+
+def test_label_matrix_and_table():
+    data = pd.DataFrame(
+        {
+            "language": ["python"] * 4 + ["rust"] * 4,
+            "labels": [
+                ["CMA-ES-like", "local search"],
+                ["CMA-ES-like"],
+                ["CMA-ES-like", "differential evolution"],
+                ["differential evolution"],
+                ["differential evolution"],
+                ["differential evolution", "local search"],
+                ["differential evolution"],
+                ["local search"],
+            ],
+        }
+    )
+    matrix = label_matrix(data)
+    assert list(matrix.columns) == list(LABELS)
+    assert matrix["CMA-ES-like"].tolist() == [1, 1, 1, 0, 0, 0, 0, 0]
+    table = label_table(data)
+    assert table.loc["CMA-ES-like", "python"] == pytest.approx(0.75)
+    assert table.loc["CMA-ES-like", "rust"] == 0
+    assert table.loc["differential evolution", "n"] == 5
+    assert "particle swarm" not in table.index
+    assert (table["p_holm"] >= table["p_value"]).all()
+    ref = label_table(data, reference="python")
+    assert ref.loc["CMA-ES-like", "odds_rust"] == 0
+    assert 0 < ref.loc["CMA-ES-like", "p_rust"] <= ref.loc["CMA-ES-like", "p_holm_rust"]
 
 
 def test_family_prompt_lists_families():

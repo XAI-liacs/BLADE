@@ -24,8 +24,8 @@
   budget misuse), lizard code metrics for Python, C++, Rust and Go, LLM
   tokens, compile time and CPU / wall-clock time; plus repair success after
   a failure, unpaired comparisons of languages (Mann-Whitney U, Cliff's
-  delta, bootstrap CIs), LLM-assigned algorithm families with a sample for
-  checking by hand, and figures. `examples/configs/multilang_pilot.yml` is
+  delta, bootstrap CIs), LLM-assigned algorithm families (multi-label) with
+  a sample for checking by hand, and figures. `examples/configs/multilang_pilot.yml` is
   the pilot of the study.
 
 - **Extend runs to a larger budget, and continue unfinished runs**

@@ -7,7 +7,8 @@
   tokens, compile time and CPU / wall-clock time.
 * :mod:`.compare`: unpaired comparisons of languages (Mann-Whitney U,
   Cliff's delta, bootstrap confidence intervals) and search curves.
-* :mod:`.families`: algorithm-family labels assigned by an LLM.
+* :mod:`.families`: algorithm-family labels (multi-label) assigned by an
+  LLM.
 * :mod:`.plots`: figures by language.
 """
 
@@ -21,18 +22,31 @@ from .failures import (
     failure_category,
     repair_table,
 )
-from .families import FAMILIES, label_families, label_family, review_sample
+from .families import (
+    FAMILIES,
+    LABELS,
+    label_agreement,
+    label_families,
+    label_family,
+    label_matrix,
+    label_table,
+    review_sample,
+)
 
 __all__ = [
     "CATEGORIES",
     "FAMILIES",
+    "LABELS",
     "add_failure_categories",
     "category_table",
     "code_metrics",
     "compare_groups",
     "failure_category",
+    "label_agreement",
     "label_families",
     "label_family",
+    "label_matrix",
+    "label_table",
     "load_candidates",
     "python_ast_metrics",
     "repair_table",

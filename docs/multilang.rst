@@ -137,8 +137,12 @@ and the CPU and wall-clock time of its runs.
 Runs in different languages do not share their LLM samples, so
 :func:`~iohblade.analysis.compare_groups` compares them unpaired
 (Mann-Whitney U, Cliff's delta, a bootstrap confidence interval).
-:mod:`iohblade.analysis.families` asks an LLM for the algorithm family of a
-candidate and draws a sample for checking the labels by hand. See
+:mod:`iohblade.analysis.families` asks an LLM which algorithm families a
+candidate uses. The labels are multi-label (an algorithm that combines
+differential evolution with a local search gets both), so
+:func:`~iohblade.analysis.label_table` compares how often each family occurs
+per language; :func:`~iohblade.analysis.review_sample` and
+:func:`~iohblade.analysis.label_agreement` check the labels by hand. See
 :doc:`analysis` for the API.
 
 Not supported yet
