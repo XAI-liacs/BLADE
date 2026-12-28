@@ -533,6 +533,41 @@ def test_ceg_style_marks_failures_best_and_lineage(minimisation):
     plt.close(fig)
 
 
+def test_ceg_classic_style_by_argument_or_default(monkeypatch):
+    from matplotlib.patches import PathPatch
+
+    import iohblade.plots as plots
+
+    def draw(**kwargs):
+        fig, ax = plt.subplots()
+        plot_code_evolution_graphs(
+            _ceg_df(),
+            plot_features=["total_token_count"],
+            ax=ax,
+            save=False,
+            **kwargs,
+        )
+        plt.close(fig)
+        return fig, ax
+
+    def assert_classic(fig, ax):
+        assert len(fig.axes) == 1  # no colour bar
+        assert not any(isinstance(p, PathPatch) for p in ax.patches)
+        assert len(ax.lines) == 3  # one marker or straight link per solution
+
+    assert_classic(*draw(style="classic"))
+    interactive = plots.plotly_code_evolution(_ceg_df(), style="classic")
+    assert interactive.data[-1].marker.colorscale[0][1] == "#440154"  # viridis
+
+    monkeypatch.setattr(plots, "CEG_STYLE", "classic")
+    assert_classic(*draw())
+    fig, _ = draw(style="modern")  # the argument overrides the default
+    assert len(fig.axes) == 2
+
+    with pytest.raises(ValueError, match="style"):
+        plots.plotly_code_evolution(_ceg_df(), style="old")
+
+
 def test_ceg_with_only_failures_has_no_colour_bar():
     import iohblade.plots as plots
 

@@ -38,6 +38,8 @@
   evaluation number; the single-run plots used the solution ids.
   `plot_code_evolution_graphs` has new `fitness_limits` and `colorbar`
   arguments; `plot_experiment_CEG` shares one colour scale per problem.
+  The previous graph is still available: pass `style="classic"`, set
+  `iohblade.plots.CEG_STYLE = "classic"`, or choose it in the web app.
 
 - **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
   is repeated when the server is overloaded, instead of failing the run.

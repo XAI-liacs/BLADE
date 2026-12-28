@@ -17,6 +17,8 @@ from iohblade.loggers import ExperimentLogger
 from iohblade.plots import (
     CEG_FEATURE_LABELS,
     CEG_FEATURES,
+    CEG_STYLE,
+    CEG_STYLES,
     _resolve_minimisation,
     _solution_fitness,
     add_method_labels,
@@ -629,6 +631,9 @@ def run() -> None:
             label_to_feature = {CEG_FEATURE_LABELS.get(f, f): f for f in CEG_FEATURES}
             selected_label = st.selectbox("Feature", feature_labels, key="ceg_feature")
             feature = label_to_feature[selected_label]
+            ceg_style = st.selectbox(
+                "Style", CEG_STYLES, index=CEG_STYLES.index(CEG_STYLE), key="ceg_style"
+            )
             if st.button("Plot Evolution Graph", key="plot_ceg"):
                 run_df = run_evaluations(
                     logger, df, ceg_problem, ceg_run, include_running=not finished
@@ -638,6 +643,7 @@ def run() -> None:
                         run_df,
                         feature=feature,
                         minimisation=_resolve_minimisation(logger, ceg_problem),
+                        style=ceg_style,
                     )
                     st.plotly_chart(ceg_fig)
                 else:
