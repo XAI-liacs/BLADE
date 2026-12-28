@@ -55,7 +55,6 @@ exclude_patterns = [
     "_build",
     "Thumbs.db",
     ".DS_Store",
-    "presentation",  # talk slides and their build scripts
     "dev-plans",  # design notes, not user documentation
     "media/**/*.md",  # attribution notes next to the figure sources
     "notebooks/getting_started.ipynb",  # superseded by the other notebooks
