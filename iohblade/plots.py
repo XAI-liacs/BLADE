@@ -10,6 +10,10 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import seaborn as sns
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.patches import PathPatch
+from matplotlib.path import Path
 from scipy.stats import ttest_ind
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
@@ -654,6 +658,305 @@ def _pareto_front_mask(
     return is_pareto
 
 
+# Style of the code evolution graphs when no ``style`` argument is given:
+# "modern" (curves, hollow failures, highlighted lineage) or "classic" (the
+# style up to BLADE 1.3). Set ``iohblade.plots.CEG_STYLE`` to change it.
+CEG_STYLE = "modern"
+CEG_STYLES = ("modern", "classic")
+
+
+def _ceg_style(style: str | None) -> str:
+    """The requested style, or the default :data:`CEG_STYLE`."""
+    style = CEG_STYLE if style is None else style
+    if style not in CEG_STYLES:
+        raise ValueError(f"style must be one of {CEG_STYLES}, got {style!r}")
+    return style
+
+
+# Code evolution graph style: scores run from violet (worst) to mint (best).
+CEG_COLOURS = ["#2f2a6e", "#5536c9", "#b8336e", "#d98a12", "#1f9d74"]
+CEG_EDGE_COLOUR = "#6a55c0"  # links between parents and children
+CEG_LINEAGE_COLOUR = "#b8336e"  # ancestry of the best solution
+CEG_FAILED_COLOUR = "#8592bc"  # hollow markers of failed evaluations
+
+
+def _ceg_cmap(minimisation: bool = False) -> LinearSegmentedColormap:
+    """The CEG colour map over raw fitness; reversed when lower is better."""
+    colours = CEG_COLOURS[::-1] if minimisation else CEG_COLOURS
+    return LinearSegmentedColormap.from_list("blade_ceg", colours)
+
+
+def _ceg_limits(fitness: pd.Series) -> tuple[float, float] | None:
+    """Colour limits of the finite fitness values, ``None`` if there are none."""
+    values = fitness.dropna()
+    if values.empty:
+        return None
+    lo, hi = float(values.min()), float(values.max())
+    return (lo, hi) if hi > lo else (lo - 0.5, hi + 0.5)
+
+
+def _ceg_genealogy(data: pd.DataFrame, fitness: pd.Series, minimisation: bool):
+    """Parents, children and the best lineage of the solutions of one run.
+
+    Args:
+        data (pd.DataFrame): The evaluations in order, with a 0-based index and
+            ``id`` and ``parent_ids`` columns.
+        fitness (pd.Series): Finite fitness values, ``NaN`` for failures.
+        minimisation (bool): Whether lower fitness is better.
+
+    Returns:
+        tuple: ``parents`` (row indices of the parents of each row),
+        ``children`` (number of children of each row), ``best`` (row of the
+        best solution or ``None``) and ``lineage`` (rows of the best solution
+        and all its ancestors).
+    """
+    index = {solution_id: i for i, solution_id in enumerate(data["id"])}
+    parents = []
+    for i, value in enumerate(data["parent_ids"]):
+        ids = safe_parse_parent_ids(value)
+        ids = ids if isinstance(ids, (list, tuple)) else []
+        parents.append([index[p] for p in ids if p in index and index[p] != i])
+    children = [0] * len(data)
+    for row_parents in parents:
+        for parent in row_parents:
+            children[parent] += 1
+    best = None
+    if fitness.notna().any():
+        best = int(fitness.idxmin() if minimisation else fitness.idxmax())
+    lineage = set() if best is None else {best}
+    todo = list(lineage)
+    while todo:
+        for parent in parents[todo.pop()]:
+            if parent not in lineage:
+                lineage.add(parent)
+                todo.append(parent)
+    return parents, children, best, lineage
+
+
+def _ceg_curve(start, end) -> list[tuple[float, float]]:
+    """Control points of the S-shaped link from a parent to its child."""
+    (x0, y0), (x1, y1) = start, end
+    middle = (x0 + x1) / 2
+    return [(x0, y0), (middle, y0), (middle, y1), (x1, y1)]
+
+
+def _draw_ceg(ax, x, y, fitness, genealogy, cmap, limits, markersize=None):
+    """Draw one code evolution graph on ``ax``.
+
+    Links are S-shaped curves, the ancestry of the best solution is
+    highlighted, failed evaluations are hollow circles, markers grow with the
+    number of children and the best solution is ringed.
+    """
+    parents, children, best, lineage = genealogy
+    for child, row_parents in enumerate(parents):
+        for parent in row_parents:
+            on = child in lineage and parent in lineage
+            curve = Path(
+                _ceg_curve((x[parent], y[parent]), (x[child], y[child])),
+                [Path.MOVETO, Path.CURVE4, Path.CURVE4, Path.CURVE4],
+            )
+            ax.add_patch(
+                PathPatch(
+                    curve,
+                    fill=False,
+                    edgecolor=CEG_LINEAGE_COLOUR if on else CEG_EDGE_COLOUR,
+                    linewidth=2.2 if on else 0.8,
+                    alpha=0.95 if on else 0.3,
+                    zorder=3 if on else 1,
+                )
+            )
+    if markersize is None:
+        area = np.array([18 + 3.0 * n for n in children])
+    else:
+        area = np.full(len(x), float(markersize) ** 2)
+    failed = fitness.isna().to_numpy()
+    ax.scatter(
+        x[failed],
+        y[failed],
+        s=area[failed],
+        facecolors="none",
+        edgecolors=CEG_FAILED_COLOUR,
+        linewidths=0.9,
+        zorder=2,
+    )
+    if limits is not None:
+        ax.scatter(
+            x[~failed],
+            y[~failed],
+            s=area[~failed],
+            c=fitness.to_numpy()[~failed],
+            cmap=cmap,
+            vmin=limits[0],
+            vmax=limits[1],
+            linewidths=0,
+            zorder=4,
+        )
+    if best is not None:
+        ax.scatter(
+            [x[best]],
+            [y[best]],
+            s=max(3 * area[best], 160),
+            facecolors="none",
+            edgecolors="#14161f",
+            linewidths=1.5,
+            zorder=5,
+        )
+    ax.autoscale_view()
+    ax.margins(0.03, 0.06)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.tick_params(length=0)
+
+
+def _ceg_colorbar(figure, axes, cmap, limits) -> None:
+    """A fitness colour bar for one or several code evolution graphs."""
+    mappable = ScalarMappable(norm=Normalize(*limits), cmap=cmap)
+    bar = figure.colorbar(mappable, ax=axes, fraction=0.03, pad=0.02)
+    bar.set_label("fitness")
+    bar.ax.tick_params(length=0)
+    bar.outline.set_visible(False)
+
+
+def _fitness_colour_scale(fitness, minimisation: bool = False) -> pd.Series:
+    """Fitness scaled to [0, 1] with 1 the best; failures get 0 (worst)."""
+    values = clean_fitness(fitness)
+    if minimisation:
+        values = -values
+    if values.notna().any():
+        lo, hi = values.min(), values.max()
+        values = (values - lo) / (hi - lo) if hi > lo else values * 0 + 1.0
+    return values.fillna(0.0)
+
+
+def _draw_classic_ceg(
+    data, plot_features, ax, no_axis, markersize, save, expfolder
+) -> None:
+    """The ``"classic"`` style: straight lines, viridis colours, no legend.
+
+    ``data["fitness"]`` must be scaled with :func:`_fitness_colour_scale`.
+    """
+    data["parent_ids"] = data["parent_ids"].apply(safe_parse_parent_ids)
+    parent_counts = Counter(
+        parent_id for parent_ids in data["parent_ids"] for parent_id in parent_ids
+    )
+    data["parent_size"] = data["id"].map(lambda x: parent_counts.get(x, 1) * 2)
+
+    # Calculate max fitness for scaling the marker colors
+    max_fitness = data["fitness"].max()
+    if max_fitness == 0:
+        max_fitness = 1.0  # Avoid division by zero
+
+    for x_data in plot_features:
+        if no_axis:
+            fig, ax = plt.subplots(figsize=(8, 5))
+
+        for _, row in data.iterrows():
+            if len(row["parent_ids"]) == 0:
+                ax.plot(
+                    row["id"],
+                    row[x_data],
+                    "o",
+                    markersize=row["parent_size"] if markersize is None else markersize,
+                    color=plt.cm.viridis(row["fitness"] / max_fitness),
+                )
+            for parent_id in row["parent_ids"]:
+                if parent_id in data["id"].values:
+                    parent_row = data[data["id"] == parent_id].iloc[0]
+                    plot_marker = "-o"
+                    ax.plot(
+                        [parent_row["id"], row["id"]],
+                        [parent_row[x_data], row[x_data]],
+                        plot_marker,
+                        markersize=(
+                            row["parent_size"] if markersize is None else markersize
+                        ),
+                        color=plt.cm.viridis(row["fitness"] / max_fitness),
+                    )
+                else:
+                    ax.plot(
+                        row["id"],
+                        row[x_data],
+                        "o",
+                        markersize=(
+                            row["parent_size"] if markersize is None else markersize
+                        ),
+                        color=plt.cm.viridis(row["fitness"] / max_fitness),
+                    )
+
+        ax.set_xlabel("Evaluation")
+        ax.set_ylabel(x_data.replace("_", " "))
+        if no_axis:
+            ax.set_ylim(data[x_data].min() - 1, data[x_data].max() + 1)
+        ax.set_xticks([])  # Remove x-ticks
+        ax.set_xticklabels([])  # Remove x-tick labels
+        if no_axis:
+            ax.set_title(f"Evolution of {x_data}")
+        ax.grid(True)
+
+        if save and expfolder is not None:
+            plt.tight_layout()
+            plt.savefig(f"{expfolder}/{x_data}_Evolution.png")
+        elif no_axis:
+            plt.show()
+        if no_axis:
+            plt.close(fig)
+
+
+def _classic_plotly_ceg(data: pd.DataFrame, feature: str) -> go.Figure:
+    """The ``"classic"`` interactive style, see :func:`plotly_code_evolution`."""
+    data["parent_ids"] = data["parent_ids"].apply(
+        lambda x: ast.literal_eval(x) if isinstance(x, str) else x
+    )
+    parent_counts = Counter(
+        parent_id for parent_ids in data["parent_ids"] for parent_id in parent_ids
+    )
+    data["parent_size"] = data["id"].map(lambda x: parent_counts.get(x, 1) * 2)
+
+    fig = go.Figure()
+
+    for _, row in data.iterrows():
+        for pid in row["parent_ids"]:
+            if pid in data["id"].values:
+                pr = data[data["id"] == pid].iloc[0]
+                fig.add_trace(
+                    go.Scatter(
+                        x=[pr["eval_index"], row["eval_index"]],
+                        y=[pr[feature], row[feature]],
+                        mode="lines",
+                        line=dict(color="gray", width=1),
+                        hoverinfo="skip",
+                        showlegend=False,
+                    )
+                )
+
+    fig.add_trace(
+        go.Scatter(
+            x=data["eval_index"],
+            y=data[feature],
+            mode="markers",
+            marker=dict(
+                size=data["parent_size"],
+                color=data["fitness"],
+                colorscale="Viridis",
+                colorbar=dict(title="Fitness"),
+            ),
+            showlegend=False,
+        )
+    )
+
+    fig.update_layout(
+        xaxis_title="Evaluation",
+        yaxis_title=feature.replace("_", " "),
+    )
+    return fig
+
+
+def _ceg_feature_label(feature: str) -> str:
+    """Axis label of a code feature."""
+    if feature == "total_token_count":
+        return "code size (tokens)"
+    return feature.replace("_", " ")
+
+
 def plot_experiment_CEG(
     logger: ExperimentLogger,
     metric: str = "total_token_count",
@@ -663,6 +966,7 @@ def plot_experiment_CEG(
     save: bool = True,
     max_seeds=5,
     minimisation: bool | None = None,
+    style: str | None = None,
 ):
     """
     Plot the Code evolution graphs for each run in an experiment, splitted by problem.
@@ -677,7 +981,11 @@ def plot_experiment_CEG(
         max_seeds (int, optional): The maximum number of runs to plot.
         minimisation (bool, optional): Whether lower fitness is better (used
             for the marker colours). Defaults to the logged direction.
+        style (str, optional): ``"modern"`` or ``"classic"``, see
+            :func:`plot_code_evolution_graphs`. Defaults to :data:`CEG_STYLE`.
     """
+    style = _ceg_style(style)
+    modern = style == "modern"
     methods_to_use = methods
     methods, problems = logger.get_methods_problems()
 
@@ -696,7 +1004,12 @@ def plot_experiment_CEG(
         if methods_to_use is not None:
             data = data[data["method_name"].isin(methods_to_use)]
         methods = list(pd.unique(data["method_label"]))
+        limits = None
+        if modern:
+            shown = data[data["seed"].isin(seeds[:num_seeds])]
+            limits = _ceg_limits(clean_fitness(shown["fitness"]))
         fig, axes = plt.subplots(
+            layout="constrained" if modern else None,
             figsize=(5 * num_seeds, 5 * len(methods)),
             nrows=len(methods),
             ncols=num_seeds,
@@ -722,8 +1035,11 @@ def plot_experiment_CEG(
                     save=False,
                     ax=ax,
                     minimisation=minimise,
+                    fitness_limits=limits,
+                    colorbar=False,
+                    style=style,
                 )
-                ax.set_xlim([0, budget])
+                ax.set_xlim([-2, budget + 3] if modern else [0, budget])
                 ax.set_xticks(np.arange(0, budget + 1, 20))
                 ax.set_xticklabels(np.arange(0, budget + 1, 20))
                 ax.set_title(f"{method} run:{seed}")
@@ -734,23 +1050,16 @@ def plot_experiment_CEG(
                 seed_i += 1
             method_i += 1
 
+        if limits is not None:
+            _ceg_colorbar(fig, axes.ravel().tolist(), _ceg_cmap(minimise), limits)
         if save:
-            plt.tight_layout()
-            fig.savefig(f"{logger.dirname}/CEG_{problem}.png")
+            if not modern:
+                plt.tight_layout()
+            dpi = 150 if modern else "figure"
+            fig.savefig(f"{logger.dirname}/CEG_{problem}.png", dpi=dpi)
         else:
             plt.show()
         plt.close()
-
-
-def _fitness_colour_scale(fitness, minimisation: bool = False) -> pd.Series:
-    """Fitness scaled to [0, 1] with 1 the best; failures get 0 (worst)."""
-    values = clean_fitness(fitness)
-    if minimisation:
-        values = -values
-    if values.notna().any():
-        lo, hi = values.min(), values.max()
-        values = (values - lo) / (hi - lo) if hi > lo else values * 0 + 1.0
-    return values.fillna(0.0)
 
 
 # Helper function for key normalization to solve the mismatch issue
@@ -793,6 +1102,9 @@ def plot_code_evolution_graphs(
     save=True,
     ax=None,
     minimisation: bool = False,
+    fitness_limits: tuple[float, float] | None = None,
+    colorbar: bool = True,
+    style: str | None = None,
 ):
     """
     Plots optimization progress and relationships between successive solutions in an
@@ -805,10 +1117,23 @@ def plot_code_evolution_graphs(
         markersize (int. optional): The size of the markers, if not set it will be dynamic based on the degree.
         save (bool): If True, saves the plots otherwise shows them.
         ax (matplotlib.axes.Axes, optional): The axis to plot on. If None, creates new plots.
-        minimisation (bool): Whether lower fitness is better; the marker
-            colour shows the best fitness brightest either way, failed
-            evaluations get the colour of the worst.
+        minimisation (bool): Whether lower fitness is better; it decides
+            which solution is the best and reverses the colour scale.
+        fitness_limits (tuple, optional): Lower and upper fitness of the
+            colour scale, to share it between graphs. Defaults to the range
+            of the finite fitness values of the run.
+        colorbar (bool): Whether to add a fitness colour bar.
+        style (str, optional): ``"modern"`` or ``"classic"``. Defaults to
+            :data:`CEG_STYLE`. ``fitness_limits`` and ``colorbar`` only apply
+            to ``"modern"``.
+
+    In the modern style every dot is a solution, placed by evaluation number and code feature and
+    linked to its parents by curves. Dots grow with the number of children,
+    failed evaluations are hollow, and the best solution is ringed with its
+    ancestry highlighted. The classic style draws straight lines with viridis
+    colours of the fitness scaled to [0, 1], as up to BLADE 1.3.
     """
+    style = _ceg_style(style)
     if ax is not None and (plot_features is None or len(plot_features) > 1):
         raise ValueError(
             "If an axis is provided, the length of plot_features must be 1."
@@ -826,8 +1151,11 @@ def plot_code_evolution_graphs(
 
     data = run_data.copy().reset_index(drop=True)
     data["eval_index"] = data.index + 1
-    # Failures (inf, NaN, "-inf"), multi-objective dicts -> scaled to [0, 1]
-    data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
+    # Failures (inf, NaN, "-inf") become NaN, multi-objective dicts a scalar
+    if style == "classic":
+        data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
+    else:
+        fitness = clean_fitness(data.pop("fitness"))
     data.fillna(0, inplace=True)
 
     complexity_features = [
@@ -904,75 +1232,49 @@ def plot_code_evolution_graphs(
 
         data["tsne"] = tsne_projection[:, 0]
 
-    # Convert parent IDs from string to list
-    data["parent_ids"] = data["parent_ids"].apply(safe_parse_parent_ids)
+    if style == "classic":
+        _draw_classic_ceg(
+            data,
+            plot_features,
+            ax,
+            ax is None,
+            markersize,
+            save,
+            expfolder,
+        )
+        return
 
-    # Count occurrences of each parent ID
-    parent_counts = Counter(
-        parent_id for parent_ids in data["parent_ids"] for parent_id in parent_ids
-    )
-
-    data["parent_size"] = data["id"].map(lambda x: parent_counts.get(x, 1) * 2)
+    genealogy = _ceg_genealogy(data, fitness, minimisation)
+    cmap = _ceg_cmap(minimisation)
+    limits = fitness_limits or _ceg_limits(fitness)
 
     no_axis = False
     if ax is None:
         no_axis = True
 
-    # Calculate max fitness for scaling the marker colors
-    max_fitness = data["fitness"].max()
-    if max_fitness == 0:
-        max_fitness = 1.0  # Avoid division by zero
-
     for x_data in plot_features:
         if no_axis:
-            fig, ax = plt.subplots(figsize=(8, 5))
+            fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
 
-        for _, row in data.iterrows():
-            if len(row["parent_ids"]) == 0:
-                ax.plot(
-                    row["id"],
-                    row[x_data],
-                    "o",
-                    markersize=row["parent_size"] if markersize is None else markersize,
-                    color=plt.cm.viridis(row["fitness"] / max_fitness),
-                )
-            for parent_id in row["parent_ids"]:
-                if parent_id in data["id"].values:
-                    parent_row = data[data["id"] == parent_id].iloc[0]
-                    plot_marker = "-o"
-                    ax.plot(
-                        [parent_row["id"], row["id"]],
-                        [parent_row[x_data], row[x_data]],
-                        plot_marker,
-                        markersize=(
-                            row["parent_size"] if markersize is None else markersize
-                        ),
-                        color=plt.cm.viridis(row["fitness"] / max_fitness),
-                    )
-                else:
-                    ax.plot(
-                        row["id"],
-                        row[x_data],
-                        "o",
-                        markersize=(
-                            row["parent_size"] if markersize is None else markersize
-                        ),
-                        color=plt.cm.viridis(row["fitness"] / max_fitness),
-                    )
-
-        ax.set_xlabel("Evaluation")
-        ax.set_ylabel(x_data.replace("_", " "))
-        if no_axis:
-            ax.set_ylim(data[x_data].min() - 1, data[x_data].max() + 1)
-        ax.set_xticks([])  # Remove x-ticks
-        ax.set_xticklabels([])  # Remove x-tick labels
+        _draw_ceg(
+            ax,
+            data["eval_index"].to_numpy(dtype=float),
+            data[x_data].to_numpy(dtype=float),
+            fitness,
+            genealogy,
+            cmap,
+            limits,
+            markersize,
+        )
+        ax.set_xlabel("evaluation")
+        ax.set_ylabel(_ceg_feature_label(x_data))
+        if colorbar and limits is not None:
+            _ceg_colorbar(ax.figure, ax, cmap, limits)
         if no_axis:
             ax.set_title(f"Evolution of {x_data}")
-        ax.grid(True)
 
         if save and expfolder is not None:
-            plt.tight_layout()
-            plt.savefig(f"{expfolder}/{x_data}_Evolution.png")
+            plt.savefig(f"{expfolder}/{x_data}_Evolution.png", dpi=150)
         elif no_axis:
             plt.show()
         if no_axis:
@@ -1027,21 +1329,32 @@ def plotly_code_evolution(
     run_data: pd.DataFrame,
     feature: str = "total_token_count",
     minimisation: bool = False,
+    style: str | None = None,
 ) -> go.Figure:
     """Create an interactive code evolution graph using Plotly.
 
     Args:
         run_data (pd.DataFrame): The evaluations of one run.
         feature (str): The code feature on the y-axis.
-        minimisation (bool): Whether lower fitness is better; the colour
-            scale shows the best fitness brightest, failures as the worst.
+        minimisation (bool): Whether lower fitness is better; it decides
+            which solution is the best and reverses the colour scale.
+        style (str, optional): ``"modern"`` or ``"classic"``. Defaults to
+            :data:`CEG_STYLE`.
+
+    Returns:
+        go.Figure: The graph in the style of
+        :func:`plot_code_evolution_graphs`.
     """
+    style = _ceg_style(style)
 
     data = run_data.copy().reset_index(drop=True)
     if "_id" in data.columns:
         data = data.sort_values("_id", kind="stable").reset_index(drop=True)
     data["eval_index"] = data.index + 1
-    data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
+    if style == "classic":
+        data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
+    else:
+        fitness = clean_fitness(data.pop("fitness"))
     data.fillna(0, inplace=True)
 
     complexity_features = [
@@ -1077,50 +1390,114 @@ def plotly_code_evolution(
     except Exception:
         data["tsne"] = data["pca"]
 
-    data["parent_ids"] = data["parent_ids"].apply(
-        lambda x: ast.literal_eval(x) if isinstance(x, str) else x
-    )
+    if style == "classic":
+        return _classic_plotly_ceg(data, feature)
 
-    parent_counts = Counter(
-        parent_id for parent_ids in data["parent_ids"] for parent_id in parent_ids
-    )
-    data["parent_size"] = data["id"].map(lambda x: parent_counts.get(x, 1) * 2)
+    parents, children, best, lineage = _ceg_genealogy(data, fitness, minimisation)
+    x = data["eval_index"].to_numpy(dtype=float)
+    y = data[feature].to_numpy(dtype=float)
 
     fig = go.Figure()
 
-    for _, row in data.iterrows():
-        for pid in row["parent_ids"]:
-            if pid in data["id"].values:
-                pr = data[data["id"] == pid].iloc[0]
-                fig.add_trace(
-                    go.Scatter(
-                        x=[pr["eval_index"], row["eval_index"]],
-                        y=[pr[feature], row[feature]],
-                        mode="lines",
-                        line=dict(color="gray", width=1),
-                        hoverinfo="skip",
-                        showlegend=False,
-                    )
+    # One trace for the lineage of the best solution, one for all other links
+    steps = np.linspace(0, 1, 20)[:, None]
+    for on, colour, width, opacity in [
+        (False, CEG_EDGE_COLOUR, 1, 0.3),
+        (True, CEG_LINEAGE_COLOUR, 2.5, 0.95),
+    ]:
+        line_x, line_y = [], []
+        for child, row_parents in enumerate(parents):
+            for parent in row_parents:
+                if (child in lineage and parent in lineage) != on:
+                    continue
+                p0, p1, p2, p3 = np.array(
+                    _ceg_curve((x[parent], y[parent]), (x[child], y[child]))
                 )
+                points = (
+                    (1 - steps) ** 3 * p0
+                    + 3 * (1 - steps) ** 2 * steps * p1
+                    + 3 * (1 - steps) * steps**2 * p2
+                    + steps**3 * p3
+                )
+                line_x += [*points[:, 0], None]
+                line_y += [*points[:, 1], None]
+        if line_x:
+            fig.add_trace(
+                go.Scatter(
+                    x=line_x,
+                    y=line_y,
+                    mode="lines",
+                    line=dict(color=colour, width=width),
+                    opacity=opacity,
+                    hoverinfo="skip",
+                    showlegend=False,
+                )
+            )
 
-    fig.add_trace(
-        go.Scatter(
-            x=data["eval_index"],
-            y=data[feature],
-            mode="markers",
-            marker=dict(
-                size=data["parent_size"],
-                color=data["fitness"],
-                colorscale="Viridis",
-                colorbar=dict(title="Fitness"),
-            ),
-            showlegend=False,
-        )
+    sizes = np.sqrt(60 + 12 * np.array(children))  # area grows with children
+    names = data["name"] if "name" in data.columns else pd.Series("", data.index)
+    hover = np.array(
+        [
+            f"{name}<br>evaluation {i + 1}<br>"
+            + ("failed" if np.isnan(value) else f"fitness {value:.4g}")
+            for i, (name, value) in enumerate(zip(names, fitness))
+        ],
+        dtype=object,
     )
 
+    def markers(rows, marker):
+        fig.add_trace(
+            go.Scatter(
+                x=data["eval_index"][rows],
+                y=data[feature][rows],
+                mode="markers",
+                marker=marker,
+                hovertext=hover[rows],
+                hoverinfo="text",
+                showlegend=False,
+            )
+        )
+
+    failed = fitness.isna().to_numpy()
+    if failed.any():
+        markers(
+            failed,
+            dict(size=sizes[failed], symbol="circle-open", color=CEG_FAILED_COLOUR),
+        )
+    if best is not None:
+        fig.add_trace(
+            go.Scatter(
+                x=[x[best]],
+                y=[y[best]],
+                mode="markers",
+                marker=dict(
+                    size=sizes[best] + 10,
+                    symbol="circle-open",
+                    color=CEG_LINEAGE_COLOUR,
+                    line=dict(width=2),
+                ),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    limits = _ceg_limits(fitness)
+    if limits is not None:
+        colours = CEG_COLOURS[::-1] if minimisation else CEG_COLOURS
+        markers(
+            ~failed,
+            dict(
+                size=sizes[~failed],
+                color=fitness[~failed],
+                cmin=limits[0],
+                cmax=limits[1],
+                colorscale=[[i / (len(colours) - 1), c] for i, c in enumerate(colours)],
+                colorbar=dict(title="Fitness"),
+            ),
+        )
+
     fig.update_layout(
-        xaxis_title="Evaluation",
-        yaxis_title=feature.replace("_", " "),
+        xaxis_title="evaluation",
+        yaxis_title=_ceg_feature_label(feature),
     )
     return fig
 

@@ -58,10 +58,20 @@ experiment runs and after it has finished.
          :width: 100%
 
 **Code evolution graph.** Every dot is a generated algorithm, placed in the
-order it was written; lines connect it to its parents, the colour is its
-score and the height a property of its code (token count, complexity or
-number of parameters). Bigger dots had more children. It shows *how* a
-method searched, not only how well.
+order it was written; curves connect it to its parents, the colour is its
+score (violet is worst, mint is best) and the height a property of its code
+(token count, complexity or number of parameters). Bigger dots had more
+children, hollow dots failed to evaluate, and the best algorithm is ringed
+with its ancestry highlighted. It shows *how* a method searched, not only how
+well. The *Style* box switches to the ``classic`` graph of earlier versions;
+in Python, pass ``style="classic"`` to a plot function, or set it once for all
+of them:
+
+.. code-block:: python
+
+   import iohblade.plots
+
+   iohblade.plots.CEG_STYLE = "classic"
 
 In Python
 ---------
