@@ -2,7 +2,36 @@
 
 ## Unreleased
 
+### New
+
+- **ATLAS** ([#291](https://github.com/XAI-liacs/BLADE/issues/291)):
+  `iohblade.methods.ATLAS` (`type: atlas`), a port of the authors' code
+  (Yazdani et al., IEEE TEVC 2026) with its prompts, operators, selection
+  logic and default hyperparameters. An embedding-based archive guides
+  CREATE, IMPROVE, TUNE, SIMPLIFY, COMBINE, DIVERGE and REPAIR in three
+  layers. `docs/methods.rst` lists every difference with the original and
+  the setting for small budgets.
+  - New dependency group `atlas` for the default embedding model
+    (gte-large-en-v1.5, run locally); `embedding: ngram` needs no model.
+    The `methods` group now includes `kmedoids` and `scikit-learn`.
+  - Example: `examples/configs/atlas.yml`.
+
+- **HiFo-Prompt** ([#290](https://github.com/XAI-liacs/BLADE/issues/290)):
+  `iohblade.methods.HiFoPrompt` (`type: hifo_prompt`), a port of the
+  authors' code (Chen et al., ICLR 2026; MIT). An EoH-style search whose
+  prompts also contain credited design principles from an insight pool and a
+  search regime chosen by a navigator. A test replays a recorded run of the
+  original code and compares every prompt. It evaluates exactly `budget`
+  solutions, in both optimisation directions. The seed insights and the
+  extraction prompt are problem-neutral by default; `seed_insights:
+  original` and `extraction_prompt: original` give the authors'. The
+  differences between their code and the paper, and those with BLADE, are in
+  `docs/methods.rst`. Example: `examples/configs/hifo_prompt.yml`.
+
 ### Changes
+
+- **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
+  is repeated when the server is overloaded, instead of failing the run.
 
 - **LLaMEA checks generated code before evaluating it, by default**
   (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
@@ -141,6 +170,37 @@ therefore differ from earlier versions.
   refuse other problems. The whole Pareto front is kept in
   `method.pareto_front`; the run's result is the front member with the best
   mean objective.
+- **Multi-objective benchmarks** (#257, phase 1). New problem
+  `multiobjective` and suites `mo_quick`, `mo_zdt`, `mo_dtlz` and `mo_wfg`:
+  the LLM designs a multi-objective optimiser (BBOB-style interface; `func`
+  returns the objective vector, also for a batch of points) for ZDT, DTLZ
+  and WFG functions from pymoo, with `budget_factor` × dimension
+  evaluations per run (2000, as for BBOB). BLADE records every evaluation and scores
+  the area under the normalised hypervolume curve over the budget (moocore;
+  reference point 1.1 after normalising with the known front's ideal and
+  nadir points; a COCO-style negative distance while no point reaches the
+  reference box). Feedback also reports the final hypervolume and IGD+.
+- **Multi-objective analysis** (#257, phase 2). Each evaluation run of the
+  multi-objective benchmarks now stores its hypervolume and IGD+ curves
+  over the budget and its final non-dominated front (normalised, at most
+  100 points). New module `iohblade.mo_analysis`: per-run data, a summary
+  table (mean ± std, best method, Mann-Whitney U), hypervolume / IGD+ over
+  the budget, Pareto fronts against the reference front (2D, 3D or parallel
+  coordinates), and attainment surfaces and EAF differences (moocore, 2
+  objectives). The web app shows them in a *Multi-objective analysis*
+  section.
+- **COCO bbob-biobj and iohinspector export** (#257, phase 3). The
+  `multiobjective` problem also takes COCO's bi-objective BBOB functions
+  (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
+  with COCO's ideal and nadir points and scored on COCO's log scale: the
+  area under `-log10(gap) / 5`, for the gap to COCO's reference
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
+  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
+  only when COCO functions are used. `mo_analysis.export_iohinspector`
+  re-runs the best solutions with every improving evaluation recorded
+  (`record_trajectory`) and writes an iohinspector dataset (format v1, one
+  column per objective). New optional dependency group `multiobjective`
+  (`coco-experiment`, `iohinspector`).
 
 - **Best-known values updated to current records** (December 2026). The
   AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several

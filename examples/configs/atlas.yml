@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=./experiment.schema.json
+# ATLAS, EoH and LLaMEA on MA-BBOB and the combinatorial problems.
+# ATLAS embeds its algorithms with gte-large-en-v1.5, which runs locally and is
+# downloaded (1.7 GB) on first use. It needs `uv sync --group atlas`; with
+# `embedding: ngram` no model is needed.
+#   uv run iohblade validate examples/configs/atlas.yml
+#   uv run iohblade check examples/configs/atlas.yml
+#   uv run iohblade run examples/configs/atlas.yml
+version: 1
+
+experiment:
+  output_dir: ../../results/ATLAS
+  runs: 3
+  budget: 200
+
+llms:
+  qwen:
+    provider: ollama
+    model: "qwen2.5-coder:14b"
+
+methods:
+  # Scaled for 200 evaluations: 8 CREATE + 12 DIVERGE instead of the paper's
+  # 20 + 30. For the paper's setting use `budget: 500` without these params.
+  - type: atlas
+    name: "ATLAS-small"
+    llm: qwen
+    params:
+      initial_archive_size: 20
+  - type: eoh
+    name: "EoH"
+    llm: qwen
+  - type: llamea
+    name: "LLaMEA"
+    llm: qwen
+
+problems:
+  - suite: ma_bbob
+  - suite: combinatorial

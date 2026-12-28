@@ -98,3 +98,75 @@ generated optimiser searches, for example its exploration and exploitation,
 convergence rate and improvement statistics.
 
 Multi-objective problems have a Pareto front plot; see :doc:`fitness`.
+
+Multi-objective optimiser design
+--------------------------------
+
+For the multi-objective benchmarks (problem ``multiobjective`` and the
+``mo_*`` suites, see :doc:`benchmarks`) each evaluation run stores its
+hypervolume and IGD+ curves over the budget and its final non-dominated
+front. :mod:`iohblade.mo_analysis` analyses them for the best solution of
+every run; the web app shows the same in a *Multi-objective analysis*
+section (summary, over the budget, Pareto fronts, attainment).
+
+.. code-block:: python
+
+   from iohblade import mo_analysis as mo
+
+   mo.mo_summary_table(logger, "MO-ZDT", metric="area")   # also final_hv, igd_plus
+   mo.plot_mo_anytime(logger, "MO-ZDT", indicator="hv")   # or "igd_plus"
+   mo.plot_mo_fronts(logger, "MO-ZDT")                    # 2D, 3D or parallel coordinates
+   mo.plot_mo_attainment(logger, "MO-ZDT", "zdt1")        # median attainment surface
+   mo.plot_mo_eaf_difference(logger, "MO-ZDT", "zdt1", "LLaMEA", "RandomSearch")
+
+- The summary table gives mean ± std over the runs (each run's value is the
+  mean over its evaluation runs), marks the best method with ``*`` and the
+  methods that are not significantly worse with ``(=)`` (two-sided
+  Mann-Whitney U test). :func:`~iohblade.mo_analysis.mo_runs` returns the
+  underlying data.
+- All plots use the normalised objective space: 0 is the ideal and 1 the
+  nadir point of the reference front, and the hypervolume reference point
+  is 1.1.
+- Attainment surfaces and EAF differences (computed with `moocore
+  <https://multi-objective.github.io/moocore/python/>`_) need 2 objectives.
+- COCO's bbob-biobj functions are normalised with COCO's ideal and nadir
+  points (reference point 1); they have no reference front, so there is no
+  IGD+ for them and the front plots show no reference front.
+
+Export to iohinspector
+^^^^^^^^^^^^^^^^^^^^^^
+
+The log keeps a summary of each evaluation run, not every evaluation.
+:func:`~iohblade.mo_analysis.export_iohinspector` re-runs the best solution
+of every run, with the same seeds and every improving evaluation recorded,
+and writes an `iohinspector <https://github.com/IOHprofiler/IOHinspector>`_
+dataset (format v1, one column per objective) for its anytime-indicator,
+Pareto-front and EAF analyses. It needs ``uv sync --group multiobjective``.
+
+.. code-block:: python
+
+   import numpy as np
+   import iohinspector as ih
+   from iohinspector.indicators import HyperVolume
+   from iohinspector.metrics.multi_objective import get_indicator_over_time_data
+
+   mo.export_iohinspector(logger, "results/mo-zdt-test", "MO-ZDT", instances="test", runs=5)
+
+   manager = ih.DataManager()
+   manager.add_dataset("results/mo-zdt-test")
+   data = manager.load(monotonic=False, include_columns=["function_name", "algorithm_name"])
+   hv = get_indicator_over_time_data(
+       data, HyperVolume(np.array([1.1, 1.1])), obj_vars=["raw_y", "y1"], eval_max=60_000
+   )
+
+- ``instances="test"`` runs the designed algorithms on the test functions
+  (``"training"``, the default, reproduces the experiment's runs);
+  ``runs`` sets the number of runs per function.
+- The objective values are normalised as BLADE scores them (``normalise=False``
+  writes the raw values). Each run's ``reference_point`` and
+  ``reference_hypervolume`` descriptors turn iohinspector's hypervolume into
+  BLADE's normalised one.
+- Only evaluations that are not dominated by an earlier one are written;
+  the others change no Pareto-compliant indicator.
+- The solutions are evaluated in the problem's isolated environment, as in
+  the experiment (``isolated=False`` runs them in this process).

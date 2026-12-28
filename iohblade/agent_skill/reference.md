@@ -71,6 +71,18 @@ problems:
 
 ## Built-in components
 
+Multi-objective optimiser design: problem `multiobjective` (pymoo ZDT/DTLZ/WFG
+functions as `training_instances`, e.g. `[zdt1, {name: dtlz2, n_obj: 3}]`,
+or COCO bbob-biobj ones such as `bbob-biobj_f01_i01_d05`) and suites
+`mo_quick`, `mo_zdt`, `mo_dtlz`, `mo_wfg`, `mo_bbob_biobj` (the COCO
+functions need `uv sync --group multiobjective` to run in-process);
+`budget_factor` (2000) times the dimension evaluations per run; the
+candidate gets a vector-valued `func`, and the score is the area under the
+normalised hypervolume curve (higher is better, at most 1; on COCO
+functions COCO's log scale of the gap to the reference hypervolume). Analyse the
+results with `iohblade.mo_analysis` (tables, plots, and
+`export_iohinspector` for iohinspector).
+
 Run `iohblade list` for the current list. To see the parameters of a
 component, print its constructor signature and docstring:
 
@@ -82,6 +94,13 @@ python -c "import inspect; from iohblade.registry import registry as r; c = r.re
 forwards extra `params` to `llamea.LLaMEA`, so its options (`n_parents`,
 `n_offspring`, `elitism`, `operators`, ...) are documented there. Some
 components need extra packages; `iohblade list` shows how to install them.
+
+`atlas` embeds algorithms with a local model (`uv sync --group atlas`, 1.7 GB
+download on first use); `embedding: ngram` needs no model. Its defaults are
+for 500 evaluations: with 200 or fewer set `initial_archive_size: 20` and name
+the method accordingly (e.g. `ATLAS-small`). Set
+`deduplication_obj_val_threshold` (default 0.01) to the problem's fitness
+scale.
 
 ## Custom problem
 

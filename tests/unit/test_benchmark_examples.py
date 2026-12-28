@@ -38,6 +38,13 @@ DEFAULT_SUITES = {
     "full",
 }
 
+# Multi-objective suites take budget_factor and runs (not use_best); a small budget
+# keeps the test fast.
+MO_SUITES = {"mo_quick", "mo_zdt", "mo_dtlz", "mo_wfg", "mo_bbob_biobj"}
+
+# Cases that need an optional package (skipped without it).
+NEEDS = {"suite:mo_bbob_biobj": "cocoex"}
+
 
 def _problem_instances():
     cases = {
@@ -51,6 +58,9 @@ def _problem_instances():
         "spherical_code": lambda: [registry.resolve("problem", "spherical_code")()],
         "toy_multiobjective": lambda: [
             registry.resolve("problem", "toy_multiobjective")()
+        ],
+        "multiobjective": lambda: [
+            registry.resolve("problem", "multiobjective")(budget_factor=5, runs=1)
         ],
         "rectangle_packing": lambda: [
             registry.resolve("problem", "rectangle_packing")()
@@ -68,6 +78,11 @@ def _problem_instances():
     }
     for suite in registry.keys("suite"):
         if suite in DEFAULT_SUITES:
+            continue
+        if suite in MO_SUITES:
+            cases[f"suite:{suite}"] = lambda s=suite: registry.resolve("suite", s)(
+                budget_factor=5, runs=1
+            )
             continue
         if suite == "matrix_multiplication":
             cases[f"suite:{suite}"] = lambda s=suite: [
@@ -114,6 +129,8 @@ def test_every_builtin_problem_is_covered():
 
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_example_in_prompt_evaluates(key):
+    if key in NEEDS:
+        pytest.importorskip(NEEDS[key])
     for problem in CASES[key]():
         match = CODE.search(problem.example_prompt or "")
         assert match, f"{problem.name}: no ```python block in example_prompt"

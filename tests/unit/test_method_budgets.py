@@ -16,7 +16,13 @@ from typing import Any
 import pytest
 
 from iohblade.llm import LLM
-from iohblade.methods import FunSearch, RandomSearch, ShinkaEvolve
+from iohblade.methods import (
+    ATLAS,
+    FunSearch,
+    HiFoPrompt,
+    RandomSearch,
+    ShinkaEvolve,
+)
 from iohblade.methods.lhns.lhns import LHNS, LHNS_Method
 from iohblade.methods.mcts_ahd.mcts import MCTS, MCTS_Method
 from iohblade.methods.moeh_method.moeh import MoEH, MoEH_Method
@@ -519,12 +525,17 @@ def test_parallel_eoh_runs_use_their_own_llm(monkeypatch, tmp_path):
 # region All methods.
 def _make_method(name: str, llm: LLM, budget: int):
     match name:
+        case "ATLAS":
+            # ATLAS parses full replies: TourLLM's have a fenced code block.
+            return ATLAS(TourLLM(), budget, embedding="ngram")
         case "RandomSearch":
             return RandomSearch(llm, budget)
         case "FunSearch":
             return FunSearch(llm, budget, num_islands=3, samples_per_prompt=3)
         case "ShinkaEvolve":
             return ShinkaEvolve(llm, budget, novelty_rejection=True, meta_interval=5)
+        case "HiFoPrompt":
+            return HiFoPrompt(llm, budget, pop_size=3)
         case "LHNS-ils":
             return LHNS_Method(llm, budget, "ils")
         case "LHNS-ts":
@@ -539,11 +550,15 @@ def _make_method(name: str, llm: LLM, budget: int):
 @pytest.mark.parametrize(
     "name, budget",
     [
+        ("ATLAS", 4),
+        ("ATLAS", 60),
         ("RandomSearch", 4),
         ("FunSearch", 4),
         ("FunSearch", 21),
         ("ShinkaEvolve", 4),
         ("ShinkaEvolve", 21),
+        ("HiFoPrompt", 4),
+        ("HiFoPrompt", 21),
         ("LHNS-ils", 21),
         ("LHNS-ts", 21),
         ("MCTS_AHD", 21),
