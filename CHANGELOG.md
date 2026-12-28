@@ -30,6 +30,15 @@
 
 ### Changes
 
+- **New style for code evolution graphs**, in `plot_code_evolution_graphs`,
+  `plot_experiment_CEG`, `plotly_code_evolution` and the web app: curved links
+  to parents, hollow dots for failed evaluations, the best solution ringed
+  with its ancestry highlighted, and a colour bar with the actual fitness
+  (violet worst, mint best, also when minimising). The x-axis is the
+  evaluation number; the single-run plots used the solution ids.
+  `plot_code_evolution_graphs` has new `fitness_limits` and `colorbar`
+  arguments; `plot_experiment_CEG` shares one colour scale per problem.
+
 - **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
   is repeated when the server is overloaded, instead of failing the run.
 
