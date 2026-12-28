@@ -48,6 +48,21 @@ thinkingmachines/Inkling-2-Mini (reasoning effort 0.0), both with at most
 
 The `trial-*.yml` configs are the budget-12 trials used to set these two up.
 
+ATLAS (#291) and HiFo-Prompt (#290), added later, from BLADE 1.3.0
+with both methods merged (branch commits e00bcdd and bedd0fe), with the
+same LLM settings as the runs above:
+
+| Config | Results folder | What |
+|---|---|---|
+| `configs/leaderboard-qwen3.8-27b-atlas-1e-{4,5,3,1}.yml` | `leaderboard-qwen3.8-27b-atlas-1e-{4,5,3,1}` | ATLAS (named ATLAS-small in the raw data: initial archive 20 instead of 50) on the 28 problems, split into four groups by the scale of the fitness (the deduplication threshold, see `methods.json`). |
+| `configs/leaderboard-qwen3.8-27b-hifo-prompt.yml` | `leaderboard-qwen3.8-27b-hifo-prompt` | HiFo-Prompt on the 28 problems, defaults. |
+| `configs/leaderboard-mistral-small-4-{atlas-1e-*,hifo-prompt}.yml` | `leaderboard-mistral-small-4-{atlas-1e-*,hifo-prompt}` | The same for Mistral Small 4. |
+| `configs/leaderboard-inkling-2-mini-{atlas-1e-*,hifo-prompt}.yml` | `leaderboard-inkling-2-mini-{atlas-1e-*,hifo-prompt}` | The same for Inkling 2 Mini. |
+
+ATLAS runs its embedding model on the CPU (`embedding_device: cpu`),
+since the GPUs are full with vLLM. Neither method was run with Qwen3.8-27B
+with thinking.
+
 For every LLM the leaderboard's LLaMEA is the LLaMEA-5+5 configuration (an
 elitist (5+5) strategy with the refine, new and simplify operators); the
 (4+12) runs stay in the raw data. `scripts/` holds the run scripts
@@ -74,7 +89,7 @@ fixed evaluator (XAI-liacs/BLADE#288) to 1.529; the original `log.jsonl` and
 
 ## Build the page
 
-The raw results (all eleven folders, in three archives) are on Zenodo:
+The raw results (all eleven original folders, in three archives; the fifteen ATLAS and HiFo-Prompt folders are not yet uploaded) are on Zenodo:
 [doi:10.5281/zenodo.25082696](https://doi.org/10.5281/zenodo.25082696). Requires numpy, scipy and pyyaml (all
 installed with BLADE). With the result folders in `leaderboard/results/`, where
 the configs write them (unpack the Zenodo archives' `results/` folders there):
@@ -92,9 +107,25 @@ uv run python leaderboard/build_leaderboard.py \
   leaderboard/results/leaderboard-inkling-2-mini \
   leaderboard/results/leaderboard-inkling-2-mini-hpo \
   leaderboard/results/leaderboard-inkling-2-mini-reevo-lhns \
+  leaderboard/results/leaderboard-qwen3.8-27b-atlas-1e-4 \
+  leaderboard/results/leaderboard-qwen3.8-27b-atlas-1e-5 \
+  leaderboard/results/leaderboard-qwen3.8-27b-atlas-1e-3 \
+  leaderboard/results/leaderboard-qwen3.8-27b-atlas-1e-1 \
+  leaderboard/results/leaderboard-qwen3.8-27b-hifo-prompt \
+  leaderboard/results/leaderboard-mistral-small-4-atlas-1e-4 \
+  leaderboard/results/leaderboard-mistral-small-4-atlas-1e-5 \
+  leaderboard/results/leaderboard-mistral-small-4-atlas-1e-3 \
+  leaderboard/results/leaderboard-mistral-small-4-atlas-1e-1 \
+  leaderboard/results/leaderboard-mistral-small-4-hifo-prompt \
+  leaderboard/results/leaderboard-inkling-2-mini-atlas-1e-4 \
+  leaderboard/results/leaderboard-inkling-2-mini-atlas-1e-5 \
+  leaderboard/results/leaderboard-inkling-2-mini-atlas-1e-3 \
+  leaderboard/results/leaderboard-inkling-2-mini-atlas-1e-1 \
+  leaderboard/results/leaderboard-inkling-2-mini-hifo-prompt \
   --exclude-method "qwen3.8-27b | LLaMEA" \
   --exclude-method "mistral-small-4 | LLaMEA" \
   --rename "LLaMEA-5+5=LLaMEA" \
+  --rename "ATLAS-small=ATLAS" \
   -o leaderboard/build
 cp leaderboard/build/leaderboard.html docs/_extra/leaderboard/index.html
 cp leaderboard/build/metrics.csv docs/_extra/leaderboard/metrics.csv
@@ -103,7 +134,7 @@ cp leaderboard/build/metrics.csv docs/_extra/leaderboard/metrics.csv
 The order of the folders matters: a later folder replaces the earlier
 folders' runs of the same method and problem. `--exclude-method` takes a
 method name (all LLMs) or `"LLM | method"`; here it leaves out the (4+12)
-LLaMEA runs, and `--rename` then shows the (5+5) runs as LLaMEA. This reproduces the published
+LLaMEA runs, and `--rename` then shows the (5+5) runs as LLaMEA and the ATLAS-small runs as ATLAS. This reproduces the published
 page byte for byte. The build also writes `leaderboard_data.json`, all data
 of the page.
 
