@@ -487,6 +487,101 @@ def test_plot_code_evolution_graphs_default_features_and_close():
     assert plt.get_fignums() == []
 
 
+@pytest.mark.parametrize("minimisation", [False, True])
+def test_ceg_style_marks_failures_best_and_lineage(minimisation):
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import PathPatch
+
+    import iohblade.plots as plots
+
+    df = pd.DataFrame(
+        {
+            "id": ["a", "b", "c", "d"],
+            "parent_ids": ["[]", '["a"]', '["a"]', '["b"]'],
+            "fitness": [2.0, 3.0, "-inf", 1.0],
+            "code": ["x = 1", "x = 2", "x = 3", "x = 4"],
+        }
+    )
+    fig, ax = plt.subplots()
+    plot_code_evolution_graphs(
+        df,
+        plot_features=["total_token_count"],
+        ax=ax,
+        save=False,
+        minimisation=minimisation,
+    )
+    links = [p for p in ax.patches if isinstance(p, PathPatch)]
+    highlighted = [
+        p for p in links if to_hex(p.get_edgecolor()) == plots.CEG_LINEAGE_COLOUR
+    ]
+    assert len(links) == 3  # one curve per parent
+    # best is d (a-b-d) when minimising, else b (a-b)
+    assert len(highlighted) == (2 if minimisation else 1)
+    failed, scored, best = ax.collections
+    assert failed.get_offsets()[:, 0].tolist() == [3.0]
+    assert failed.get_facecolors().size == 0  # hollow
+    assert scored.get_offsets()[:, 0].tolist() == [1.0, 2.0, 4.0]
+    assert best.get_offsets()[0, 0] == (4.0 if minimisation else 2.0)
+    assert len(fig.axes) == 2  # graph and colour bar
+
+    interactive = plots.plotly_code_evolution(df, minimisation=minimisation)
+    scored_trace = interactive.data[-1]
+    assert list(scored_trace.x) == [1, 2, 4]
+    assert list(scored_trace.marker.color) == [2.0, 3.0, 1.0]
+    symbols = [t.marker.symbol for t in interactive.data if t.mode == "markers"]
+    assert symbols.count("circle-open") == 2  # failures and the best
+    plt.close(fig)
+
+
+def test_ceg_classic_style_by_argument_or_default(monkeypatch):
+    from matplotlib.patches import PathPatch
+
+    import iohblade.plots as plots
+
+    def draw(**kwargs):
+        fig, ax = plt.subplots()
+        plot_code_evolution_graphs(
+            _ceg_df(),
+            plot_features=["total_token_count"],
+            ax=ax,
+            save=False,
+            **kwargs,
+        )
+        plt.close(fig)
+        return fig, ax
+
+    def assert_classic(fig, ax):
+        assert len(fig.axes) == 1  # no colour bar
+        assert not any(isinstance(p, PathPatch) for p in ax.patches)
+        assert len(ax.lines) == 3  # one marker or straight link per solution
+
+    assert_classic(*draw(style="classic"))
+    interactive = plots.plotly_code_evolution(_ceg_df(), style="classic")
+    assert interactive.data[-1].marker.colorscale[0][1] == "#440154"  # viridis
+
+    monkeypatch.setattr(plots, "CEG_STYLE", "classic")
+    assert_classic(*draw())
+    fig, _ = draw(style="modern")  # the argument overrides the default
+    assert len(fig.axes) == 2
+
+    with pytest.raises(ValueError, match="style"):
+        plots.plotly_code_evolution(_ceg_df(), style="old")
+
+
+def test_ceg_with_only_failures_has_no_colour_bar():
+    import iohblade.plots as plots
+
+    df = _ceg_df()
+    df["fitness"] = "-inf"
+    fig, ax = plt.subplots()
+    plot_code_evolution_graphs(
+        df, plot_features=["total_token_count"], ax=ax, save=False
+    )
+    assert len(fig.axes) == 1
+    assert plots.plotly_code_evolution(df).data
+    plt.close(fig)
+
+
 def test_plot_code_evolution_graphs_tsne_fallback_without_pca(monkeypatch):
     import iohblade.plots as plots
 

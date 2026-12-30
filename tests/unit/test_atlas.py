@@ -611,3 +611,9 @@ def test_invalid_parameters(params, match):
 
 
 # endregion
+
+
+def test_elite_group_must_fit_in_the_archive():
+    with pytest.raises(ValueError, match="elite_group_size"):
+        ATLAS(ScriptedLLM(), 500, embedding="ngram", max_archive_size=4)
+    ATLAS(ScriptedLLM(), 500, embedding="ngram", max_archive_size=5)

@@ -118,7 +118,8 @@ class ATLAS(Method):
         initial_archive_size: Algorithms generated before the first
             iteration.
         init_phase2_fraction: Share of these from DIVERGE.
-        max_archive_size: Archive size above which it is pruned.
+        max_archive_size: Archive size above which it is pruned; at least
+            ``elite_group_size``.
         deduplication_similarity_threshold_strict: Similarity from which the
             worse of two algorithms is always removed. Default 0.95, chosen
             by the authors for the default model, or 0.83 for ``"ngram"``.
@@ -246,6 +247,13 @@ class ATLAS(Method):
             raise ValueError(
                 "deduplication_similarity_threshold_moderate must not be above "
                 f"the strict threshold (got {moderate} and {strict})."
+            )
+        if elite_group_size > max_archive_size:
+            # Pruning never removes the elite region, so it could not shrink
+            # the archive to its maximum size.
+            raise ValueError(
+                "elite_group_size must not be above max_archive_size "
+                f"(got {elite_group_size} and {max_archive_size})."
             )
         if seed is not None:
             _check_int("seed", seed, 0)

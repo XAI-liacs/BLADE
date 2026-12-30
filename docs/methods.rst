@@ -111,37 +111,6 @@ update). Only single-objective problems are supported.
          novelty_rejection: true
          meta_interval: 10
 
-ATLAS
------
-
-:class:`iohblade.methods.ATLAS` is a port of the authors'
-`code <https://github.com/Danial-Yazdani/ATLAS>`__ (commit ``453da01``, MIT
-License) of ATLAS (Yazdani et al., IEEE Transactions on Evolutionary
-Computation, 2026, `arXiv:2608.15546 <https://arxiv.org/abs/2608.15546>`_).
-Its prompts, operators, selection logic and default hyperparameters are the
-original's. ATLAS keeps an archive of at most ``max_archive_size`` valid
-algorithms, compared by the cosine similarity of an embedding of their name,
-description and code:
-
-* **Initialisation:** 20 algorithms from CREATE (from scratch), then 30 from
-  DIVERGE (unlike 3 random earlier ones).
-* **Layer 1** refines the elite region, the best algorithm and its 4 nearest
-  neighbours: IMPROVE, TUNE and SIMPLIFY 3 times each on the best, with
-  probability 0.5, 0.5 and 0.2 on the others, and 5 COMBINEs of the best with
-  a neighbour.
-* **Layer 2** does the same, with these probabilities and one COMBINE, for
-  the best algorithm of each other k-medoids cluster. The number of clusters
-  (3 to 10) is the one with the highest silhouette score.
-* **Layer 3** works across clusters: for each cluster a COMBINE of 2 cluster
-  representatives, a COMBINE of the best with one, and a DIVERGE from the
-  best and 2 representatives.
-* **Archive update:** of two algorithms with similarity 0.95 or more the
-  worse is removed, from 0.90 only if their fitness differs by at most
-  ``deduplication_obj_val_threshold`` (0.01). A full archive loses the worse
-  of its most similar pairs, but never a member of the elite region.
-* **REPAIR:** a failed algorithm is repaired once, with guidance for its kind
-  of failure (memory, time-out, constraint violation, runtime error or
-  other), and discarded if that fails.
 HiFo-Prompt
 -----------
 
@@ -220,6 +189,49 @@ are supported.
 Fitness is rounded to 5 decimals and only algorithms with distinct fitness
 stay in the population, as in the original; the returned solution is chosen
 on the exact fitness.
+
+.. code-block:: yaml
+
+   methods:
+     - type: hifo_prompt
+       llm: gpt
+       budget: 200
+       params:
+         pop_size: 8
+         seed_insights: original      # or neutral, or a list
+         extraction_prompt: original  # or neutral, or a text with {algorithms}
+
+ATLAS
+-----
+
+:class:`iohblade.methods.ATLAS` is a port of the authors'
+`code <https://github.com/Danial-Yazdani/ATLAS>`__ (commit ``453da01``, MIT
+License) of ATLAS (Yazdani et al., IEEE Transactions on Evolutionary
+Computation, 2026, `arXiv:2608.15546 <https://arxiv.org/abs/2608.15546>`_).
+Its prompts, operators, selection logic and default hyperparameters are the
+original's. ATLAS keeps an archive of at most ``max_archive_size`` valid
+algorithms, compared by the cosine similarity of an embedding of their name,
+description and code:
+
+* **Initialisation:** 20 algorithms from CREATE (from scratch), then 30 from
+  DIVERGE (unlike 3 random earlier ones).
+* **Layer 1** refines the elite region, the best algorithm and its 4 nearest
+  neighbours: IMPROVE, TUNE and SIMPLIFY 3 times each on the best, with
+  probability 0.5, 0.5 and 0.2 on the others, and 5 COMBINEs of the best with
+  a neighbour.
+* **Layer 2** does the same, with these probabilities and one COMBINE, for
+  the best algorithm of each other k-medoids cluster. The number of clusters
+  (3 to 10) is the one with the highest silhouette score.
+* **Layer 3** works across clusters: for each cluster a COMBINE of 2 cluster
+  representatives, a COMBINE of the best with one, and a DIVERGE from the
+  best and 2 representatives.
+* **Archive update:** of two algorithms with similarity 0.95 or more the
+  worse is removed, from 0.90 only if their fitness differs by at most
+  ``deduplication_obj_val_threshold`` (0.01). A full archive loses the worse
+  of its most similar pairs, but never a member of the elite region.
+* **REPAIR:** a failed algorithm is repaired once, with guidance for its kind
+  of failure (memory, time-out, constraint violation, runtime error or
+  other), and discarded if that fails.
 
 .. code-block:: yaml
 
@@ -306,10 +318,3 @@ the same archive. It does not cover the prompts, the embedding model or real
 evaluations.
 
 Only single-objective problems are supported.
-     - type: hifo_prompt
-       llm: gpt
-       budget: 200
-       params:
-         pop_size: 8
-         seed_insights: original      # or neutral, or a list
-         extraction_prompt: original  # or neutral, or a text with {algorithms}

@@ -16,8 +16,6 @@
     The `methods` group now includes `kmedoids` and `scikit-learn`.
   - Example: `examples/configs/atlas.yml`.
 
-### Changes
-
 - **HiFo-Prompt** ([#290](https://github.com/XAI-liacs/BLADE/issues/290)):
   `iohblade.methods.HiFoPrompt` (`type: hifo_prompt`), a port of the
   authors' code (Chen et al., ICLR 2026; MIT). An EoH-style search whose
@@ -29,6 +27,22 @@
   original` and `extraction_prompt: original` give the authors'. The
   differences between their code and the paper, and those with BLADE, are in
   `docs/methods.rst`. Example: `examples/configs/hifo_prompt.yml`.
+
+### Changes
+
+- **New style for code evolution graphs**, in `plot_code_evolution_graphs`,
+  `plot_experiment_CEG`, `plotly_code_evolution` and the web app: curved links
+  to parents, hollow dots for failed evaluations, the best solution ringed
+  with its ancestry highlighted, and a colour bar with the actual fitness
+  (violet worst, mint best, also when minimising). The x-axis is the
+  evaluation number; the single-run plots used the solution ids.
+  `plot_code_evolution_graphs` has new `fitness_limits` and `colorbar`
+  arguments; `plot_experiment_CEG` shares one colour scale per problem.
+  The previous graph is still available: pass `style="classic"`, set
+  `iohblade.plots.CEG_STYLE = "classic"`, or choose it in the web app.
+
+- **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
+  is repeated when the server is overloaded, instead of failing the run.
 
 - **LLaMEA checks generated code before evaluating it, by default**
   (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
@@ -186,6 +200,18 @@ therefore differ from earlier versions.
   coordinates), and attainment surfaces and EAF differences (moocore, 2
   objectives). The web app shows them in a *Multi-objective analysis*
   section.
+- **COCO bbob-biobj and iohinspector export** (#257, phase 3). The
+  `multiobjective` problem also takes COCO's bi-objective BBOB functions
+  (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
+  with COCO's ideal and nadir points and scored on COCO's log scale: the
+  area under `-log10(gap) / 5`, for the gap to COCO's reference
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
+  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
+  only when COCO functions are used. `mo_analysis.export_iohinspector`
+  re-runs the best solutions with every improving evaluation recorded
+  (`record_trajectory`) and writes an iohinspector dataset (format v1, one
+  column per objective). New optional dependency group `multiobjective`
+  (`coco-experiment`, `iohinspector`).
 
 - **Best-known values updated to current records** (December 2026). The
   AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several

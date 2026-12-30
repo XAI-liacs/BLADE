@@ -3,7 +3,7 @@ Methods
 
 A *method* is an LLM-driven algorithm design strategy: it asks an LLM for
 algorithms, evaluates them on a problem and uses the results to ask for
-better ones. BLADE has ten built-in methods. All of them get the same LLM,
+better ones. BLADE has eleven built-in methods. All of them get the same LLM,
 the same problems and the same evaluation budget, so they can be compared
 fairly.
 
@@ -46,14 +46,6 @@ fairly.
        an LLM bandit. Reimplemented in BLADE.
      - `code <https://github.com/SakanaAI/ShinkaEvolve>`__,
        `paper <https://arxiv.org/abs/2509.19349>`__
-   * - **ATLAS**
-     - ``atlas``
-     - Quality-diversity search over an archive of algorithms: embeddings
-       find near-duplicates, the best algorithm's neighbourhood and other
-       clusters, which are refined and combined in three layers. Ported
-       from the authors' code.
-     - `code <https://github.com/Danial-Yazdani/ATLAS>`__,
-       `paper <https://arxiv.org/abs/2608.15546>`__
    * - **HiFo-Prompt**
      - ``hifo_prompt``
      - EoH-style operators with two additions to every prompt: design
@@ -62,6 +54,14 @@ fairly.
        the search (foresight). Ported to BLADE.
      - `code <https://github.com/Challenger-XJTU/HiFo-Prompt>`__,
        `paper <https://arxiv.org/abs/2508.13333>`__
+   * - **ATLAS**
+     - ``atlas``
+     - Quality-diversity search over an archive of algorithms: embeddings
+       find near-duplicates, the best algorithm's neighbourhood and other
+       clusters, which are refined and combined in three layers. Ported
+       from the authors' code.
+     - `code <https://github.com/Danial-Yazdani/ATLAS>`__,
+       `paper <https://arxiv.org/abs/2608.15546>`__
    * - **LHNS**
      - ``lhns``
      - LLM-driven heuristic neighbourhood search: delete lines of the
@@ -134,8 +134,8 @@ Comparing fairly
 - **LLM calls.** ``budget`` counts evaluated algorithms, not LLM calls.
   LLaMEA's static check (on by default) can spend extra LLM calls on
   repairing code before it is evaluated, and some methods query the LLM for
-  other purposes (reflections, thoughts); compare the LLM cost of the runs
-  as well. ``static_check: null`` turns LLaMEA's check off.
+  other purposes (reflections, thoughts, HiFo-Prompt's insights); compare
+  the LLM cost of the runs as well. ``static_check: null`` turns LLaMEA's check off.
 - **Baseline.** Include ``random_search``. A method that does not beat it
   with the same budget is not using the feedback.
 

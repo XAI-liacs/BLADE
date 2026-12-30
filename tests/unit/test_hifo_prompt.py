@@ -380,6 +380,8 @@ def test_registry_and_serialisation():
         {"operator_weights": [0] * 5},
         {"seed_insights": "authors"},
         {"extraction_prompt": "no placeholder"},
+        {"seed": -1},
+        {"seed": 2**32},
     ],
 )
 def test_invalid_parameters(kwargs):

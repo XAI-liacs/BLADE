@@ -263,7 +263,7 @@
           "title": "Class"
         },
         "type": {
-          "description": "Method key ('custom' for your own class): llamea, random_search, eoh, reevo, funsearch, lhns, mcts_ahd, moeh, shinka_evolve, atlas, hifo_prompt",
+          "description": "Method key ('custom' for your own class): llamea, random_search, eoh, reevo, funsearch, lhns, mcts_ahd, moeh, shinka_evolve, hifo_prompt, atlas",
           "examples": [
             "llamea",
             "random_search",
@@ -274,8 +274,8 @@
             "mcts_ahd",
             "moeh",
             "shinka_evolve",
-            "atlas",
             "hifo_prompt",
+            "atlas",
             "custom"
           ],
           "title": "Type",
@@ -420,7 +420,7 @@
             }
           ],
           "default": null,
-          "description": "Suite key (expands into several problems): auto_correlation, erdos_min_overlap, uncertainty_inequality, hexagon_packing, rectangle_packing, unit_square_packing, heilbronn_triangle, heilbronn_convex_region, kissing_number_11d, min_max_distance_ratio, sum_vs_difference, matrix_multiplication, bbob_groups, bbob, ma_bbob, continuous_bbo, alphaevolve_math, combinatorial, mo_quick, mo_zdt, mo_dtlz, mo_wfg, default, quick, full",
+          "description": "Suite key (expands into several problems): auto_correlation, erdos_min_overlap, uncertainty_inequality, hexagon_packing, rectangle_packing, unit_square_packing, heilbronn_triangle, heilbronn_convex_region, kissing_number_11d, min_max_distance_ratio, sum_vs_difference, matrix_multiplication, bbob_groups, bbob, ma_bbob, continuous_bbo, alphaevolve_math, combinatorial, mo_quick, mo_zdt, mo_dtlz, mo_wfg, mo_bbob_biobj, default, quick, full",
           "examples": [
             "auto_correlation",
             "erdos_min_overlap",
@@ -444,6 +444,7 @@
             "mo_zdt",
             "mo_dtlz",
             "mo_wfg",
+            "mo_bbob_biobj",
             "default",
             "quick",
             "full"

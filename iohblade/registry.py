@@ -103,6 +103,7 @@ class BuiltinSuite(StrEnum):
     MO_ZDT = "mo_zdt"
     MO_DTLZ = "mo_dtlz"
     MO_WFG = "mo_wfg"
+    MO_BBOB_BIOBJ = "mo_bbob_biobj"
     DEFAULT = "default"
     QUICK = "quick"
     FULL = "full"
@@ -120,8 +121,8 @@ class BuiltinMethod(StrEnum):
     MCTS_AHD = "mcts_ahd"
     MOEH = "moeh"
     SHINKA_EVOLVE = "shinka_evolve"
-    ATLAS = "atlas"
     HIFO_PROMPT = "hifo_prompt"
+    ATLAS = "atlas"
 
 
 class LLMProvider(StrEnum):
@@ -721,6 +722,14 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
     ),
     (
         ComponentKind.SUITE,
+        BuiltinSuite.MO_BBOB_BIOBJ,
+        f"{_B}.multiobjective.mo_benchmark:mo_bbob_biobj",
+        "Multi-objective COCO bbob-biobj (needs coco-experiment): one problem "
+        "per function (55), design on instances 1-5, test on 6-10.",
+        None,
+    ),
+    (
+        ComponentKind.SUITE,
         BuiltinSuite.DEFAULT,
         f"{_B}.suites:default",
         "The BBOB function groups, AlphaEvolve maths and combinatorial problems "
@@ -807,17 +816,17 @@ _BUILTINS: list[tuple[ComponentKind, StrEnum, str, str, str | None]] = [
     ),
     (
         ComponentKind.METHOD,
-        BuiltinMethod.ATLAS,
-        "iohblade.methods.atlas:ATLAS",
-        "ATLAS: embedding-guided quality-diversity search in three layers.",
-        "atlas",
-    ),
-    (
-        ComponentKind.METHOD,
         BuiltinMethod.HIFO_PROMPT,
         "iohblade.methods.hifo_prompt:HiFoPrompt",
         "HiFo-Prompt: EoH-style search with an insight pool and a navigator.",
         None,
+    ),
+    (
+        ComponentKind.METHOD,
+        BuiltinMethod.ATLAS,
+        "iohblade.methods.atlas:ATLAS",
+        "ATLAS: embedding-guided quality-diversity search in three layers.",
+        "atlas",
     ),
     # LLM providers
     (
