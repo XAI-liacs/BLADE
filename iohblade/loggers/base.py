@@ -87,7 +87,7 @@ class ExperimentLogger:
         while os.path.exists(dirname):
             tempi += 1
             dirname = f"{name}-{tempi}"
-        os.mkdir(dirname)
+        os.makedirs(dirname)
         return dirname
 
     def _before_open_run(self, run_name, method, problem, budget, seed):

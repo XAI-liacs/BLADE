@@ -833,12 +833,14 @@ class Claude_LLM(LLM):
         base_url=None,
         max_tokens=12000,
         temperature=0.8,
+        thinking=None,
         **kwargs,
     ):
         """Initializes the LLM manager with an API key and model name."""
 
         super().__init__(api_key, model, base_url, **kwargs)
-        self.temperature = temperature
+        self.thinking = thinking
+        self.temperature = None if model == "claude-haiku-5-5" else temperature
         self._client_kwargs = {"api_key": api_key}
         self.max_tokens = max_tokens
         if base_url:
@@ -849,6 +851,9 @@ class Claude_LLM(LLM):
     def _query(self, session_messages, max_retries: int = 5, default_delay: int = 10):
         """Sends a conversation history to the configured model and returns the response text."""
 
+        sampling = {} if self.temperature is None else {"temperature": self.temperature}
+        if self.thinking is not None:
+            sampling["thinking"] = self.thinking
         attempt = 0
         while True:
             try:
@@ -856,7 +861,7 @@ class Claude_LLM(LLM):
                     max_tokens=self.max_tokens,
                     model=self.model,
                     messages=session_messages,
-                    temperature=self.temperature,
+                    **sampling,
                 )
 
                 content = response.content
@@ -915,10 +920,13 @@ class Claude_LLM(LLM):
 
     def get_config(self) -> list[dict[str, Any]]:
         llm_config = self._client_kwargs.copy()
-        llm_config["temperature"] = self.temperature
+        if self.temperature is not None:
+            llm_config["temperature"] = self.temperature
+        if self.thinking is not None:
+            llm_config["thinking"] = self.thinking
         llm_config.pop("api_key")
 
-        config = {"model": self.model, "config": self._client_kwargs}
+        config = {"model": self.model, "config": llm_config}
         return [config]
 
 

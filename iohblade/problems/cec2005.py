@@ -13,6 +13,7 @@ from ioh import logger as ioh_logger
 from ..problem import BASE_DEPENDENCIES, Problem
 from ..solution import Solution
 from ..utils import OverBudgetException, aoc_logger, correct_aoc
+from .cec2005_rules import FEATURE_SETS, rule_prompt
 from .hlp import (
     FEATURE_DESCRIPTIONS,
     MOD_CMAES_GUIDELINES,
@@ -125,7 +126,7 @@ class CEC2005(Problem):
     scoring approach as HLP (see iohblade.problems.hlp), and are stored in
     generated_problems/cec2005_hlp_scores.json. Use `specific_fid` to add a
     single function's measured properties (and, via `add_rules_to_prompt`,
-    the matching modular CMA-ES rules from hlp.py) to the prompt.
+    the matching legacy or CSV modular CMA-ES rules) to the prompt.
     """
 
     DIM = 30  # all 25 CEC2005 functions (via opfunu) support ndim=30; this benchmark fixes 30D.
@@ -145,6 +146,9 @@ class CEC2005(Problem):
         ioh_dir="",
         dependencies=None,
         imports=None,
+        rule_variant="legacy",
+        feature_set="highlevel",
+        ela=None,
     ):
         """
         Initializes the CEC2005 problem instance.
@@ -159,7 +163,10 @@ class CEC2005(Problem):
                 no per-function property information is added regardless of add_info_to_prompt/add_rules_to_prompt.
             add_info_to_prompt (bool): If True, adds a description of specific_fid's measured high-level properties.
             add_rules_to_prompt (bool): If True, adds modular CMA-ES rules derived from specific_fid's measured
-                properties (reuses iohblade.problems.hlp.RULES_BY_HIGHLEVEL_PROPERTIES_30D).
+                properties.
+            rule_variant (str): "legacy" or a 30D CSV variant.
+            feature_set (str): highlevel, ela, or combined.
+            ela (dict): Measured ELA values for this function at 30D.
             full_ioh_log (bool): If set to True, additional IOH logs are being kept for each run and each algorithm.
             dependencies (list, optional): a list of pypi packages to install before evaluation.
             imports (string, optional): the python string to manage imports in the evaluation file.
@@ -193,6 +200,16 @@ class CEC2005(Problem):
         self.specific_fid = specific_fid
         self.add_info_to_prompt = add_info_to_prompt
         self.add_rules_to_prompt = add_rules_to_prompt
+        self.rule_variant = rule_variant
+        if feature_set not in FEATURE_SETS:
+            raise ValueError(f"Unknown feature set {feature_set}")
+        if feature_set != "highlevel":
+            if add_rules_to_prompt and rule_variant == "legacy":
+                raise ValueError("Legacy rules require highlevel features")
+            if (add_info_to_prompt or add_rules_to_prompt) and not ela:
+                raise ValueError("Missing ELA measurements")
+        self.feature_set = feature_set
+        self.ela = ela
 
         with open(SCORES_PATH, "r") as f:
             self.hlp_scores = json.load(f)
@@ -218,28 +235,47 @@ class CEC2005(Problem):
             )
 
         extra_prompt = f"The optimization algorithm should handle a wide range of tasks, which is evaluated on the CEC2005 set of noiseless functions"
-        if self.add_info_to_prompt:
+        if self.add_info_to_prompt and feature_set != "ela":
             extra_prompt += ", characterized by the following high-level features: "
             for feature in specific_high_level_features:
                 description = FEATURE_DESCRIPTIONS.get(feature, "No description available.")
                 extra_prompt += f"\n- {feature}: {description}"
         extra_prompt += "."
+        if self.add_info_to_prompt and feature_set != "highlevel":
+            extra_prompt += "\nMeasured exploratory landscape analysis (ELA) features:"
+            for key, value in self.ela.items():
+                extra_prompt += f"\n- {key}: {value}"
 
         extra_prompt_rules = ""
         if self.add_rules_to_prompt:
-            extra_prompt_rules += "\n\nWhen writing the optimization algorithm, consider the following rules derived from known relationships between high-level problem properties and a modular CMA-ES optimization strategy:\n"
-            # RULES_BY_HIGHLEVEL_PROPERTIES_30D only has keys for 1 or 2 properties. A
-            # measured function can have 3+ properties above threshold at once (unlike
-            # HLP's hand-picked combinations), so cap the lookup key at the strongest 2.
-            rule_features = (
-                _primary_features(self.hlp_scores[str(self.specific_fid)])
-                if self.specific_fid is not None
-                else []
-            )
-            key = "_".join(rule_features)
-            rules = RULES_BY_HIGHLEVEL_PROPERTIES_30D.get(
-                key, "No specific rules available for this combination of high-level features."
-            )
+            properties = {
+                "highlevel": "high-level problem properties",
+                "ela": "ELA features",
+                "combined": "high-level problem properties and ELA features",
+            }[feature_set]
+            extra_prompt_rules += f"\n\nWhen writing the optimization algorithm, consider the following rules derived from known relationships between {properties} and a modular CMA-ES optimization strategy:\n"
+            if self.rule_variant != "legacy":
+                if self.specific_fid is None:
+                    raise ValueError("CSV rules require a specific_fid")
+                rules = rule_prompt(
+                    self.rule_variant,
+                    self.hlp_scores[str(self.specific_fid)],
+                    self.feature_set,
+                    self.ela,
+                )
+            else:
+                # RULES_BY_HIGHLEVEL_PROPERTIES_30D only has keys for 1 or 2 properties. A
+                # measured function can have 3+ properties above threshold at once (unlike
+                # HLP's hand-picked combinations), so cap the lookup key at the strongest 2.
+                rule_features = (
+                    _primary_features(self.hlp_scores[str(self.specific_fid)])
+                    if self.specific_fid is not None
+                    else []
+                )
+                key = "_".join(rule_features)
+                rules = RULES_BY_HIGHLEVEL_PROPERTIES_30D.get(
+                    key, "No specific rules available for this combination of high-level features."
+                )
             extra_prompt_rules = extra_prompt_rules + rules + "\n"
 
         self.task_prompt = f"""
@@ -456,6 +492,9 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
                 "specific_fid": self.specific_fid,
                 "add_info_to_prompt": self.add_info_to_prompt,
                 "add_rules_to_prompt": self.add_rules_to_prompt,
+                "rule_variant": self.rule_variant,
+                "feature_set": self.feature_set,
+                "ela": self.ela,
                 "full_ioh_log": self.full_ioh_log,
                 "ioh_dir": self.ioh_dir,
             },

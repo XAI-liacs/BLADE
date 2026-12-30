@@ -212,6 +212,7 @@ class Problem(ABC):
         # Path to the virtual environment used for evaluations
         self._env_path: Path | None = None
         self._python_bin: Path | None = None
+        self.wheel_dir: Path | None = None
 
         # These settings are required for EoH, adapt them based on your problem.
         # The function name, inputs, and outputs should match the expected format.
@@ -348,12 +349,19 @@ class Problem(ABC):
 
         deps = getattr(self, "dependencies", [])
         if deps:
-            subprocess.run(
-                [str(self._python_bin), "-m", "pip", "install", *deps],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
+            command = [str(self._python_bin), "-m", "pip", "install"]
+            if self.wheel_dir is not None:
+                command.extend(["--no-index", "--find-links", str(self.wheel_dir)])
+            try:
+                subprocess.run(
+                    [*command, *deps], check=True, capture_output=True, text=True
+                )
+            except subprocess.CalledProcessError as error:
+                if error.stderr:
+                    error.add_note(error.stderr.strip())
+                self.cleanup()
+                self._env_path = self._python_bin = None
+                raise
 
     def cleanup(self):
         try:

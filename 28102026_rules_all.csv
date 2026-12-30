@@ -1,0 +1,91 @@
+dimension,feature_set,variant,unit,rule,improvement,scale_dependent
+5D,highlevel,main,elitist,IF basins >= low THEN Off ELSE On,0.827,False
+5D,highlevel,main,local_restart,always BIPOP,0.0,False
+5D,highlevel,main,weights_option,always 1/2^lambda,0.0,False
+5D,highlevel,main,mirrored,IF basins >= low THEN mirrored ELSE Off,0.608,False
+5D,highlevel,main,step_size_adaptation,always csa,0.0,False
+5D,highlevel,main,base_sampler,IF gl.-struc. >= weak THEN halton ELSE sobol,0.878,False
+5D,highlevel,pairwise,elitist + weights_option,"IF gl.-struc. >= med. THEN Off, default ELSE Off, 1/2^lambda",0.531,False
+5D,highlevel,pairwise,mirrored + step_size_adaptation,"always mirrored, csa",0.0,False
+5D,highlevel,pairwise,base_sampler + local_restart,"IF homog. >= high THEN sobol, BIPOP ELSE halton, BIPOP",0.422,False
+5D,highlevel,main_pairwise,elitist + weights_option,"IF gl.-struc. >= med. THEN Off, default ELSE Off, 1/2^lambda",0.531,False
+5D,highlevel,main_pairwise,local_restart,always BIPOP,0.0,False
+5D,highlevel,main_pairwise,mirrored,IF basins >= low THEN mirrored ELSE Off,0.608,False
+5D,highlevel,main_pairwise,step_size_adaptation,always csa,0.0,False
+5D,highlevel,main_pairwise,base_sampler,IF gl.-struc. >= weak THEN halton ELSE sobol,0.878,False
+5D,highlevel,configuration,configuration,"always config 250 (elitist=Off, local_restart=BIPOP, weights_option=1/2^lambda, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol)",0.0,False
+5D,ela,main,elitist,IF m0 > 0.507 THEN Off ELSE On,0.853,False
+5D,ela,main,local_restart,IF skewness > 0.2554 THEN BIPOP ELSE IPOP,0.998,False
+5D,ela,main,weights_option,IF quad_simple.cond > 34.08 THEN default ELSE 1/2^lambda,0.548,True
+5D,ela,main,mirrored,IF lin_w_interact.adj_r2 > 0.7335 THEN Off ELSE mirrored,0.717,False
+5D,ela,main,step_size_adaptation,IF kurtosis > 2.785 THEN psr ELSE csa,0.548,False
+5D,ela,main,base_sampler,IF m0 > 0.5648 THEN halton ELSE sobol,0.864,False
+5D,ela,pairwise,elitist + weights_option,"IF skewness > 1.286 THEN Off, default ELSE Off, 1/2^lambda",0.597,False
+5D,ela,pairwise,mirrored + step_size_adaptation,"always mirrored, csa",0.0,False
+5D,ela,pairwise,base_sampler + local_restart,"IF skewness > 1.801 THEN halton, BIPOP ELSE sobol, BIPOP",0.453,False
+5D,ela,main_pairwise,elitist + weights_option,"IF skewness > 1.286 THEN Off, default ELSE Off, 1/2^lambda",0.597,False
+5D,ela,main_pairwise,local_restart,IF skewness > 0.2554 THEN BIPOP ELSE IPOP,0.998,False
+5D,ela,main_pairwise,mirrored,IF lin_w_interact.adj_r2 > 0.7335 THEN Off ELSE mirrored,0.717,False
+5D,ela,main_pairwise,step_size_adaptation,IF kurtosis > 2.785 THEN psr ELSE csa,0.548,False
+5D,ela,main_pairwise,base_sampler,IF m0 > 0.5648 THEN halton ELSE sobol,0.864,False
+5D,ela,configuration,configuration,"always config 250 (elitist=Off, local_restart=BIPOP, weights_option=1/2^lambda, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol)",0.0,False
+5D,combined,main,elitist,IF m0 > 0.507 THEN Off ELSE On,0.853,False
+5D,combined,main,local_restart,IF skewness > 0.2554 THEN BIPOP ELSE IPOP,0.998,False
+5D,combined,main,weights_option,IF quad_simple.cond > 34.08 THEN default ELSE 1/2^lambda,0.548,True
+5D,combined,main,mirrored,IF lin_w_interact.adj_r2 > 0.7335 THEN Off ELSE mirrored,0.717,False
+5D,combined,main,step_size_adaptation,IF kurtosis > 2.785 THEN psr ELSE csa,0.548,False
+5D,combined,main,base_sampler,IF gl.-struc. >= weak THEN halton ELSE sobol,0.878,False
+5D,combined,pairwise,elitist + weights_option,"IF skewness > 1.286 THEN Off, default ELSE Off, 1/2^lambda",0.597,False
+5D,combined,pairwise,mirrored + step_size_adaptation,"always mirrored, csa",0.0,False
+5D,combined,pairwise,base_sampler + local_restart,"IF skewness > 1.801 THEN halton, BIPOP ELSE sobol, BIPOP",0.453,False
+5D,combined,main_pairwise,elitist + weights_option,"IF skewness > 1.286 THEN Off, default ELSE Off, 1/2^lambda",0.597,False
+5D,combined,main_pairwise,local_restart,IF skewness > 0.2554 THEN BIPOP ELSE IPOP,0.998,False
+5D,combined,main_pairwise,mirrored,IF lin_w_interact.adj_r2 > 0.7335 THEN Off ELSE mirrored,0.717,False
+5D,combined,main_pairwise,step_size_adaptation,IF kurtosis > 2.785 THEN psr ELSE csa,0.548,False
+5D,combined,main_pairwise,base_sampler,IF gl.-struc. >= weak THEN halton ELSE sobol,0.878,False
+5D,combined,configuration,configuration,"always config 250 (elitist=Off, local_restart=BIPOP, weights_option=1/2^lambda, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol)",0.0,False
+30D,highlevel,main,elitist,IF basins >= low THEN Off ELSE On,0.764,False
+30D,highlevel,main,local_restart,always BIPOP,0.0,False
+30D,highlevel,main,weights_option,always default,0.0,False
+30D,highlevel,main,mirrored,always mirrored,0.0,False
+30D,highlevel,main,step_size_adaptation,IF homog. >= high THEN psr ELSE csa,0.645,False
+30D,highlevel,main,base_sampler,always sobol,0.0,False
+30D,highlevel,pairwise,base_sampler + elitist,"IF basins >= low THEN sobol, Off ELSE sobol, On",0.582,False
+30D,highlevel,pairwise,step_size_adaptation + weights_option,"always csa, default",0.0,False
+30D,highlevel,pairwise,local_restart + mirrored,"always BIPOP, mirrored",0.0,False
+30D,highlevel,main_pairwise,base_sampler + elitist,"IF basins >= low THEN sobol, Off ELSE sobol, On",0.582,False
+30D,highlevel,main_pairwise,local_restart,always BIPOP,0.0,False
+30D,highlevel,main_pairwise,weights_option,always default,0.0,False
+30D,highlevel,main_pairwise,mirrored,always mirrored,0.0,False
+30D,highlevel,main_pairwise,step_size_adaptation,IF homog. >= high THEN psr ELSE csa,0.645,False
+30D,highlevel,configuration,configuration,"always config 238 (elitist=Off, local_restart=BIPOP, weights_option=default, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol)",0.0,False
+30D,ela,main,elitist,IF lin_w_interact.adj_r2 > 0.9488 THEN On ELSE Off,0.78,False
+30D,ela,main,local_restart,IF kurtosis > 0.01066 THEN BIPOP ELSE Off,0.552,False
+30D,ela,main,weights_option,IF h.max > 0.8438 THEN 1/2^lambda ELSE default,0.578,False
+30D,ela,main,mirrored,IF m0 > 0.5751 THEN mirrored ELSE mirrored pairwise,0.516,False
+30D,ela,main,step_size_adaptation,IF eps.max > 6594 THEN csa ELSE psr,0.916,True
+30D,ela,main,base_sampler,always sobol,0.0,False
+30D,ela,pairwise,base_sampler + elitist,"IF lin_w_interact.adj_r2 > 0.9488 THEN sobol, On ELSE sobol, Off",0.649,False
+30D,ela,pairwise,step_size_adaptation + weights_option,"IF eps.max > 6594 THEN csa, default ELSE psr, default",0.63,True
+30D,ela,pairwise,local_restart + mirrored,"IF kurtosis > 0.07168 THEN BIPOP, mirrored ELSE Off, mirrored pairwise",0.404,False
+30D,ela,main_pairwise,base_sampler + elitist,"IF lin_w_interact.adj_r2 > 0.9488 THEN sobol, On ELSE sobol, Off",0.649,False
+30D,ela,main_pairwise,local_restart,IF kurtosis > 0.01066 THEN BIPOP ELSE Off,0.552,False
+30D,ela,main_pairwise,weights_option,IF h.max > 0.8438 THEN 1/2^lambda ELSE default,0.578,False
+30D,ela,main_pairwise,mirrored,IF m0 > 0.5751 THEN mirrored ELSE mirrored pairwise,0.516,False
+30D,ela,main_pairwise,step_size_adaptation,IF eps.max > 6594 THEN csa ELSE psr,0.916,True
+30D,ela,configuration,configuration,"IF skewness > 0.03127 THEN config 238 (elitist=Off, local_restart=BIPOP, weights_option=default, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol) ELSE config 176 (elitist=Off, local_restart=IPOP, weights_option=1/2^lambda, mirrored=Off, step_size_adaptation=csa, base_sampler=gaussian)",0.419,False
+30D,combined,main,elitist,IF lin_w_interact.adj_r2 > 0.9488 THEN On ELSE Off,0.78,False
+30D,combined,main,local_restart,IF kurtosis > 0.01066 THEN BIPOP ELSE Off,0.552,False
+30D,combined,main,weights_option,IF h.max > 0.8438 THEN 1/2^lambda ELSE default,0.578,False
+30D,combined,main,mirrored,IF m0 > 0.5751 THEN mirrored ELSE mirrored pairwise,0.516,False
+30D,combined,main,step_size_adaptation,IF eps.max > 6594 THEN csa ELSE psr,0.916,True
+30D,combined,main,base_sampler,always sobol,0.0,False
+30D,combined,pairwise,base_sampler + elitist,"IF lin_w_interact.adj_r2 > 0.9488 THEN sobol, On ELSE sobol, Off",0.649,False
+30D,combined,pairwise,step_size_adaptation + weights_option,"IF eps.max > 6594 THEN csa, default ELSE psr, default",0.63,True
+30D,combined,pairwise,local_restart + mirrored,"IF kurtosis > 0.07168 THEN BIPOP, mirrored ELSE Off, mirrored pairwise",0.404,False
+30D,combined,main_pairwise,base_sampler + elitist,"IF lin_w_interact.adj_r2 > 0.9488 THEN sobol, On ELSE sobol, Off",0.649,False
+30D,combined,main_pairwise,local_restart,IF kurtosis > 0.01066 THEN BIPOP ELSE Off,0.552,False
+30D,combined,main_pairwise,weights_option,IF h.max > 0.8438 THEN 1/2^lambda ELSE default,0.578,False
+30D,combined,main_pairwise,mirrored,IF m0 > 0.5751 THEN mirrored ELSE mirrored pairwise,0.516,False
+30D,combined,main_pairwise,step_size_adaptation,IF eps.max > 6594 THEN csa ELSE psr,0.916,True
+30D,combined,configuration,configuration,"IF skewness > 0.03127 THEN config 238 (elitist=Off, local_restart=BIPOP, weights_option=default, mirrored=mirrored, step_size_adaptation=csa, base_sampler=sobol) ELSE config 176 (elitist=Off, local_restart=IPOP, weights_option=1/2^lambda, mirrored=Off, step_size_adaptation=csa, base_sampler=gaussian)",0.419,False
