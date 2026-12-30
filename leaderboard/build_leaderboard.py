@@ -221,8 +221,6 @@ def aggregate(scope_problems, per_cell, runs_by_cell, methods):
         res["valid_rate"] = float(np.mean([r["valid_rate"] for r in runs]))
         res["tokens_in"] = float(np.mean([r["tokens_in"] for r in runs]))
         res["tokens_out"] = float(np.mean([r["tokens_out"] for r in runs]))
-        mtok = (res["tokens_in"] + res["tokens_out"]) / 1e6
-        res["auc200_per_mtok"] = res["auc200"]["mean"] / mtok if mtok else None
         res["failed_runs"] = int(sum(r["failed"] for r in runs))
         res["runs"] = len(runs)
         out[m] = res
@@ -387,8 +385,6 @@ def build(
         cell["tokens_out"] = float(np.mean([r["tokens_out"] for r in runs]))
         cell["llm_calls"] = float(np.mean([r["llm_calls"] for r in runs]))
         cell["valid_rate"] = float(np.mean([r["valid_rate"] for r in runs]))
-        mtok = (cell["tokens_in"] + cell["tokens_out"]) / 1e6
-        cell["auc200_per_mtok"] = cell["auc200"]["mean"] / mtok if mtok else None
         cell["runs"] = len(runs)
         cell["source"] = replaced.get((m, p))
         cell["failed"] = [
@@ -499,7 +495,7 @@ def write_csv(data: dict, path: Path) -> None:
             f"best{b}_n",
             f"norm_final{b}_mean",
         ]
-    cols += ["valid_rate", "tokens_in", "tokens_out", "llm_calls", "auc200_per_mtok"]
+    cols += ["valid_rate", "tokens_in", "tokens_out", "llm_calls"]
     meta = {m["key"]: m for m in data["methods"]}
     probs = {p["name"]: p for p in data["problems"]}
     with open(path, "w", newline="") as fh:
@@ -532,7 +528,6 @@ def write_csv(data: dict, path: Path) -> None:
                 c["tokens_in"],
                 c["tokens_out"],
                 c["llm_calls"],
-                c["auc200_per_mtok"],
             ]
             w.writerow(row)
 
