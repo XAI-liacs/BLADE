@@ -28,6 +28,8 @@ Recording order: 1, 2, 6, 4, 3, 5, 7.
   the narration text.
 - Slides or figures (the platform figure, the banner) as stills between
   terminal scenes.
+- Animated intro, outro and cutscenes as MP4: rendered from the stills with
+  [`animate/`](animate/README.md).
 - 3 to 8 minutes per episode. Long-running steps (a real run) are recorded
   live and shown as a time-lapse with an on-screen note.
 

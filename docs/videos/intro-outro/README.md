@@ -4,7 +4,8 @@ Style **Convergence**: four best-so-far curves (violet, pink, amber, mint)
 climb in steps from the bottom left and meet in the BLADE leaf; the outro
 dims them behind an end card with the links. Generate each clip in Veo with
 a first and a last frame (image-to-video with a last frame), 6–8 s, 16:9,
-1080p.
+1080p, or render the intro and the outro without Veo with
+[`../animate`](../animate/README.md).
 
 | Clip | First frame | Last frame |
 |---|---|---|

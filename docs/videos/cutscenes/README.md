@@ -1,9 +1,10 @@
 # Cutscenes
 
 Stills (1920×1080) for the tutorial videos, in the style of the intro and
-outro (`../intro-outro`). Hold each for 2–5 s, or use as the first/last
-frame of a short Veo clip: [`VEO.md`](VEO.md) has a prompt for every
-scene.
+outro (`../intro-outro`). [`../animate`](../animate/README.md) renders each
+one as an animated MP4. Or hold a still for 2–5 s, or use it as the
+first/last frame of a short Veo clip: [`VEO.md`](VEO.md) has a prompt for
+every scene.
 
 | Frame | Content |
 |-------|---------|
