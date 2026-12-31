@@ -40,3 +40,62 @@ def test_process_code_cached_matches_uncached():
     stats = analyse_complexity.func(code)
     assert stats == analyse_complexity(code)
     assert stats["total_complexity"] == 2  # f plus the comprehension's loop
+
+
+def test_lizard_safe_source_keeps_features_of_valid_code():
+    import lizard
+
+    from iohblade.misc.ast import _lizard_safe_source
+
+    code = (
+        "import re\n\n"
+        "def f(x, y):\n"
+        '    r"""Bound: \\int f(\\tau) d\\tau <= \\|f\\|^2."""\n'
+        "    pat = re.compile('\\\\d+\\\\.\\\\d*')\n"
+        '    s = "a\\"b\\n" + \'\\\'\' + f"{x if x else y}\\t"\n'
+        "    total = x + \\\n"
+        "        y\n"
+        "    if x and y:\n"
+        "        return pat, s, total\n"
+        "    return None\n"
+    )
+    compile(code, "<test>", "exec")  # valid Python
+
+    def features(src):
+        res = lizard.analyze_file.analyze_source_code("algorithm.py", src)
+        return [
+            (f.name, f.cyclomatic_complexity, f.token_count, len(f.full_parameters))
+            for f in res.function_list
+        ]
+
+    safe = _lizard_safe_source(code)
+    assert "\\int" not in safe
+    assert "\\\n" in safe  # line continuation kept
+    assert features(safe) == features(code)
+
+
+def test_analyse_complexity_unclosed_docstring_with_backslashes_finishes():
+    # lizard alone backtracks exponentially on this (minutes at 14 repeats):
+    # an unclosed triple-quoted string with many backslashes, as in truncated
+    # LLM output with LaTeX in its docstring.
+    import subprocess
+    import sys
+
+    code = (
+        'def f(x):\n    """Bound: '
+        + " ".join(["\\int f(\\tau) d\\tau"] * 30)
+        + "\n    return x\n"
+    )
+    script = (
+        "import sys\n"
+        "from iohblade.misc.ast import analyse_complexity\n"
+        "print(analyse_complexity.func(sys.stdin.read())['total_token_count'])\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", script],
+        input=code,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0, out.stderr

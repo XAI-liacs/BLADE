@@ -111,6 +111,15 @@
 
 ### Fixes
 
+- **Code evolution graphs no longer hang on LaTeX in docstrings.**
+  `iohblade.misc.ast.analyse_complexity` (used by
+  `plot_code_evolution_graphs` and the complexity features) could take hours
+  on a candidate with an unclosed triple-quoted string full of backslashes,
+  such as truncated LLM output with LaTeX (`\int f(\tau) d\tau`) in its
+  docstring: lizard's string pattern backtracks exponentially there. Backslash
+  escapes are now neutralised before lizard sees the code; on valid Python
+  the features are unchanged (checked on 38,952 generated candidates).
+
 - **Generated code runs as a module.** The evaluators of MA-BBOB,
   BBOB-SBOX, photonics and 16 other benchmarks executed the code with
   separate globals and locals (`exec(code, globals, locals)`), so

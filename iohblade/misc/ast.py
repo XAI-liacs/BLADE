@@ -2,6 +2,7 @@
 import ast
 import difflib
 import os
+import re
 import tempfile
 from collections import Counter
 
@@ -48,6 +49,31 @@ def code_compare(code1, code2, printdiff=False):
     return 1 - similarity_ratio
 
 
+_BACKSLASH_ESCAPE = re.compile(r"\\[^\r\n]")
+
+
+def _lizard_safe_source(code):
+    """Return code that lizard can analyse without hanging.
+
+    lizard's pattern for triple-quoted strings lets a backslash match two
+    alternatives, so when a triple-quoted string has no closing quotes (e.g.
+    truncated LLM output) the failed match backtracks exponentially in the
+    number of backslashes: a docstring with LaTeX in it (``\\int f(\\tau)
+    d\\tau``) can take hours. Every backslash escape (a backslash and the
+    character after it, except a line continuation) is replaced by two
+    underscores. In valid Python such escapes only occur inside string
+    literals and comments, which stay one token each, so lizard's complexity,
+    token and parameter counts are unchanged.
+
+    Args:
+        code (str): Python source code.
+
+    Returns:
+        str: The code to pass to lizard.
+    """
+    return _BACKSLASH_ESCAPE.sub("__", code)
+
+
 @memory.cache
 def analyse_complexity(code):
     """
@@ -60,7 +86,9 @@ def analyse_complexity(code):
         dict: A dictionary containing statistics such as mean and total cyclomatic complexity,
         token counts, and parameter counts.
     """
-    i = lizard.analyze_file.analyze_source_code("algorithm.py", code)
+    i = lizard.analyze_file.analyze_source_code(
+        "algorithm.py", _lizard_safe_source(code)
+    )
     complexities = []
     token_counts = []
     parameter_counts = []
