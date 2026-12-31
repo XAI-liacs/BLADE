@@ -18,6 +18,7 @@ from iohblade.plots import (
     _pareto_front_mask,
     plot_boxplot_fitness,
     plot_boxplot_fitness_hue,
+    plot_code_evolution_graphs,
     plot_convergence,
     plot_experiment_CEG,
     plot_pareto_front,
@@ -259,6 +260,30 @@ def test_plotly_code_evolution_multiobjective():
     fig = iohblade.plots.plotly_code_evolution(df, feature="total_token_count")
     assert isinstance(fig, go.Figure)
     assert list(fig.data[-1].x) == [1, 2, 3]
+
+
+@pytest.mark.parametrize("style", ["modern", "classic"])
+def test_code_evolution_with_missing_text(style):
+    """Text that only some candidates have (an error); pandas 3 refuses to
+    fill a gap in a text column with 0."""
+    df = pd.DataFrame(
+        {
+            "id": ["a", "b", "c"],
+            "parent_ids": ["[]", '["a"]', '["b"]'],
+            "fitness": [1.0, 2.0, 3.0],
+            "error": [None, "NameError", None],
+            "code": ["print('a')", "print('b')", "print('c')"],
+        }
+    )
+    fig = iohblade.plots.plotly_code_evolution(
+        df, feature="total_token_count", style=style
+    )
+    assert isinstance(fig, go.Figure)
+    fig, ax = plt.subplots()
+    plot_code_evolution_graphs(
+        df, plot_features=["total_token_count"], ax=ax, save=False, style=style
+    )
+    plt.close("all")
 
 
 @pytest.mark.parametrize("all_failed", [True, False])
