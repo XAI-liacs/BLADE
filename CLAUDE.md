@@ -20,6 +20,7 @@ Core idea: LLM-based methods are given a problem prompt and iteratively generate
   ```bash
   uv sync --group dev --group docs
   ```
+  The `docs` group needs Python 3.13+ (Sphinx 9.2); the package itself does not.
 - Optional groups: `methods` (EoH, ReEvo, MoEH, ATLAS's clustering), `atlas` (ATLAS's embedding model), `feature-guidance` (xgboost for LLaMEA's `feature_guided_mutation`), `trackio`, `kerneltuner`, `apple-silicon`, `extraproblems`, `hpo`.
 
 ## Development Commands

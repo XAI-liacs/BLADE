@@ -1094,6 +1094,16 @@ def safe_parse_parent_ids(x):
     return [s]
 
 
+def _fill_missing(data: pd.DataFrame) -> pd.DataFrame:
+    """Replace missing values by 0 in all columns, text columns included.
+
+    pandas 3 stores text in a string type that cannot hold a 0, so a run in
+    which some text (e.g. an error) is missing needs object columns.
+    """
+    text = {c: object for c, t in data.dtypes.items() if isinstance(t, pd.StringDtype)}
+    return data.astype(text).fillna(0)
+
+
 def plot_code_evolution_graphs(
     run_data,
     expfolder=None,
@@ -1156,7 +1166,7 @@ def plot_code_evolution_graphs(
         data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
     else:
         fitness = clean_fitness(data.pop("fitness"))
-    data.fillna(0, inplace=True)
+    data = _fill_missing(data)
 
     complexity_features = [
         "mean_complexity",
@@ -1196,7 +1206,7 @@ def plot_code_evolution_graphs(
 
     # Merge statistics into the dataframe
     data = pd.concat([data, df_stats], axis=1)
-    data.fillna(0, inplace=True)
+    data = _fill_missing(data)
 
     # check that plot_features are all included in stat_features
     missing = [
@@ -1355,7 +1365,7 @@ def plotly_code_evolution(
         data["fitness"] = _fitness_colour_scale(data["fitness"], minimisation)
     else:
         fitness = clean_fitness(data.pop("fitness"))
-    data.fillna(0, inplace=True)
+    data = _fill_missing(data)
 
     complexity_features = [
         "mean_complexity",
@@ -1373,7 +1383,7 @@ def plotly_code_evolution(
 
     stat_features = df_stats.columns
     data = pd.concat([data, df_stats], axis=1)
-    data.fillna(0, inplace=True)
+    data = _fill_missing(data)
 
     # replace infinity values with 0
     data.replace([np.inf, -np.inf], 0, inplace=True)

@@ -66,14 +66,21 @@ def test_variant_sets_name_config_and_presets(llm):
     assert LLaMEA(llm, budget=10, variant="mo").name == "LLaMEA-MO"
 
 
-def test_sage_needs_xgboost(llm, monkeypatch):
+def test_sage_is_the_former_name_of_guide(llm):
+    """llamea 1.8 renamed LLaMEA-SAGE; both names give the same variant."""
+    for variant in ("guide", "sage"):
+        method = LLaMEA(llm, budget=10, variant=variant, feature_guided_mutation=False)
+        assert (method.variant, method.name) == ("guide", "LLaMEA-GUIDE")
+
+
+def test_guide_needs_xgboost(llm, monkeypatch):
     monkeypatch.setattr(
         "iohblade.methods.llamea.importlib.util.find_spec", lambda name: None
     )
     with pytest.raises(ImportError, match="xgboost"):
-        LLaMEA(llm, budget=10, variant="sage")
+        LLaMEA(llm, budget=10, variant="guide")
     # turning the preset off needs no xgboost
-    LLaMEA(llm, budget=10, variant="sage", feature_guided_mutation=False)
+    LLaMEA(llm, budget=10, variant="guide", feature_guided_mutation=False)
 
 
 def _problem(tags, name="p", deps=None):

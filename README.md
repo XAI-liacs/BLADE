@@ -260,6 +260,7 @@ make sure you have `uv` installed.
    uv sync --group kerneltuner --group dev --group docs
    ```
    This will install additional dependencies for development and building documentation.
+   The `docs` group needs Python 3.13 or newer; leave it out with an older Python.
    The (experimental) auto-kernel application is also under a separate group for now.
 4. *(Optional)* Intall Support for MLX optimised LLMs:
     ```bash

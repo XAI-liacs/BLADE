@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### What can change results
+
+Results can differ from v1.3.0 for these reasons; the entries below have the
+details.
+
+- **Generated code runs as a module** ([#273](https://github.com/XAI-liacs/BLADE/pull/273)):
+  algorithms that failed with a `NameError` on their own functions, classes
+  or imports now get a score.
+- **Prompts** ([#273](https://github.com/XAI-liacs/BLADE/pull/273),
+  [#271](https://github.com/XAI-liacs/BLADE/pull/271)): LLaMEA, EoH and
+  ReEvo now see the context a problem adds to its task prompt (the photonics
+  problems), and the photonics prompt itself changed.
+- **Names and packages for generated code** ([#273](https://github.com/XAI-liacs/BLADE/pull/273)):
+  MA-BBOB and photonics provide `ioh`, and MA-BBOB `math`, as their prompts
+  say, and every benchmark's evaluation environment has scipy. These
+  environments are built again once.
+- **LLaMEA's static check** ([#278](https://github.com/XAI-liacs/BLADE/pull/278)):
+  code is checked with ruff before it is evaluated and repaired by the LLM;
+  the repair calls do not count against the budget. `static_check: null`
+  restores the old behaviour.
+- **LLaMEA's default operators** (llamea 1.8): without `operators`, LLaMEA
+  picks between a *refine*, a *new* and a *simplify* prompt with equal
+  probability; before, it only used *refine*. To restore the old behaviour,
+  also to extend older runs, set `operators: [{name: refine, prompt: "Refine
+  the strategy of the selected solution to improve it."}]`. The `hpo` and
+  `bo` variants keep their own operators.
+- **Fourier uncertainty** ([#288](https://github.com/XAI-liacs/BLADE/pull/288)): the
+  score of a function with a multiple root was sometimes too good.
+
+**Custom problems:** `evaluate()` now runs in an empty temporary working
+folder and with a minimal environment
+([#273](https://github.com/XAI-liacs/BLADE/pull/273)). A problem that opens
+files by a relative path needs an absolute path, and other environment
+variables it reads must be listed in `eval_env_passthrough`.
+
 ### New
 
 - **ATLAS** ([#291](https://github.com/XAI-liacs/BLADE/issues/291)):
@@ -28,7 +63,73 @@
   differences between their code and the paper, and those with BLADE, are in
   `docs/methods.rst`. Example: `examples/configs/hifo_prompt.yml`.
 
+- **Multi-objective benchmarks** ([#257](https://github.com/XAI-liacs/BLADE/issues/257),
+  [#258](https://github.com/XAI-liacs/BLADE/pull/258)). New problem
+  `multiobjective` and suites `mo_quick`, `mo_zdt`, `mo_dtlz` and `mo_wfg`:
+  the LLM designs a multi-objective optimiser (BBOB-style interface; `func`
+  returns the objective vector, also for a batch of points) for ZDT, DTLZ
+  and WFG functions from pymoo, with `budget_factor` × dimension
+  evaluations per run (2000, as for BBOB). BLADE records every evaluation and scores
+  the area under the normalised hypervolume curve over the budget (moocore;
+  reference point 1.1 after normalising with the known front's ideal and
+  nadir points; a COCO-style negative distance while no point reaches the
+  reference box). Feedback also reports the final hypervolume and IGD+.
+- **Multi-objective analysis** ([#257](https://github.com/XAI-liacs/BLADE/issues/257),
+  [#259](https://github.com/XAI-liacs/BLADE/pull/259)). Each evaluation run of the
+  multi-objective benchmarks now stores its hypervolume and IGD+ curves
+  over the budget and its final non-dominated front (normalised, at most
+  100 points). New module `iohblade.mo_analysis`: per-run data, a summary
+  table (mean ± std, best method, Mann-Whitney U), hypervolume / IGD+ over
+  the budget, Pareto fronts against the reference front (2D, 3D or parallel
+  coordinates), and attainment surfaces and EAF differences (moocore, 2
+  objectives). The web app shows them in a *Multi-objective analysis*
+  section.
+- **COCO bbob-biobj and iohinspector export** ([#257](https://github.com/XAI-liacs/BLADE/issues/257),
+  [#260](https://github.com/XAI-liacs/BLADE/pull/260)). The
+  `multiobjective` problem also takes COCO's bi-objective BBOB functions
+  (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
+  with COCO's ideal and nadir points and scored on COCO's log scale: the
+  area under `-log10(gap) / 5`, for the gap to COCO's reference
+  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
+  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
+  only when COCO functions are used. `mo_analysis.export_iohinspector`
+  re-runs the best solutions with every improving evaluation recorded
+  (`record_trajectory`) and writes an iohinspector dataset (format v1, one
+  column per objective). New optional dependency group `multiobjective`
+  (`coco-experiment`, `iohinspector`).
+
+- **Leaderboard: four LLMs, ten methods**
+  ([#276](https://github.com/XAI-liacs/BLADE/pull/276),
+  [#287](https://github.com/XAI-liacs/BLADE/pull/287),
+  [#296](https://github.com/XAI-liacs/BLADE/pull/296),
+  [#298](https://github.com/XAI-liacs/BLADE/pull/298)). Mistral Small 4,
+  Inkling 2 Mini and Qwen3.8-27B with thinking (three methods so far) join
+  Qwen3.8-27B, and ATLAS and HiFo-Prompt join the methods. LLaMEA is shown
+  as a (5+5) strategy with the refine, new and simplify prompts. The page
+  opens on an overview with an overall ranking of the methods, and *Compare
+  LLMs* compares all LLMs with each other.
+
 ### Changes
+
+- **Dependencies updated** ([#286](https://github.com/XAI-liacs/BLADE/pull/286) and
+  this release's update of `uv.lock`).
+  - llamea 1.8 is now the minimum: three default mutation operators (see
+    above), and the variant `sage` is now called `guide`. `variant: sage`
+    still works, but without a `name` the method is now called
+    `LLaMEA-GUIDE`; set `name: LLaMEA-SAGE` to continue older runs.
+  - pandas 3, sentence-transformers 6 and iohinspector 0.4 are now allowed.
+    The code evolution graphs failed with pandas 3 when only some candidates
+    had a text such as an error; this is fixed. MA-BBOB and AutoML no longer
+    depend on BLADE and the evaluation environment having the same pandas
+    version (AutoML's environment is built again once). ATLAS's embeddings
+    are the same with sentence-transformers 5 and 6.
+  - The multi-objective benchmarks need pymoo 0.6.2.1, which corrects the
+    Pareto front of WFG2. Its reference hypervolume was about 2% too small
+    and varied between runs. Their evaluation environments are built again
+    once.
+  - Building the documentation (the `docs` group) now needs Python 3.13, for
+    Sphinx 9.2 and a docutils without known security issues. BLADE itself
+    still supports Python 3.11.
 
 - **New style for code evolution graphs**, in `plot_code_evolution_graphs`,
   `plot_experiment_CEG`, `plotly_code_evolution` and the web app: curved links
@@ -42,7 +143,8 @@
   `iohblade.plots.CEG_STYLE = "classic"`, or choose it in the web app.
 
 - **Multi-objective benchmark:** the download of a DTLZ Pareto front by pymoo
-  is repeated when the server is overloaded, instead of failing the run.
+  is repeated when the server is overloaded, instead of failing the run (by
+  pymoo itself since 0.6.2.1).
 
 - **LLaMEA checks generated code before evaluating it, by default**
   (llamea 1.7). BLADE's `llamea` method now sets LLaMEA's new
@@ -60,7 +162,7 @@
     appear in the run's LLM log and cost. `static_check: null` turns the
     check off, e.g. to compare with or extend runs made before this change;
     `static_check: basic` only compiles the code.
-  - BLADE now needs `llamea[lint]>=1.7.1` (which installs ruff; 1.7.1
+  - The check needs `llamea[lint]>=1.7.1` (which installs ruff; 1.7.1
     passes the code to ruff as UTF-8, which 1.7.0 did not on Windows).
 
 - **Extend runs to a larger budget, and continue unfinished runs**
@@ -109,7 +211,29 @@
   own module globals. The allow-list of `prepare_namespace` is documented as
   what it is, a convenience and not a restriction.
 
+- **Photonics: clearer prompt, and bounds that work both ways**
+  ([#271](https://github.com/XAI-liacs/BLADE/pull/271)). Generated algorithms
+  often failed on the interface of `func` rather than on the optimisation.
+  `func.bounds` now also works as a sequence of `(lower, upper)` pairs, so
+  it can be passed to `scipy.optimize.minimize`, and the prompt describes
+  the interface of `func`. The Bragg hint names L-BFGS-B instead of BFGS.
+
 ### Fixes
+
+- **Fourier uncertainty: sign changes at a multiple root are found**
+  ([#288](https://github.com/XAI-liacs/BLADE/pull/288)). Rounding splits a
+  multiple root into several close ones, and the evaluator then missed the
+  sign change there and returned a smaller root. One candidate scored
+  0.1955, below the proven lower bound of about 0.2025; its true score is
+  1.529.
+- **An LLM reply without text no longer ends the run**
+  ([#277](https://github.com/XAI-liacs/BLADE/pull/277)). Reasoning models can
+  spend all their output tokens on reasoning and return no content.
+  `OpenAI_LLM` now returns an empty reply, which counts as a candidate
+  without code, and the run continues.
+- **Run properties are logged before the run starts**
+  ([#284](https://github.com/XAI-liacs/BLADE/pull/284)), so a run that fails
+  also has its configuration files.
 
 - **Code evolution graphs no longer hang on LaTeX in docstrings.**
   `iohblade.misc.ast.analyse_complexity` (used by
@@ -190,37 +314,6 @@ therefore differ from earlier versions.
   refuse other problems. The whole Pareto front is kept in
   `method.pareto_front`; the run's result is the front member with the best
   mean objective.
-- **Multi-objective benchmarks** (#257, phase 1). New problem
-  `multiobjective` and suites `mo_quick`, `mo_zdt`, `mo_dtlz` and `mo_wfg`:
-  the LLM designs a multi-objective optimiser (BBOB-style interface; `func`
-  returns the objective vector, also for a batch of points) for ZDT, DTLZ
-  and WFG functions from pymoo, with `budget_factor` × dimension
-  evaluations per run (2000, as for BBOB). BLADE records every evaluation and scores
-  the area under the normalised hypervolume curve over the budget (moocore;
-  reference point 1.1 after normalising with the known front's ideal and
-  nadir points; a COCO-style negative distance while no point reaches the
-  reference box). Feedback also reports the final hypervolume and IGD+.
-- **Multi-objective analysis** (#257, phase 2). Each evaluation run of the
-  multi-objective benchmarks now stores its hypervolume and IGD+ curves
-  over the budget and its final non-dominated front (normalised, at most
-  100 points). New module `iohblade.mo_analysis`: per-run data, a summary
-  table (mean ± std, best method, Mann-Whitney U), hypervolume / IGD+ over
-  the budget, Pareto fronts against the reference front (2D, 3D or parallel
-  coordinates), and attainment surfaces and EAF differences (moocore, 2
-  objectives). The web app shows them in a *Multi-objective analysis*
-  section.
-- **COCO bbob-biobj and iohinspector export** (#257, phase 3). The
-  `multiobjective` problem also takes COCO's bi-objective BBOB functions
-  (`bbob-biobj_f01_i01_d05`, functions 1-55, instances 1-10), normalised
-  with COCO's ideal and nadir points and scored on COCO's log scale: the
-  area under `-log10(gap) / 5`, for the gap to COCO's reference
-  hypervolume (1 at a gap of 1e-5); new suite `mo_bbob_biobj`: one problem per function (55),
-  each designing on instances 1-5 and testing on instances 6-10. `coco-experiment` is added to the evaluation environment
-  only when COCO functions are used. `mo_analysis.export_iohinspector`
-  re-runs the best solutions with every improving evaluation recorded
-  (`record_trajectory`) and writes an iohinspector dataset (format v1, one
-  column per objective). New optional dependency group `multiobjective`
-  (`coco-experiment`, `iohinspector`).
 
 - **Best-known values updated to current records** (December 2026). The
   AlphaEvolve maths problems still had AlphaEvolve's 2025 values; several

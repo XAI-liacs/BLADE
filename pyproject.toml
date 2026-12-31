@@ -8,14 +8,14 @@ readme = "README.md"
 license = "MIT"
 dependencies = [
     "numpy>=2,<3",
-    "pandas>=2.2.3,<3",
+    "pandas>=2.2.3,<4",
     "openai>=1.99.1,<4",
     "anthropic>=2.1.0,<3",
     "ollama>=0.5.3,<1",
     "jsonlines>=4.0.0,<5",
     "google-genai>=1,<4",
     "joblib>=1.4.2,<2",
-    "llamea[lint]>=1.7.1,<2",
+    "llamea[lint]>=1.8.0,<2",
     "mlflow>=3.1.0,<4",
     "python-constraint2>=2.2.3,<3",
     "xmltodict>=0.14.2,<2",
@@ -53,8 +53,12 @@ dev = [
     "pytest-mock>=3.14.0,<4",
     "ipykernel>=6.29.5,<8",
 ]
+# Needs Python 3.13 (see tool.uv.dependency-groups): only Sphinx 9.2 allows
+# docutils 0.23, which fixes the docutils security alerts, and it dropped
+# Python 3.11 and 3.12.
 docs = [
-    "sphinx>=9.0.4,<10",
+    "sphinx>=9.2.0,<10",
+    "docutils>=0.23.1",
     "sphinx-rtd-theme>=3.0.2,<4",
     "myst-parser>=5.2.0,<6",
     "nbsphinx>=0.9.6,<0.10",
@@ -63,7 +67,7 @@ docs = [
     "sphinxext-opengraph>=0.9.1,<0.14",
     "sphinx-copybutton>=0.5.2,<0.6",
     "sphinx-multiversion-scylla>=0.3.9,<0.4",
-    "sphinx-design>=0.6.1,<0.8",
+    "sphinx-design>=0.6.1,<0.9",
 ]
 methods = [
     "eoh",
@@ -80,13 +84,13 @@ methods = [
 atlas = [
     "kmedoids>=0.5.0,<1",
     "scikit-learn>=1.4.0,<2",
-    "sentence-transformers>=5.0.0,<6",
+    "sentence-transformers>=5.0.0,<7",
     "transformers>=5.25.0,<6",
 ]
 multiobjective = [
     "coco-experiment>=2.7.3,<3; python_version >= '3.12'",
     "coco-experiment>=2.7.3,<2.8.3; python_version < '3.12'",
-    "iohinspector>=0.3.0,<0.4",
+    "iohinspector>=0.3.0,<0.5",
 ]
 extraproblems = [
     "pymoosh==4.0.1",
@@ -106,7 +110,7 @@ trackio = [
 ]
 # xgboost for LLaMEA's feature_guided_mutation (optional since LLaMEA 1.5.1).
 feature-guidance = [
-    "llamea[feature-guidance]>=1.7.1,<2",
+    "llamea[feature-guidance]>=1.8.0,<2",
 ]
 # smac in BLADE's own environment, only needed to call iohblade.hpo.run_smac
 # directly: problems tune in their evaluation environments, which install
@@ -119,6 +123,9 @@ hpo = [
 default-groups = [
     "methods",
 ]
+
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
 
 [tool.uv.sources]
 eoh = { git = "https://github.com/nikivanstein/EoH", subdirectory = "eoh" , rev = "f0d21b2f2f62c452bac545fd7f68d3af50845321"}
