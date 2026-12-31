@@ -21,7 +21,12 @@ a method under another name (applied after the exclusions).
 
 Every view is computed per LLM (methods ranked against the other methods
 with the same LLM) and for all LLMs together (every LLM-method pair ranked
-against all others). LLM descriptions come from ``llms.json``.
+against all others). The overview (the home page) ranks the methods over
+all LLMs, problems and runs together: methods ranked within every (LLM,
+problem) pair, over the LLMs that ran all methods. *Compare LLMs* ranks the
+LLMs within every (method, problem) pair, for every set of two or more
+LLMs, on the methods all of them ran. LLM descriptions come from
+``llms.json``.
 
 Definitions (also stated on the page):
 
@@ -37,7 +42,8 @@ Definitions (also stated on the page):
   the best known value).
 * Best score@B: the best raw score within the first B evaluations.
 * 95% CI per problem: Student t over the seeds. Aggregated views: a
-  stratified bootstrap (seeds resampled within each problem).
+  stratified bootstrap (seeds resampled within each problem; in the
+  overview and the LLM comparison within each LLM, method and problem).
 * Rank: per problem, methods ranked by mean AUC@200 (1 = best, ties
   averaged), within one LLM or over all LLMs; Friedman test and Nemenyi
   critical difference over problems.
@@ -47,7 +53,9 @@ import argparse
 import ast
 import json
 import math
+import zlib
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -245,52 +253,226 @@ def aggregate(scope_problems, per_cell, runs_by_cell, methods):
     return {"methods": out, "friedman": friedman}
 
 
-def compare_llms(llms, scopes, per_cell, methods, llm_of) -> list[dict]:
-    """Each LLM after the first against the first, per method and scope.
+class CellBoot:
+    """Bootstrap means of each cell's seeds, drawn once per cell and metric.
 
-    Paired over the problems of the scope: mean AUC@200 of each LLM, the
-    mean difference (other - first), on how many problems the other LLM is
-    better, and the Wilcoxon signed-rank p-value of the differences.
+    Every aggregate over a set of cells averages these draws (a stratified
+    bootstrap: seeds resampled within each cell), so a cell's draws are the
+    same in every view and adding a method or an LLM never changes the
+    intervals of the others.
     """
-    out = []
-    ref = llms[0] if llms else None
-    for other in llms[1:]:
-        names = {m.split(" | ", 1)[1] for m in methods if llm_of[m] == ref}
-        names &= {m.split(" | ", 1)[1] for m in methods if llm_of[m] == other}
-        for scope, ps in scopes.items():
-            for name in sorted(names):
-                a_key, b_key = f"{ref} | {name}", f"{other} | {name}"
-                pairs = [
-                    (
-                        per_cell[(a_key, p)]["auc200"]["mean"],
-                        per_cell[(b_key, p)]["auc200"]["mean"],
+
+    def __init__(self, runs_by_cell):
+        self.runs_by_cell = runs_by_cell
+        self.cache = {}
+
+    def __call__(self, cell, key, b):
+        ck = (cell, key, b)
+        if ck not in self.cache:
+            v = np.array([r[key][b] for r in self.runs_by_cell[cell]])
+            seed = zlib.crc32(f"{cell[0]}||{cell[1]}||{key}{b}".encode())
+            rng = np.random.default_rng(seed)
+            idx = rng.integers(0, len(v), (N_BOOT, len(v)))
+            self.cache[ck] = (float(v.mean()), v[idx].mean(axis=1))
+        return self.cache[ck]
+
+
+def pooled(cells, runs_by_cell, boot) -> dict:
+    """Mean metrics over ``cells`` (each cell weighs the same), with CIs."""
+    res = {}
+    for key in ("auc", "norm_final"):
+        for b in BUDGETS:
+            draws = [boot(c, key, b) for c in cells]
+            point = float(np.mean([d[0] for d in draws]))
+            lo, hi = np.percentile(np.mean([d[1] for d in draws], axis=0), [2.5, 97.5])
+            res[f"{key}{b}"] = {"mean": point, "lo": float(lo), "hi": float(hi)}
+    runs = [r for c in cells for r in runs_by_cell[c]]
+    res["valid_rate"] = float(np.mean([r["valid_rate"] for r in runs]))
+    res["tokens_in"] = float(np.mean([r["tokens_in"] for r in runs]))
+    res["tokens_out"] = float(np.mean([r["tokens_out"] for r in runs]))
+    res["failed_runs"] = int(sum(r["failed"] for r in runs))
+    res["runs"] = len(runs)
+    return res
+
+
+def block_ranks(entries, blocks, value):
+    """Rank ``entries`` within every block on ``value(entry, block)``.
+
+    Returns the ranks (one list per entry, in block order), the Friedman
+    test with the Nemenyi critical difference (None for fewer than 3
+    entries or 2 blocks) and the number of blocks each entry wins (shared
+    first places count for every entry that shares them).
+    """
+    ranks = {e: [] for e in entries}
+    wins = {e: 0 for e in entries}
+    matrix = []
+    for blk in blocks:
+        vals = {e: value(e, blk) for e in entries}
+        r = rank_rows(vals)
+        for e in entries:
+            ranks[e].append(r[e])
+            wins[e] += r[e] == min(r.values())
+        matrix.append([vals[e] for e in entries])
+    k, n = len(entries), len(blocks)
+    friedman = None
+    if k >= 3 and n >= 2:
+        stat, pval = stats.friedmanchisquare(*np.array(matrix).T)
+        cd = nemenyi_q05(k) * math.sqrt(k * (k + 1) / (6 * n))
+        friedman = {"chi2": float(stat), "p": float(pval), "cd": cd, "k": k, "n": n}
+    return ranks, friedman, wins
+
+
+def complete(llm, name, problems, per_cell) -> bool:
+    return all((f"{llm} | {name}", p) in per_cell for p in problems)
+
+
+def overview(llms, scopes, types, per_cell, runs_by_cell, methods, boot):
+    """Methods over all LLMs, problems and runs, per scope.
+
+    A method is ranked when at least half of the LLMs ran it on every
+    problem of the scope; the LLMs that ran all of these methods are the
+    ones in the ranking (an LLM that ran only a few methods, such as an
+    ablation, is shown but not ranked). Every (LLM, problem) pair is one
+    block: methods are ranked within it on mean AUC@200, and the Friedman
+    test and Nemenyi critical difference run over the blocks.
+    """
+    names = list(dict.fromkeys(m.split(" | ", 1)[1] for m in methods))
+    out = {}
+    for scope, ps in scopes.items():
+        if not ps:
+            continue
+        ranked = [
+            n
+            for n in names
+            if 2 * sum(complete(l, n, ps, per_cell) for l in llms) >= len(llms)
+        ]
+        in_llms = [l for l in llms if all(complete(l, n, ps, per_cell) for n in ranked)]
+        if not ranked or not in_llms:
+            continue
+        blocks = [(l, p) for l in in_llms for p in ps]
+        ranks, friedman, wins = block_ranks(
+            ranked,
+            blocks,
+            lambda n, blk: per_cell[(f"{blk[0]} | {n}", blk[1])]["auc200"]["mean"],
+        )
+        rows = {}
+        for n in ranked:
+            cells = [(f"{l} | {n}", p) for l, p in blocks]
+            row = pooled(cells, runs_by_cell, boot)
+            row["avg_rank"] = float(np.mean(ranks[n]))
+            row["wins"] = wins[n]
+            row["rank_by_llm"] = {
+                l: float(np.mean([r for r, b in zip(ranks[n], blocks) if b[0] == l]))
+                for l in in_llms
+            }
+            row["rank_by_type"] = {
+                t: float(
+                    np.mean(
+                        [
+                            r
+                            for r, b in zip(ranks[n], blocks)
+                            if b[1] in scopes.get(t, [])
+                        ]
                     )
-                    for p in ps
-                    if (a_key, p) in per_cell and (b_key, p) in per_cell
+                )
+                for t in types
+                if scope == "all" and scopes.get(t)
+            }
+            row["auc200_by_llm"] = {
+                l: float(
+                    np.mean([per_cell[(f"{l} | {n}", p)]["auc200"]["mean"] for p in ps])
+                )
+                for l in llms
+                if complete(l, n, ps, per_cell)
+            }
+            row["auc200_by_problem"] = {
+                p: float(
+                    np.mean(
+                        [per_cell[(f"{l} | {n}", p)]["auc200"]["mean"] for l in in_llms]
+                    )
+                )
+                for p in ps
+            }
+            curves = [
+                np.mean([r["curve"] for r in runs_by_cell[c]], axis=0) for c in cells
+            ]
+            row["curve"] = np.mean(curves, axis=0).tolist()
+            rows[n] = row
+        out[scope] = {
+            "llms": in_llms,
+            "methods": ranked,
+            "blocks": len(blocks),
+            "rows": rows,
+            "friedman": friedman,
+        }
+    return out
+
+
+def compare_llms(llms, scopes, per_cell, runs_by_cell, methods, boot) -> dict:
+    """The LLMs against each other, for every set of two or more LLMs.
+
+    Per set and scope, the methods compared are those every LLM of the set
+    ran on every problem of the scope. Every (method, problem) pair is one
+    block: the LLMs are ranked within it on mean AUC@200 (Friedman test and
+    Nemenyi critical difference over the blocks), and every two LLMs are
+    compared paired over the blocks (mean difference, wins, Wilcoxon
+    signed-rank p-value).
+    """
+    names = list(dict.fromkeys(m.split(" | ", 1)[1] for m in methods))
+    out = {}
+    for size in range(2, len(llms) + 1):
+        for subset in combinations(llms, size):
+            res = {}
+            for scope, ps in scopes.items():
+                common = [
+                    n
+                    for n in names
+                    if all(complete(l, n, ps, per_cell) for l in subset)
                 ]
-                if not pairs or len(pairs) < len(ps):
+                if not ps or not common:
                     continue
-                a, b = np.array(pairs).T
-                d = b - a
-                pval = (
-                    float(stats.wilcoxon(b, a).pvalue)
-                    if len(d) >= 5 and np.any(d != 0)
-                    else None
-                )
-                out.append(
-                    {
-                        "ref": ref,
-                        "other": other,
-                        "method": name,
-                        "scope": scope,
-                        "ref_auc200": float(a.mean()),
-                        "other_auc200": float(b.mean()),
-                        "delta": float(d.mean()),
-                        "other_better": int((d > 0).sum()),
-                        "problems": len(d),
-                        "wilcoxon_p": pval,
-                    }
-                )
+                blocks = [(n, p) for n in common for p in ps]
+
+                def auc(l, blk):
+                    return per_cell[(f"{l} | {blk[0]}", blk[1])]["auc200"]["mean"]
+
+                ranks, friedman, wins = block_ranks(list(subset), blocks, auc)
+                rows = {}
+                for l in subset:
+                    cells = [(f"{l} | {n}", p) for n, p in blocks]
+                    row = pooled(cells, runs_by_cell, boot)
+                    row["avg_rank"] = float(np.mean(ranks[l]))
+                    row["wins"] = wins[l]
+                    rows[l] = row
+                pairs = []
+                for a, b in combinations(subset, 2):
+                    va = np.array([auc(a, blk) for blk in blocks])
+                    vb = np.array([auc(b, blk) for blk in blocks])
+                    d = va - vb
+                    pval = (
+                        float(stats.wilcoxon(va, vb).pvalue)
+                        if len(d) >= 5 and np.any(d != 0)
+                        else None
+                    )
+                    pairs.append(
+                        {
+                            "a": a,
+                            "b": b,
+                            "delta": float(d.mean()),
+                            "a_better": int((d > 0).sum()),
+                            "b_better": int((d < 0).sum()),
+                            "n": len(d),
+                            "wilcoxon_p": pval,
+                        }
+                    )
+                res[scope] = {
+                    "methods": common,
+                    "blocks": len(blocks),
+                    "rows": rows,
+                    "friedman": friedman,
+                    "pairs": pairs,
+                }
+            out["+".join(subset)] = res
     return out
 
 
@@ -442,7 +624,17 @@ def build(
         for view, ms in views.items()
     }
 
-    comparison = compare_llms(llms, scopes, per_cell, methods, llm_of)
+    boot = CellBoot(runs_by_cell)
+    over = overview(
+        llms, scopes, list(anchors["types"]), per_cell, runs_by_cell, methods, boot
+    )
+    comparison = compare_llms(llms, scopes, per_cell, runs_by_cell, methods, boot)
+    shown_runs = [r for runs in runs_by_cell.values() for r in runs]
+    totals = {
+        "runs": len(shown_runs),
+        "evaluations": int(sum(min(r["evaluations"], MAX_BUDGET) for r in shown_runs)),
+        "tokens": int(sum(r["tokens_in"] + r["tokens_out"] for r in shown_runs)),
+    }
 
     info_path = HERE / "methods.json"
     method_info = json.load(open(info_path)) if info_path.exists() else {}
@@ -465,7 +657,9 @@ def build(
         "scopes": scopes,
         "aggregates": aggregates,
         "cells": {f"{m}||{p}": c for (m, p), c in per_cell.items()},
+        "overview": over,
         "llm_comparison": comparison,
+        "totals": totals,
     }
     data = clean(data)
 
