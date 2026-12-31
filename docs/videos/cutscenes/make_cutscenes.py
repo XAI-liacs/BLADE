@@ -768,7 +768,7 @@ BENCHMARKS = [
         ["automl"],
         ["AutoML"],
         ["Design machine-learning pipelines", "for a tabular dataset."],
-        ["scored by test ROC AUC"],
+        ["scored by ROC AUC on validation data"],
         v_automl,
     ),
     (
@@ -789,10 +789,10 @@ BENCHMARKS = [
     ),
     (
         "multi-objective",
-        ["toy_multiobjective"],
+        ["multiobjective", "mo_zdt", "mo_dtlz", "mo_wfg", "mo_bbob_biobj"],
         ["Multi-objective"],
         ["Trade-offs instead of one score:", "a Pareto front."],
-        ["Pareto dominance in Fitness"],
+        ["ZDT · DTLZ · WFG · COCO bbob-biobj", "scored by hypervolume over time"],
         v_pareto,
     ),
 ]
@@ -870,6 +870,20 @@ def evolution(n=150, seed=8):
     return nodes
 
 
+# worst to best, in the order of BLADE's own graphs (iohblade.plots)
+CEG_COLOURS = ["#4b3fae", VIOLET, PINK, AMBER, MINT]
+
+
+def ceg_colour(t):
+    """Fitness colour of a node, for t in [0, 1]."""
+    u = min(max(t, 0), 1) * (len(CEG_COLOURS) - 1)
+    k = min(int(u), len(CEG_COLOURS) - 2)
+    c0, c1 = (
+        [int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in CEG_COLOURS[k : k + 2]
+    )
+    return "#" + "".join(f"{round(a + (b - a) * (u - k)):02x}" for a, b in zip(c0, c1))
+
+
 def ceg_frame():
     f = Frame()
     title(
@@ -892,6 +906,8 @@ def ceg_frame():
         (i for i, n in enumerate(nodes) if n["fit"] is not None),
         key=lambda i: nodes[i]["fit"],
     )
+    top = nodes[best]["fit"]
+    worst = min(n["fit"] for n in nodes if n["fit"] is not None)
     lineage, i = set(), best
     while i is not None:
         lineage.add(i)
@@ -925,21 +941,29 @@ def ceg_frame():
                 f'stroke="{MUTED}" stroke-width="2" opacity=".55"/>'
             )
         else:
-            f.glow_dot(x, y, r, colour_at(n["fit"]), 1)
+            f.glow_dot(x, y, r, ceg_colour((n["fit"] - worst) / (top - worst)), 1)
     bx, by = P(best)
     f.add(
         f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="22" fill="none" '
         f'stroke="#ffffff" stroke-width="3"/>'
     )
-    f.text(bx + 30, by - 20, "best algorithm", 24, weight=700)
+    # dark outline: the label crosses other nodes
+    f.add(
+        f'<text x="{bx + 30:.1f}" y="{by - 20:.1f}" font-family="{FONT}" '
+        f'font-size="24" font-weight="700" fill="#ffffff" stroke="#0b0d12" '
+        f'stroke-width="8" stroke-linejoin="round" paint-order="stroke">'
+        f"best algorithm</text>"
+    )
     # legend
     lx, ly = 1700, 330
     gid = uid("leg")
+    stops = "".join(
+        f'<stop offset="{k / (len(CEG_COLOURS) - 1)}" stop-color="{c}"/>'
+        for k, c in enumerate(CEG_COLOURS)
+    )
     f.add(
         f'<defs><linearGradient id="{gid}" x1="0" x2="0" y1="1" y2="0">'
-        f'<stop offset="0" stop-color="{VIOLET}"/><stop offset=".55" '
-        f'stop-color="{PINK}"/><stop offset="1" stop-color="{AMBER}"/>'
-        f"</linearGradient></defs>"
+        f"{stops}</linearGradient></defs>"
     )
     f.add(
         f'<rect x="{lx}" y="{ly}" width="22" height="300" rx="11" '
@@ -1253,9 +1277,7 @@ def methods_frame():
         f'fill="none" stroke="{MUTED}" stroke-width="2.5" '
         f'stroke-dasharray="12 10"/>'
     )
-    f.text(
-        x + cw / 2, y + chh / 2 + 14, "+ your own", 40, color=MUTED, anchor="middle"
-    )
+    f.text(x + cw / 2, y + chh / 2 + 14, "+ your own", 40, color=MUTED, anchor="middle")
     return f
 
 
@@ -1314,11 +1336,12 @@ def isolation_frame():
         [
             ("separate process", SOFT),
             ("own virtual environment", MINT),
+            ("no API keys, empty folder", VIOLET),
             ("time limit", AMBER),
             ("output and errors captured", PINK),
         ]
     ):
-        yy = by + 150 + k * 78
+        yy = by + 146 + k * 68
         f.add(
             f'<rect x="{bx + 40}" y="{yy - 40}" width="{bw - 80}" height="60" '
             f'rx="16" fill="{SURFACE}" stroke="{EDGE}" stroke-width="1.5"/>'
@@ -1432,12 +1455,15 @@ def llms_frame():
 YAML_EP2 = [
     ("experiment: {output_dir: results/compare, runs: 5}", MINT),
     ("llms:", SOFT),
-    ("  qwen: {provider: ollama, model: qwen2.5-coder}", AMBER),
-    ("  gemini: {provider: gemini, model: gemini-2.0-flash}", AMBER),
+    ("  qwen: {provider: ollama, model: 'qwen2.5-coder:14b'}", AMBER),
+    ("  gemini:", AMBER),
+    ("    provider: gemini", AMBER),
+    ("    model: gemini-2.0-flash", AMBER),
+    ("    api_key: ${env:GEMINI_API_KEY}", AMBER),
     ("methods:", SOFT),
-    ("  - {type: llamea, llm: [qwen, gemini]}", PINK),
-    ("  - {type: shinka_evolve, llm: qwen}", PINK),
-    ("  - {type: random_search, llm: qwen}", PINK),
+    ("  - {type: llamea, name: 'LLaMEA-{llm}', llm: [qwen, gemini]}", PINK),
+    ("  - {type: shinka_evolve, name: 'Shinka-{llm}', llm: qwen}", PINK),
+    ("  - {type: random_search, name: 'RS-{llm}', llm: qwen}", PINK),
     ("problems:", SOFT),
     ("  - {suite: bbob_groups, params: {dim: 5}}", "#e6e6f0"),
     ("  - {type: circle_packing}", "#e6e6f0"),
@@ -1466,7 +1492,7 @@ def yaml_terminal_frame():
         "Describe the experiment, validate it, check it, run it.",
         y=150,
     )
-    M.editor(f, 90, 300, 860, 600, title="experiment.yml", lines=YAML_EP2, size=25)
+    M.editor(f, 90, 300, 860, 600, title="experiment.yml", lines=YAML_EP2, size=21)
     M.editor(f, 1010, 300, 820, 600, title="terminal", lines=TERMINAL_EP2, size=24)
     f.add(
         f'<line x1="956" y1="600" x2="1002" y2="600" stroke="{MUTED}" '

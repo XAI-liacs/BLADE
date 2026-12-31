@@ -124,7 +124,7 @@
       const y = num(r, "y");
       s.show(s.in(840, y, 1290, y + 60), t + 0.4 + k * 0.25, 0.45, { dx: -30 });
     });
-    t += 1.8;
+    t += 0.8 + 0.25 * rows.length;
     s.grow(feed, t, 0.4);
     t += 0.5;
     s.tag("path").forEach((p, k) => {

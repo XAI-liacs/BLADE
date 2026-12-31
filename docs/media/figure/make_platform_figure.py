@@ -411,17 +411,19 @@ def build() -> str:
     rows = ["BBOB function groups · MA-BBOB",
             "AlphaEvolve mathematics (17 problems)",
             "Steiner · TSP · CVRP · graph colouring",
+            "Multi-objective: ZDT · DTLZ · WFG · bbob-biobj",
             "Photonics · AutoML · kernel tuning",
             "+ your own Problem class"]
     for k, line in enumerate(rows):
-        text(lx + 22, ty + 208 + k * 34, line, 16, INK if k < 4 else MUTED)
+        text(lx + 22, ty + 206 + k * 30, line, 16, INK if k < 5 else MUTED)
 
     # Methods.
     rect(rx, ty, sw, th, "violet", r=16)
     heading(rx + 22, ty + 40, "Methods", "violet", size=20)
     mini_tree(rx + sw - 175, ty + 26, 150, 120)
-    mchips = ["LLaMEA", "EoH", "ReEvo", "FunSearch", "ShinkaEvolve", "LHNS",
-              "MCTS-AHD", "MoEH", "Random search"]
+    mchips = ["LLaMEA", "EoH", "ReEvo", "HiFo-Prompt", "FunSearch",
+              "ShinkaEvolve", "ATLAS", "LHNS", "MCTS-AHD", "MoEH",
+              "Random search"]
     text(rx + 22, ty + 78, "LLM-driven algorithm", 16, INK)
     text(rx + 22, ty + 102, "design methods", 16, INK)
     end = chips(rx + 22, ty + 165, mchips, "violet", sw - 44, size=14)
@@ -502,7 +504,7 @@ def build() -> str:
     blocks = [(mini_convergence, "Convergence & test scores"),
               (mini_boxes, "Compare methods"),
               (mini_tree, "Code evolution"),
-              (mini_podium, "Leaderboard (coming)")]
+              (mini_podium, "Leaderboard")]
     yy = top + 84
     for fn, label in blocks:
         add(f'<rect x="{x0 + 20}" y="{yy}" width="{cols[4][1] - 40}" '
