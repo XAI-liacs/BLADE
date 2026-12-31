@@ -42,7 +42,7 @@ jobs:
         fetch-depth: 0
     - uses: actions/setup-python@v5
       with:
-        python-version: '3.11'
+        python-version: '3.13'  # the docs group needs it
     #----------------------------------------------
     #  -----  install & configure uv  -----
     #----------------------------------------------

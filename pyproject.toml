@@ -53,8 +53,12 @@ dev = [
     "pytest-mock>=3.14.0,<4",
     "ipykernel>=6.29.5,<8",
 ]
+# Needs Python 3.13 (see tool.uv.dependency-groups): only Sphinx 9.2 allows
+# docutils 0.23, which fixes the docutils security alerts, and it dropped
+# Python 3.11 and 3.12.
 docs = [
-    "sphinx>=9.0.4,<10",
+    "sphinx>=9.2.0,<10",
+    "docutils>=0.23.1",
     "sphinx-rtd-theme>=3.0.2,<4",
     "myst-parser>=5.2.0,<6",
     "nbsphinx>=0.9.6,<0.10",
@@ -119,6 +123,9 @@ hpo = [
 default-groups = [
     "methods",
 ]
+
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.13" }
 
 [tool.uv.sources]
 eoh = { git = "https://github.com/nikivanstein/EoH", subdirectory = "eoh" , rev = "f0d21b2f2f62c452bac545fd7f68d3af50845321"}
