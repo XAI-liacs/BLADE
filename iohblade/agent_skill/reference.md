@@ -210,13 +210,16 @@ the reply text) and `get_config()` (a list with one
 ```
 
 `prompt` is required; `number_of_parents` must not exceed `n_parents`.
+Without `operators`, LLaMEA (1.8) picks equally between refine, new and
+simplify prompts.
 
 ## LLaMEA variants
 
-`params: {variant: hpo | bo | mo | sage}` uses a ready-made LLaMEA
+`params: {variant: hpo | bo | mo | guide}` uses a ready-made LLaMEA
 configuration (llamea>=1.6.1): `hpo` = `HPO: true`, (5+5); `bo` = (4+16),
-crossover 0.6; `mo` = multi-objective, (5+10); `sage` =
-`feature_guided_mutation: true` (needs the `feature-guidance` group). Other `params` override the preset; BLADE still sets the prompts
+crossover 0.6; `mo` = multi-objective, (5+10); `guide`
+(formerly `sage`) = `feature_guided_mutation: true` (needs the
+`feature-guidance` group). Other `params` override the preset; BLADE still sets the prompts
 (from the problem), the budget and the direction. `bo` designs Bayesian
 optimisation algorithms and only runs on black-box optimisation problems
 (tagged `PrimaryCategories.BBO`, e.g. `bbob_sbox`, `ma_bbob`, `photonics`,

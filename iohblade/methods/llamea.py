@@ -370,7 +370,8 @@ class LLaMEA(Method):
                 default name, the name becomes e.g. ``"LLaMEA-BO"``.
             variant (str): A ready-made LLaMEA configuration from
                 ``llamea.variants``: ``"llamea"`` (default), ``"hpo"``,
-                ``"bo"`` or ``"sage"``. ``kwargs`` override the preset;
+                ``"bo"`` or ``"guide"`` (formerly ``"sage"``, still
+                accepted). ``kwargs`` override the preset;
                 BLADE always sets the prompts (from the problem), the budget
                 and the optimisation direction. ``"bo"`` only runs on
                 black-box optimisation problems (see
@@ -394,7 +395,7 @@ class LLaMEA(Method):
         Raises:
             ValueError: For an unknown variant.
             ImportError: When feature-guided mutation is requested (directly
-                or by ``variant="sage"``) and xgboost is not installed.
+                or by ``variant="guide"``) and xgboost is not installed.
         """
         self.variant, self._variant_cls = resolve_variant(variant)
         if self.variant != "llamea" and name == "LLaMEA":

@@ -1,5 +1,6 @@
 """Multi-objective benchmarks (pymoo ZDT/DTLZ/WFG), issue #257."""
 
+import io
 import math
 import types
 import urllib.error
@@ -518,23 +519,33 @@ def test_pareto_front_download_is_repeated(monkeypatch, tmp_path, code, attempts
     front = np.array([[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [0.5, 0.5, 2.5]])
     calls, delays = [], []
 
-    def urlretrieve(url, path):
+    def urlopen(url, timeout=None):
         calls.append(url)
         if len(calls) < 3:
             raise urllib.error.HTTPError(url, code, "Backend.max_conn", {}, None)
-        np.savetxt(path, front)
+        text = io.StringIO()
+        np.savetxt(text, front)
+        return io.BytesIO(text.getvalue().encode())
 
     empty_cache = remote.Remote("https://example.org/", str(tmp_path))
     monkeypatch.setattr(remote.Remote, "get_instance", lambda: empty_cache)
-    monkeypatch.setattr(urllib.request, "urlretrieve", urlretrieve)
-    monkeypatch.setattr(
-        mo_benchmark, "time", types.SimpleNamespace(sleep=delays.append)
-    )
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(remote, "time", types.SimpleNamespace(sleep=delays.append))
     if code == 404:
-        with pytest.raises(urllib.error.HTTPError):
+        with pytest.raises(OSError, match="could not download"):
             mo_benchmark.make_function({"name": "dtlz7", "n_obj": 3})
     else:
         _, reference = mo_benchmark.make_function({"name": "dtlz7", "n_obj": 3})
         assert np.allclose(reference.ideal, front.min(axis=0))
         assert delays == [1, 2]
     assert len(calls) == attempts
+
+
+def test_wfg2_reference_covers_the_whole_front():
+    """pymoo before 0.6.2.1 sampled the gaps of WFG2's front, so its
+    hypervolume was too small and varied between calls (0.749 to 0.756)."""
+    pytest.importorskip("pymoo")
+    from iohblade.benchmarks.multiobjective.mo_benchmark import make_function
+
+    _, reference = make_function({"name": "wfg2", "n_obj": 2, "n_var": 10})
+    assert reference.hypervolume == pytest.approx(0.7668, abs=5e-4)

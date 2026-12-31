@@ -342,7 +342,9 @@ YAML each operator is a mapping with the fields of ``llamea.Operator``:
 ``prompt`` is required; ``name`` (default ``mutation``), ``weight`` (default
 0.5) and ``number_of_parents`` (default 1) are optional. BLADE creates the
 ``Operator`` objects and checks the fields, the weights and that no operator
-needs more parents than ``n_parents``. In Python:
+needs more parents than ``n_parents``. Without ``operators``, LLaMEA picks
+with equal probability between *refine*, *new* (a different algorithm) and
+*simplify* (LLaMEA 1.8; earlier versions only used *refine*). In Python:
 
 .. code-block:: python
 
@@ -390,9 +392,10 @@ parameter in ``params`` overrides the preset:
    * - ``mo``
      - LLaMEA-MO: multi-objective, (5+10). Multi-objective problems only,
        see below.
-   * - ``sage``
-     - LLaMEA-SAGE: ``feature_guided_mutation: true`` (needs the
-       ``feature-guidance`` group).
+   * - ``guide``
+     - LLaMEA-GUIDE: ``feature_guided_mutation: true`` (needs the
+       ``feature-guidance`` group). Called LLaMEA-SAGE before LLaMEA 1.8;
+       ``variant: sage`` still works.
 
 * BLADE always sets the prompts (from the problem), the ``budget`` and the
   optimisation direction, so these parts of a preset do not apply.
