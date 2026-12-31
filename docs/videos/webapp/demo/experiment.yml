@@ -1,0 +1,24 @@
+# Demo results for recording the web app without an LLM: see ../README.md.
+version: 1
+
+experiment:
+  output_dir: results/scripted-demo
+  runs: 3
+  budget: 40
+  n_jobs: 3
+
+llms:
+  demo: {provider: custom, source: scripted_llm.py, class: ScriptedLLM}
+
+methods:
+  - type: llamea
+    name: LLaMEA
+    llm: demo
+    params: {n_parents: 4, n_offspring: 8, elitism: true}
+  - type: random_search
+    name: RandomSearch
+    llm: demo
+
+problems:
+  - suite: bbob_groups
+    params: {dim: 5, budget_factor: 200, groups: [1, 4], n_train: 2, n_test: 2}

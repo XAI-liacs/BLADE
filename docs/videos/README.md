@@ -30,6 +30,8 @@ Recording order: 1, 2, 6, 4, 3, 5, 7.
   terminal scenes.
 - Animated intro, outro and cutscenes as MP4: rendered from the stills with
   [`animate/`](animate/README.md).
+- Screen recordings of the web app (episode 6, and episode 1 scene 8) as
+  MP4: scripted with [`webapp/`](webapp/README.md).
 - 3 to 8 minutes per episode. Long-running steps (a real run) are recorded
   live and shown as a time-lapse with an on-screen note.
 
