@@ -672,7 +672,7 @@ function seriesChart(id, series, o) {
 }
 function wireSeriesChart(id) {
   const root = document.getElementById(id), series = CHARTS[id];
-  if (!root || !series) return;
+  if (!root || !series?.length) return;
   const svg = root.querySelector("svg"), tip = root.querySelector(".tooltip");
   const hit = root.querySelector(".hit"), xh = root.querySelector(".xhair");
   const n = series[0].y.length, { W, L, R } = LC;
