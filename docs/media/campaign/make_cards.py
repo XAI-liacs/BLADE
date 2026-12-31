@@ -1,4 +1,4 @@
-"""LinkedIn cards for the BLADE 1.3 campaign (issue #235).
+"""LinkedIn cards for the BLADE 1.4 campaign (issue #235).
 
 Seven dark portrait cards (1080x1350, 4:5, the largest image LinkedIn shows
 in the feed) in the banner's style. The post texts are in ``posts.md``.
@@ -119,27 +119,68 @@ def bullet(y, title, sub, color):
 
 
 # 1 Release -------------------------------------------------------------------
+GENERATIONS = [(5, "#7c5cff"), (16, "#ff7ab6"), (200, "#ffb547")]
+
+
+def pareto_plot(x: float, y: float, w: float, h: float) -> None:
+    """Populations of one NSGA-II run (pymoo) approaching the front of ZDT1."""
+    import numpy as np
+    from pymoo.algorithms.moo.nsga2 import NSGA2
+    from pymoo.optimize import minimize
+    from pymoo.problems import get_problem
+
+    problem = get_problem("zdt1", n_var=10)
+    result = minimize(problem, NSGA2(pop_size=40), ("n_gen", 200), seed=1,
+                      save_history=True)
+    top = 3.6
+
+    def pos(p):
+        return x + p[0] / 1.04 * w, y + h - p[1] / top * h
+
+    F.add(f'<path d="M{x} {y}V{y + h}H{x + w}" fill="none" stroke="#4a5063" '
+          'stroke-width="2" stroke-linecap="round"/>')
+    f1 = np.linspace(0, 1, 80)
+    front = [pos(p) for p in zip(f1, 1 - np.sqrt(f1))]
+    F.add('<path d="M' + "L".join(f"{a:.1f} {b:.1f}" for a, b in front)
+          + '" fill="none" stroke="#ffffff" stroke-width="2.5" '
+          'stroke-opacity=".75"/>')
+    for generation, color in GENERATIONS:
+        for p in result.history[generation - 1].pop.get("F"):
+            if p[1] <= top:
+                a, b = pos(p)
+                F.add(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="5.5" '
+                      f'fill="{color}" stroke="{F.BG}" stroke-width="1.2"/>')
+    F.text(x + w, y + h + 30, "objective 1", 17, F.MUTED, anchor="end")
+    F.add(f'<text transform="translate({x - 14} {y}) rotate(-90)" '
+          f'font-family="{F.FONT}" font-size="17" fill="{F.MUTED}" '
+          'text-anchor="end">objective 2</text>')
+
+
 def card_release() -> str:
     start()
     brand()
-    pill("v1.3.0 released")
-    y = headline(["Benchmark LLMs that", "design optimisation", "algorithms."], 70)
-    subline(y + 62, "BLADE 1.3 · a benchmark suite for LLM-driven algorithm "
+    pill("v1.4.0 released")
+    y = headline(["More methods.", "More objectives.",
+                  "Same fair comparison."], 74)
+    subline(y + 62, "BLADE 1.4 · a benchmark suite for LLM-driven algorithm "
             "design")
-    F.mini_tree(700, 600, 320, 480)
     items = [
-        ("YAML experiments", "init · validate · check · run", VIOLET),
-        ("Nine methods + your own", "LLaMEA, EoH, ReEvo, FunSearch, "
-         "ShinkaEvolve, ...", PINK),
-        ("Default benchmark suites", "BBOB groups, MA-BBOB, AlphaEvolve "
-         "maths, ...", AMBER),
-        ("Any LLM, hosted or local", "OpenAI, Claude, Gemini, Ollama, vLLM, ...",
+        ("Two new methods", "ATLAS and HiFo-Prompt, now 11 built in",
          VIOLET),
-        ("Built for coding agents", "iohblade skill", PINK),
-        ("Public leaderboard", "xai-liacs.github.io/BLADE/leaderboard", AMBER),
+        ("Multi-objective design", "ZDT, DTLZ, WFG and COCO bbob-biobj",
+         PINK),
+        ("Larger budget? Extend your runs", "iohblade run --extend", AMBER),
+        ("Generated code checked first", "LLaMEA repairs errors before "
+         "evaluation", VIOLET),
+        ("A bigger public leaderboard", "10 methods · 28 problems · "
+         "4 LLM setups", PINK),
     ]
     for k, (title, sub, color) in enumerate(items):
-        bullet(590 + k * 108, title, sub, color)
+        bullet(610 + k * 124, title, sub, color)
+    pareto_plot(690, 610, 326, 440)
+    F.text(690 + 163, 1118, "NSGA-II approaching the", 17, F.MUTED,
+           anchor="middle")
+    F.text(690 + 163, 1142, "Pareto front of ZDT1", 17, F.MUTED, anchor="middle")
     footer(1)
     return finish()
 
