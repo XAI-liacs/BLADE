@@ -31,7 +31,7 @@ methods, two problems and three seeds. Needs Playwright (with Chromium) and
 of differential evolution, which BLADE evaluates as usual.
 
 ```bash
-uv run iohblade run docs/videos/webapp/demo/experiment.yml  # about 30 min on 4 cores
+uv run iohblade run docs/videos/webapp/demo/experiment.yml  # about 15 min on 4 cores
 ```
 
 **These results say nothing about LLMs or about LLaMEA versus random
