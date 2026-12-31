@@ -161,8 +161,8 @@ to the circled best algorithm, and the dots pulse softly as it passes.")
 > three pulses leave the sandbox along the curved arrows, one into each
 > outcome box, mint first, then pink, then amber.
 
-**`methods`** (nine methods)
-> The nine boxes light up one after another, row by row, each with a soft
+**`methods`** (eleven methods)
+> The twelve boxes light up one after another, row by row, each with a soft
 > glow that fades again, like a roll call.
 
 **`llms`** (provider logos)

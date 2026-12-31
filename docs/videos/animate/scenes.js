@@ -184,13 +184,14 @@
   }
 
   function methods(s) {
-    header(s, 330);
-    s.tag("rect").forEach((r, k) => {
-      const x = num(r, "x"), y = num(r, "y");
-      s.show(s.in(x, y, x + 470, y + 150), 1 + 0.28 * k, 0.5, { s: 0.85 });
-      s.glow(r, 1.1 + 0.28 * k, 0.9);
+    header(s, 300);
+    const boxes = s.tag("rect");
+    boxes.forEach((r, k) => {
+      const x = num(r, "x"), y = num(r, "y"), own = k === boxes.length - 1;
+      const t = 1 + 0.28 * k + (own ? 0.4 : 0); // a pause before "+ your own"
+      s.show(s.in(x, y, x + num(r, "width"), y + num(r, "height")), t, 0.5, { s: 0.85 });
+      s.glow(r, t + 0.1, 0.9);
     });
-    s.show(s.text("+ your own"), 4.2, 0.7, { dy: 16 });
   }
 
   function llms(s) {

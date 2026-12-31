@@ -18,7 +18,7 @@ every scene.
 | `framework` | how BLADE works, five stages |
 | `framework-detailed` | the platform figure (`docs/media/blade-platform-dark.png`) |
 | `aad-loop` | task prompt → LLM writes code → population → scoring → selection → LLM mutation |
-| `methods` | the nine built-in methods |
+| `methods` | the eleven built-in methods, and a place for your own |
 | `isolation` | generated code → sandbox (process, environment, time limit) → score, error or timeout |
 | `llms` | hosted and local LLM providers, `provider: multi` |
 | `yaml-terminal` | the episode 2 experiment next to `validate`, `check` and `run` |

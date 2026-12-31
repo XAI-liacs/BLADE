@@ -1215,8 +1215,10 @@ METHODS = [
     ("LLaMEA", VIOLET),
     ("EoH", VIOLET),
     ("ReEvo", VIOLET),
+    ("HiFo-Prompt", VIOLET),
     ("FunSearch", PINK),
     ("ShinkaEvolve", PINK),
+    ("ATLAS", PINK),
     ("LHNS", AMBER),
     ("MCTS-AHD", AMBER),
     ("MoEH", AMBER),
@@ -1228,30 +1230,31 @@ def methods_frame():
     f = Frame()
     title(
         f,
-        "Nine methods, one harness",
+        "Eleven methods, one harness",
         "Built-in LLM-driven algorithm design methods, plus your own.",
-        y=200,
+        y=170,
         size=72,
     )
-    cw, chh, gap = 470, 150, 40
+    cw, chh, gap = 470, 140, 36
     x0 = (W - 3 * cw - 2 * gap) / 2
     for k, (name, color) in enumerate(METHODS):
         i, j = divmod(k, 3)
-        x, y = x0 + j * (cw + gap), 360 + i * (chh + gap)
+        x, y = x0 + j * (cw + gap), 310 + i * (chh + gap)
         f.add(
             f'<rect x="{x}" y="{y}" width="{cw}" height="{chh}" rx="28" '
             f'fill="{color}" fill-opacity=".08" stroke="{color}" '
             f'stroke-width="2.5"/>'
         )
         f.text(x + cw / 2, y + chh / 2 + 16, name, 46, weight=800, anchor="middle")
+    # the twelfth place is free
+    x, y = x0 + 2 * (cw + gap), 310 + 3 * (chh + gap)
+    f.add(
+        f'<rect x="{x}" y="{y}" width="{cw}" height="{chh}" rx="28" '
+        f'fill="none" stroke="{MUTED}" stroke-width="2.5" '
+        f'stroke-dasharray="12 10"/>'
+    )
     f.text(
-        W / 2,
-        980,
-        "+ your own Method class",
-        34,
-        color=MUTED,
-        anchor="middle",
-        family=MONO,
+        x + cw / 2, y + chh / 2 + 14, "+ your own", 40, color=MUTED, anchor="middle"
     )
     return f
 
