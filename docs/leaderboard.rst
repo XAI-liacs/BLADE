@@ -3,9 +3,11 @@ Leaderboard
 
 The BLADE leaderboard compares the built-in LLM-driven design methods on
 the ``default`` suite: 28 problems, the same budget and the same seeds for
-every method, with each LLM. The full, interactive leaderboard ranks the
-methods per LLM (or all LLM and method pairs together), compares the LLMs
-method by method, and has a page per problem (scores, convergence curves,
+every method, with each LLM. The full, interactive leaderboard opens with an
+overview of all LLMs, problems and runs together (ranking, critical
+difference diagram, average convergence), ranks the methods per LLM (or all
+LLM and method pairs together), compares all LLMs with each other (ranking,
+head to head, per method and per problem), and has a page per problem (scores, convergence curves,
 failed runs and the best algorithm found, with its lineage) and the complete
 configuration of every method.
 

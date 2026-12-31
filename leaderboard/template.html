@@ -24,8 +24,12 @@
   --code-bg: #f1f1ed;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
   --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
-  /* The two LLMs on the comparison tab (it shows no method hues). */
-  --llm-1: var(--s1); --llm-2: var(--s2);
+  --s9: #0b8fa3; --s10: #8d5a2b;
+  /* LLM hues (Compare LLMs and the overview's per-LLM marks; no method
+     hues there). Every pair checked for colour-vision deficiency. */
+  --llm-1: #2a78d6; --llm-2: #eb6834; --llm-3: #c43b7a; --llm-4: #8d5a2b;
+  /* Diverging pair of the head-to-head matrix, neutral midpoint. */
+  --div-pos: #0b8fa3; --div-neg: #6250d6;
   --seq-0: #f0f4fa; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec;
   --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #184f95; --seq-7: #0d366b;
   --hl-kw: #8a3ab9; --hl-str: #1d7a3e; --hl-num: #a9500d; --hl-com: #7c808a;
@@ -44,6 +48,9 @@
     --warn-edge: #a77a16; --bad: #ef7a7a; --code-bg: #151617;
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
     --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+    --s9: #1aa7bb; --s10: #c9a27a;
+    --llm-1: #3987e5; --llm-2: #d95926; --llm-3: #e87ba4; --llm-4: #e8c27a;
+    --div-pos: #1aa7bb; --div-neg: #9085e9;
     --seq-0: #1c2230; --seq-1: #15335c; --seq-2: #184f95; --seq-3: #1c5cab;
     --seq-4: #2a78d6; --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #cde2fb;
     --hl-kw: #d19af5; --hl-str: #7fd19b; --hl-num: #f2a86b; --hl-com: #8f8d86;
@@ -60,6 +67,9 @@
   --warn-edge: #a77a16; --bad: #ef7a7a; --code-bg: #151617;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  --s9: #1aa7bb; --s10: #c9a27a;
+  --llm-1: #3987e5; --llm-2: #d95926; --llm-3: #e87ba4; --llm-4: #e8c27a;
+  --div-pos: #1aa7bb; --div-neg: #9085e9;
   --seq-0: #1c2230; --seq-1: #15335c; --seq-2: #184f95; --seq-3: #1c5cab;
   --seq-4: #2a78d6; --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #cde2fb;
   --hl-kw: #d19af5; --hl-str: #7fd19b; --hl-num: #f2a86b; --hl-com: #8f8d86;
@@ -207,6 +217,42 @@ td.desc { text-align: left; white-space: normal; min-width: 30ch; color: var(--i
 .heat rect.cell { stroke: var(--surface); stroke-width: 2; cursor: pointer; }
 .heat rect.cell:hover { stroke: var(--ink); stroke-width: 1.5; }
 .heat text.v { font-size: 10px; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 12px; color: var(--ink-2); }
+.podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.podium .tile { border-top: 4px solid var(--c, var(--accent)); }
+.podium .tile .v { font-size: 24px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+a.card { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+a.card:hover { border-color: var(--accent); background: var(--accent-wash); }
+a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a.card .t { font-weight: 600; }
+a.card .d { font-size: 13px; color: var(--ink-2); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; align-items: start; }
+.two > div { display: grid; gap: 8px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button {
+  font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 99px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+}
+.chips button[aria-pressed="false"] { color: var(--muted); background: var(--bg); text-decoration: line-through; }
+.chips button[aria-pressed="false"] .dot { opacity: .35; }
+.chips button:disabled { cursor: not-allowed; }
+.chips .dot, .ldot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.ldot { margin-right: 8px; vertical-align: -1px; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
+td.rk { font-size: 12.5px; color: var(--ink-2); }
+td.best { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.heat text.h { fill: var(--ink-2); font-size: 11px; }
+.heat rect.mx { stroke: var(--surface); stroke-width: 2; }
+.picker[hidden], label.field[hidden] { display: none; }
+table.compact th, table.compact td { padding: 8px 7px; }
 footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
 footer .wrap { padding-block: 20px 32px; display: grid; gap: 6px; }
 a { color: var(--accent); }
@@ -244,7 +290,7 @@ a { color: var(--accent); }
 const DATA = /*__LEADERBOARD_DATA__*/null;
 
 const METHOD_ORDER = ["LLaMEA", "RandomSearch", "EoH", "ReEvo", "FunSearch",
-                      "LHNS-VNS", "MCTS-AHD", "ShinkaEvolve"];
+                      "LHNS-VNS", "MCTS-AHD", "ShinkaEvolve", "ATLAS", "HiFo-Prompt"];
 const PROBLEMS = Object.fromEntries(DATA.problems.map(p => [p.name, p]));
 // Methods per LLM in a fixed order: LLaMEA's variants first, then METHOD_ORDER.
 const methodPos = name => {
@@ -257,11 +303,13 @@ const METHODS = DATA.methods.slice().sort((a, b) =>
 const LLMS = DATA.llms;
 const LLM_LABEL = Object.fromEntries(LLMS.map(l => [l.key, l.label || l.key]));
 const LLM_INDEX = Object.fromEntries(LLMS.map((l, i) => [l.key, i]));
-const state = { llm: LLMS[0].key, cmpScope: "all", cmpOther: null, sort: { key: "avg_rank", dir: 1 }, hidden: new Set() };
+const state = { llm: LLMS[0].key, cmpScope: "all", cmpSet: new Set(LLMS.map(l => l.key)),
+  ovScope: "all", sort: { key: "avg_rank", dir: 1 }, ovSort: { key: "avg_rank", dir: 1 },
+  cmpSort: { key: "avg_rank", dir: 1 }, hidden: new Set() };
 const allView = () => state.llm === "all";
 
-// Hue = method; LLaMEA's variants share LLaMEA's hue (8 categorical hues
-// only, no generated 9th). Line style = variant and, when all LLMs are shown,
+// Hue = method; LLaMEA's variants share LLaMEA's hue (10 categorical hues,
+// one per method, in a fixed order). Line style = variant and, when all LLMs are shown,
 // the LLM: solid for the first LLM, dashed for the second; LLaMEA-HPO dotted
 // (dot-dash for the second LLM).
 const DASH = { base: ["", "7 4"], hpo: ["1.5 3", "1.5 3 7 3"] };
@@ -287,7 +335,7 @@ function colorOf(m) {
   if (method.startsWith("LLaMEA")) method = "LLaMEA";
   let i = METHOD_ORDER.indexOf(method);
   if (i < 0) i = METHOD_ORDER.length;
-  return `var(--s${(i % 8) + 1})`;
+  return `var(--s${(i % 10) + 1})`;
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const slug = name => "p-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -324,8 +372,10 @@ function renderChrome(r) {
     `<span><b>5</b> seeds × budget <b>${DATA.budgets.at(-1)}</b></span>`,
     `<span><b>${runs.toLocaleString("en")}</b> runs</span>`,
   ].join("");
-  const tabs = [["overview", "Overview"], ...Object.entries(DATA.types).map(([k, v]) => [`type-${k}`, v]),
+  const tabs = [["overview", "Overview"], ["all", "All problems"], ...Object.entries(DATA.types).map(([k, v]) => [`type-${k}`, v]),
     ...(LLMS.length > 1 ? [["llms", "Compare LLMs"]] : []), ["methods", "Methods"]];
+  // The LLM picker only applies to the per-LLM views and the problem pages.
+  document.getElementById("llm-select").closest("label").hidden = !(r.view === "agg" || r.view === "problem");
   const cur = r.view === "problem" ? null : r.id;
   document.getElementById("tabs").innerHTML = tabs.map(([id, name]) =>
     `<a href="#${id}"${id === cur ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("") +
@@ -363,8 +413,8 @@ function aggValue(r, key) {
   const v = r[key];
   return v && typeof v === "object" ? v.mean : v;
 }
-function ciBar(v, max) {
-  const w = 90, h = 12, x = t => Math.max(4, Math.min(w - 4, t / max * w));
+function ciBar(v, max, w = 90) {
+  const h = 12, x = t => Math.max(4, Math.min(w - 4, t / max * w));
   return `<svg class="ci-bar" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
     <line x1="0" x2="${w}" y1="6" y2="6" stroke="var(--rule)" stroke-width="2"/>
     <line x1="${x(v.lo)}" x2="${x(v.hi)}" y1="6" y2="6" stroke="var(--accent)" stroke-width="2"/>
@@ -377,7 +427,7 @@ function aggTable(scope) {
   rows.sort((a, b) => (aggValue(a.r, key) - aggValue(b.r, key)) * dir);
   const maxAuc = Math.max(1, ...rows.map(x => x.r.auc200.hi));
   const head = `<tr><th class="l">#</th><th class="l">Method</th>` + AGG_COLS.map(c =>
-    `<th><button type="button" data-sort="${c.key}" aria-sort="${key === c.key ? (dir === 1 ? "ascending" : "descending") : "none"}">${c.label}</button><span class="sub">${c.sub}</span></th>`).join("") + `</tr>`;
+    `<th><button type="button" data-table="agg" data-sort="${c.key}" aria-sort="${key === c.key ? (dir === 1 ? "ascending" : "descending") : "none"}">${c.label}</button><span class="sub">${c.sub}</span></th>`).join("") + `</tr>`;
   const body = rows.map(({ m, r }, i) => `<tr><td class="l">${i + 1}</td><td class="l">${methodLabel(m)}</td>` + AGG_COLS.map(c => {
     if (c.key === "avg_rank") return `<td class="num-strong">${r.avg_rank.toFixed(2)}</td>`;
     if (c.ci) {
@@ -397,76 +447,44 @@ function cdDiagram(scope) {
   const fr = agg.friedman;
   if (!fr) return "";
   const items = methodsShown().filter(m => agg.methods[m.key])
-    .map(m => ({ m, r: agg.methods[m.key].avg_rank })).sort((a, b) => a.r - b.r);
-  const k = fr.k, pad = allView() ? 250 : 170, W = 590 + 2 * pad, padL = pad, padR = pad, axisY = 46;
-  const x = r => padL + (r - 1) / (k - 1) * (W - padL - padR);
-  // Cliques: maximal runs of consecutive methods within the critical difference.
-  const cliques = [];
-  for (let i = 0; i < items.length; i++) {
-    let j = i;
-    while (j + 1 < items.length && items[j + 1].r - items[i].r <= fr.cd) j++;
-    if (j > i && !cliques.some(c => c[0] <= i && c[1] >= j)) cliques.push([i, j]);
-  }
-  const half = Math.ceil(items.length / 2);
-  const top = axisY + 20 + cliques.length * 9;
-  const rowY = i => top + (i < half ? i : items.length - 1 - i) * 22;
-  const H = top + half * 22;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Critical difference diagram of mean ranks">`;
-  s += `<line class="axis-line" x1="${x(1)}" x2="${x(k)}" y1="${axisY}" y2="${axisY}"/>`;
-  for (let r = 1; r <= k; r++) {
-    s += `<line class="axis-line" x1="${x(r)}" x2="${x(r)}" y1="${axisY - 5}" y2="${axisY}"/>` +
-      `<text x="${x(r)}" y="${axisY - 9}" text-anchor="middle">${r}</text>`;
-  }
-  s += `<line x1="${x(1)}" x2="${x(1 + fr.cd)}" y1="16" y2="16" stroke="var(--ink)" stroke-width="2"/>` +
-    `<text x="${(x(1) + x(1 + fr.cd)) / 2}" y="10" text-anchor="middle" style="fill:var(--ink)">CD = ${fr.cd.toFixed(2)}</text>`;
-  cliques.forEach(([i, j], c) => {
-    const y = axisY + 10 + c * 9;
-    s += `<line x1="${x(items[i].r) - 4}" x2="${x(items[j].r) + 4}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
-  });
-  items.forEach((it, i) => {
-    const y = rowY(i), left = i < half, xr = x(it.r);
-    const xe = left ? padL - 12 : W - padR + 12;
-    s += `<polyline points="${xr},${axisY} ${xr},${y} ${xe},${y}" fill="none" stroke="${colorOf(it.m)}" stroke-width="2"${dashOf(it.m)}/>`;
-    s += `<text x="${left ? xe - 6 : xe + 6}" y="${y + 4}" text-anchor="${left ? "end" : "start"}" style="fill:var(--ink)">${esc(nameOf(it.m))} <tspan style="fill:var(--muted)">${it.r.toFixed(2)}</tspan></text>`;
-  });
-  s += `</svg>`;
-  const p = fr.p < 1e-6 ? "p < 10⁻⁶" : `p = ${fr.p.toPrecision(2)}`;
-  return `<div class="chart">${s}</div><p class="lede small">Friedman test over ${fr.n} problems: χ² = ${fr.chi2.toFixed(1)}, ${p}. Methods joined by a bar do not differ significantly (Nemenyi test, α = 0.05).${fr.n < 10 ? " With this few problems the test has little power." : ""}</p>`;
+    .map(m => ({ label: nameOf(m), r: agg.methods[m.key].avg_rank, color: colorOf(m), dash: dashArray(m) }));
+  return `<div class="chart">${cdSvg(items, fr, allView() ? 250 : 170)}</div>${cdCaption(fr, "problems")}`;
 }
 
-function heatmap(problemNames) {
-  const ms = methodsShown();
-  const cellW = 30, cellH = 26, padL = allView() ? 210 : 120, padT = 150;
-  const W = padL + problemNames.length * cellW + 70, H = padT + ms.length * cellH + 6;
-  let s = `<svg class="heat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AUC at budget 200 per method and problem">`;
+// Heatmap of AUC@200 per row and problem. rows: [{label, color?, value(p),
+// failed(p), bold?(p)}]; by default the methods shown, from their cells.
+function heatmap(problemNames, rows) {
+  rows = rows || methodsShown().map(m => ({ label: nameOf(m), value: p => cell(m.key, p)?.auc200.mean, failed: p => cell(m.key, p)?.failed.length || 0 }));
+  const cellW = 30, cellH = 26, padL = Math.max(120, 44 + 6.6 * Math.max(...rows.map(r => r.label.length))), padT = 150;
+  const W = padL + problemNames.length * cellW + 70, H = padT + rows.length * cellH + 6;
+  let s = `<svg class="heat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AUC at budget 200 per row and problem">`;
   problemNames.forEach((p, j) => {
     const cx = padL + j * cellW + cellW / 2, rev = PROBLEMS[p].status === "under_review";
     s += `<text transform="translate(${cx + 3},${padT - 8}) rotate(-55)" style="fill:${rev ? "var(--muted)" : "var(--ink-2)"}">${esc(p)}${rev ? " †" : ""}</text>`;
   });
-  ms.forEach((m, i) => {
+  rows.forEach((r, i) => {
     const y = padT + i * cellH;
-    s += `<text x="${padL - 10}" y="${y + cellH / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(nameOf(m))}</text>`;
+    s += `<text x="${padL - 10}" y="${y + cellH / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(r.label)}</text>`;
+    if (r.color) s += `<circle cx="9" cy="${y + cellH / 2}" r="4.5" fill="${r.color}"/>`;
     problemNames.forEach((p, j) => {
-      const c = cell(m.key, p);
-      if (!c) return;
-      const v = c.auc200.mean, step = Math.max(0, Math.min(7, Math.floor(v * 8)));
-      const x = padL + j * cellW;
-      s += `<rect class="cell" tabindex="0" data-p="${esc(p)}" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="3" fill="var(--seq-${step})"><title>${esc(nameOf(m))} · ${esc(p)}: AUC@200 ${f3(v)}${c.failed.length ? ` · ${c.failed.length} failed run(s)` : ""}</title></rect>`;
-      s += `<text class="v" x="${x + cellW / 2}" y="${y + cellH / 2 + 3.5}" text-anchor="middle" style="fill:var(--si-${step});pointer-events:none">${Math.round(v * 100)}</text>`;
-      if (c.failed.length) s += `<circle cx="${x + cellW - 5}" cy="${y + 5}" r="3" fill="var(--bad)" stroke="var(--surface)" stroke-width="1" pointer-events="none"/>`;
+      const v = r.value(p);
+      if (!isNum(v)) return;
+      const step = stepOf(v), x = padL + j * cellW, nf = r.failed ? r.failed(p) : 0, bold = r.bold && r.bold(p);
+      s += `<rect class="cell" tabindex="0" data-p="${esc(p)}" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="3" fill="var(--seq-${step})"><title>${esc(r.label)} · ${esc(p)}: AUC@200 ${f3(v)}${nf ? ` · ${nf} failed run(s)` : ""}</title></rect>`;
+      s += `<text class="v" x="${x + cellW / 2}" y="${y + cellH / 2 + 3.5}" text-anchor="middle" style="fill:var(--si-${step});pointer-events:none${bold ? ";font-weight:700;text-decoration:underline" : ""}">${Math.round(v * 100)}</text>`;
+      if (nf) s += `<circle cx="${x + cellW - 5}" cy="${y + 5}" r="3" fill="var(--bad)" stroke="var(--surface)" stroke-width="1" pointer-events="none"/>`;
     });
   });
-  s += `</svg>`;
-  return s;
+  return s + `</svg>`;
 }
 
 function renderAggregate(scope) {
   const inScope = DATA.scopes[scope];
   const all = scope === "all" ? DATA.problems.map(p => p.name) : DATA.problems.filter(p => p.type === scope).map(p => p.name);
   const excluded = all.filter(p => !inScope.includes(p));
-  const title = scope === "all" ? "All problems" : DATA.types[scope];
+  const title = (scope === "all" ? "All problems" : DATA.types[scope]) + (allView() ? ", all LLMs" : ` with ${LLM_LABEL[state.llm]}`);
   const groups = [...new Set(all.map(p => PROBLEMS[p].group))];
-  let h = `<section class="block"><h2>${esc(title)}</h2>
+  let h = `<section class="block"><div class="eyebrow">Leaderboard per LLM</div><h2>${esc(title)}</h2>
     <p class="lede">${inScope.length} problems in the ranking${scope === "all" ? "" : " (" + esc(groups.join(", ")) + ")"}. Scores are normalized per problem with fixed anchors: <b>0</b> is the example solution in the problem's prompt, <b>1</b> a fixed reference value: AlphaEvolve's 2025 result for the AlphaEvolve problems (later work has improved some of these), otherwise a proven optimum or the best value known when the leaderboard was set up. Scores above 1 beat the reference. ${allView() ? "All LLMs: every LLM and method pair is ranked against all the others." : `Methods with ${esc(LLM_LABEL[state.llm])}, ranked against each other; choose another LLM, or all LLMs together, at the top.`} Select a column heading to sort.</p>`;
   if (excluded.length) h += `<div class="note"><b>Not in the ranking (evaluator under review):</b> ${excluded.map(p => `<a href="#${slug(p)}">${esc(p)}</a>`).join(", ")}. Their results are on the problem pages.</div>`;
   h += aggTable(scope) + `</section>`;
@@ -481,8 +499,8 @@ function definitions() {
   <div><dt>Normalized score</dt><dd>(f − example) / (reference − example), per problem, clipped below at 0. The reference is AlphaEvolve's 2025 result for the AlphaEvolve problems, otherwise a proven optimum or best known value. The anchors are fixed and listed on each problem page, so new entries never change existing scores.</dd></div>
   <div><dt>AUC@B</dt><dd>Mean of a run's best-so-far normalized score over evaluations 1…B. Failed evaluations never improve it, and it is 0 before the first valid solution. A run that ended early keeps its last value.</dd></div>
   <div><dt>Best@B</dt><dd>Best score within the first B evaluations: normalized in the aggregated views, in the problem's own units on the problem pages.</dd></div>
-  <div><dt>95% CI</dt><dd>Per problem: Student t over the 5 seeds. Aggregated: bootstrap (2000 resamples) of the seeds within each problem.</dd></div>
-  <div><dt>Mean rank</dt><dd>Methods ranked per problem on mean AUC@200, then averaged over problems. Friedman test with the Nemenyi critical difference (α = 0.05).</dd></div>
+  <div><dt>95% CI</dt><dd>Per problem: Student t over the 5 seeds. Aggregated: bootstrap (2000 resamples) of the seeds within each problem (and LLM).</dd></div>
+  <div><dt>Mean rank</dt><dd>Methods ranked on mean AUC@200 within each problem (per-LLM views) or each combination of LLM and problem (overview), then averaged. LLMs are ranked within each combination of method and problem. Friedman test with the Nemenyi critical difference (α = 0.05).</dd></div>
   <div><dt>Valid code, tokens</dt><dd>Share of evaluations without an error or timeout. Prompt and response tokens as reported by the LLM server, per run of 200 evaluations.</dd></div>
   </dl></section>`;
 }
@@ -504,79 +522,12 @@ function problemTable(p) {
 
 const LC = { W: 760, H: 330, L: 44, R: 16, T: 12, B: 36 };
 function lineChart(p) {
-  const ms = methodsShown().filter(m => cell(m.key, p));
-  const { W, H, L, R, T, B } = LC, n = DATA.budgets.at(-1);
-  let ymax = 1;
-  ms.forEach(m => { ymax = Math.max(ymax, ...cell(m.key, p).curve.q75); });
-  const step = ymax > 1.5 ? 0.5 : 0.25;
-  ymax = Math.ceil(ymax / step - 1e-9) * step;
-  const x = i => L + i / (n - 1) * (W - L - R);
-  const y = v => T + (1 - v / ymax) * (H - T - B);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Best-so-far normalized score per evaluation">`;
-  for (let v = 0; v <= ymax + 1e-9; v += step) {
-    s += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
-  }
-  [1, 50, 100, 150, 200].forEach(e => { s += `<text x="${x(e - 1)}" y="${H - B + 18}" text-anchor="middle">${e}</text>`; });
-  s += `<line class="axis-line" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
-  s += `<line x1="${x(99)}" x2="${x(99)}" y1="${T}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 4"/><text x="${x(99) + 5}" y="${T + 10}" style="fill:var(--muted)">budget 100</text>`;
-  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" style="fill:var(--muted)">evaluations</text>`;
-  const shown = ms.filter(m => !state.hidden.has(m.key));
-  shown.forEach(m => {
+  const series = methodsShown().filter(m => cell(m.key, p)).map(m => {
     const c = cell(m.key, p).curve;
-    const band = c.q75.map((v, i) => `${x(i)},${y(v)}`).join(" ") + " " + c.q25.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ");
-    s += `<polygon class="band" data-k="${esc(m.key)}" points="${band}" fill="${colorOf(m)}" opacity="0"/>`;
+    return { key: m.key, label: nameOf(m), color: colorOf(m), dash: dashArray(m), swatch: swatchBg(m), y: c.median, q25: c.q25, q75: c.q75 };
   });
-  shown.forEach(m => {
-    const c = cell(m.key, p).curve;
-    s += `<polyline class="line" data-k="${esc(m.key)}" points="${c.median.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${colorOf(m)}" stroke-width="2"${dashOf(m)} stroke-linejoin="round"/>`;
-  });
-  s += `<line class="xhair" x1="0" x2="0" y1="${T}" y2="${y(0)}" stroke="var(--axis)" visibility="hidden"/>`;
-  s += `<rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${y(0) - T}" fill="transparent"/></svg>`;
-  const legend = `<div class="legend" role="group" aria-label="Show or hide methods">` + ms.map(m =>
-    `<button type="button" data-k="${esc(m.key)}" aria-pressed="${!state.hidden.has(m.key)}"><span class="swatch" style="background:${swatchBg(m)};margin:0"></span>${esc(nameOf(m))}</button>`).join("") + `</div>`;
-  return `<div class="chart" id="conv">${legend}${s}<div class="tooltip" hidden></div></div>
-  <p class="lede small">Median best-so-far normalized score over the 5 seeds (0 = prompt example, 1 = reference value). Point at a line, or a legend entry, to see its interquartile range; select a legend entry to show or hide a method.</p>`;
-}
-
-function wireLineChart(p) {
-  const root = document.getElementById("conv");
-  if (!root) return;
-  const svg = root.querySelector("svg"), tip = root.querySelector(".tooltip");
-  const hit = root.querySelector(".hit"), xh = root.querySelector(".xhair");
-  const n = DATA.budgets.at(-1), { W, L, R } = LC;
-  const shown = methodsShown().filter(m => cell(m.key, p) && !state.hidden.has(m.key));
-  const bands = [...root.querySelectorAll("polygon.band")];
-  const showBand = k => bands.forEach(b => { b.style.opacity = b.dataset.k === k ? 0.18 : 0; });
-  root.querySelectorAll(".legend button").forEach(b => {
-    b.addEventListener("click", () => {
-      state.hidden.has(b.dataset.k) ? state.hidden.delete(b.dataset.k) : state.hidden.add(b.dataset.k);
-      render();
-    });
-    b.addEventListener("pointerenter", () => showBand(b.dataset.k));
-    b.addEventListener("pointerleave", () => showBand(null));
-  });
-  const lines = [...root.querySelectorAll("polyline.line")].map(l => ({
-    k: l.dataset.k, pts: l.getAttribute("points").split(" ").map(s => +s.split(",")[1]) }));
-  hit.addEventListener("pointermove", ev => {
-    const box = svg.getBoundingClientRect(), scale = W / box.width;
-    const vx = (ev.clientX - box.left) * scale, vy = (ev.clientY - box.top) * scale;
-    const i = Math.max(0, Math.min(n - 1, Math.round((vx - L) / (W - L - R) * (n - 1))));
-    const xv = L + i / (n - 1) * (W - L - R);
-    xh.setAttribute("x1", xv); xh.setAttribute("x2", xv); xh.setAttribute("visibility", "visible");
-    let near = null, bd = 30;
-    lines.forEach(l => { const d = Math.abs(l.pts[i] - vy); if (d < bd) { bd = d; near = l.k; } });
-    showBand(near);
-    const rows = shown.map(m => ({ m, v: cell(m.key, p).curve.median[i] })).sort((a, b) => b.v - a.v);
-    tip.innerHTML = `<div style="font-weight:600;margin-bottom:4px">Evaluation ${i + 1}</div>` + rows.map(r =>
-      `<div class="row"${r.m.key === near ? ' style="font-weight:600"' : ""}><span><span class="swatch" style="background:${swatchBg(r.m)}"></span>${esc(nameOf(r.m))}</span><span>${f3(r.v)}</span></div>`).join("");
-    tip.hidden = false;
-    const rb = root.getBoundingClientRect();
-    let left = ev.clientX - rb.left + 16;
-    if (left + tip.offsetWidth > rb.width - 8) left = ev.clientX - rb.left - tip.offsetWidth - 16;
-    tip.style.left = Math.max(8, left) + "px";
-    tip.style.top = Math.max(8, ev.clientY - rb.top - tip.offsetHeight / 2) + "px";
-  });
-  hit.addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); showBand(null); });
+  return seriesChart("conv", series, { aria: "Best-so-far normalized score per evaluation" }) +
+    `<p class="lede small">Median best-so-far normalized score over the 5 seeds (0 = prompt example, 1 = reference value). Point at a line, or a legend entry, to see its interquartile range; select a legend entry to show or hide a method.</p>`;
 }
 
 function highlight(code) {
@@ -636,17 +587,160 @@ function renderProblem(p, chosen) {
   return h;
 }
 
-/* ---------- LLM comparison view ---------- */
-// Each LLM after the first is compared with the first, per method, on the
-// problems of one scope. Colours: --llm-1 (first LLM) and --llm-2 (other).
-function cmpRows(scope, other) {
-  const ref = LLMS[0].key;
-  return DATA.llm_comparison.filter(r => r.scope === scope && r.ref === ref && r.other === other);
+/* ---------- shared chart pieces ---------- */
+const LLM_COLOR = k => `var(--llm-${(LLM_INDEX[k] % 4) + 1})`;
+const llmDot = k => `<i class="ldot" style="background:${LLM_COLOR(k)}"></i>`;
+const fRank = r => isNum(r) ? r.toFixed(2) : "–";
+const fP = v => !isNum(v) ? "–" : v < 1e-6 ? "< 10⁻⁶" : v < 1e-4 ? "< 0.0001" : v.toPrecision(2);
+const fD = v => isNum(v) ? (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3) : "–";
+const methodLink = name => `<span class="swatch" style="background:${colorOf(name)}"></span><a class="method" href="#method-${slug(name).slice(2)}" title="Configuration of ${esc(name)}">${esc(name)}</a>`;
+const llmLink = k => `${llmDot(k)}<a class="method" href="#all" data-llm="${esc(k)}" title="Leaderboard with ${esc(LLM_LABEL[k])}">${esc(LLM_LABEL[k])}</a>`;
+const CHARTS = {};
+
+// Critical difference diagram: items [{label, r, color, dash}] and the
+// Friedman result {k, n, cd, chi2, p}.
+function cdSvg(items, fr, pad) {
+  items = items.slice().sort((a, b) => a.r - b.r);
+  const k = fr.k, W = 590 + 2 * pad, padL = pad, padR = pad, axisY = 46;
+  const x = r => padL + (r - 1) / (k - 1) * (W - padL - padR);
+  const cliques = [];
+  for (let i = 0; i < items.length; i++) {
+    let j = i;
+    while (j + 1 < items.length && items[j + 1].r - items[i].r <= fr.cd) j++;
+    if (j > i && !cliques.some(c => c[0] <= i && c[1] >= j)) cliques.push([i, j]);
+  }
+  const half = Math.ceil(items.length / 2);
+  const top = axisY + 20 + cliques.length * 9;
+  const rowY = i => top + (i < half ? i : items.length - 1 - i) * 22;
+  const H = top + half * 22;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Critical difference diagram of mean ranks">`;
+  s += `<line class="axis-line" x1="${x(1)}" x2="${x(k)}" y1="${axisY}" y2="${axisY}"/>`;
+  for (let r = 1; r <= k; r++) {
+    s += `<line class="axis-line" x1="${x(r)}" x2="${x(r)}" y1="${axisY - 5}" y2="${axisY}"/>` +
+      `<text x="${x(r)}" y="${axisY - 9}" text-anchor="middle">${r}</text>`;
+  }
+  s += `<line x1="${x(1)}" x2="${x(1 + fr.cd)}" y1="16" y2="16" stroke="var(--ink)" stroke-width="2"/>` +
+    `<text x="${(x(1) + x(1 + fr.cd)) / 2}" y="10" text-anchor="middle" style="fill:var(--ink)">CD = ${fr.cd.toFixed(2)}</text>`;
+  cliques.forEach(([i, j], c) => {
+    const y = axisY + 10 + c * 9;
+    s += `<line x1="${x(items[i].r) - 4}" x2="${x(items[j].r) + 4}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+  });
+  items.forEach((it, i) => {
+    const y = rowY(i), left = i < half, xr = x(it.r);
+    const xe = left ? padL - 12 : W - padR + 12;
+    s += `<polyline points="${xr},${axisY} ${xr},${y} ${xe},${y}" fill="none" stroke="${it.color}" stroke-width="2"${it.dash ? ` stroke-dasharray="${it.dash}"` : ""}/>`;
+    s += `<text x="${left ? xe - 6 : xe + 6}" y="${y + 4}" text-anchor="${left ? "end" : "start"}" style="fill:var(--ink)">${esc(it.label)} <tspan style="fill:var(--muted)">${it.r.toFixed(2)}</tspan></text>`;
+  });
+  return s + `</svg>`;
 }
-function aggOf(llm, scope, method) {
-  return DATA.aggregates[llm][scope].methods?.[`${llm} | ${method}`];
+function cdCaption(fr, blocks) {
+  const p = fr.p < 1e-6 ? "p < 10⁻⁶" : `p = ${fr.p.toPrecision(2)}`;
+  return `<p class="lede small">Friedman test over ${fr.n} ${blocks}: χ² = ${fr.chi2.toFixed(1)}, ${p}. Entries joined by a bar do not differ significantly (Nemenyi test, α = 0.05).${fr.n < 10 ? " With this few blocks the test has little power." : ""}</p>`;
 }
-function dumbbell(rows, o) {
+
+// Line chart of series [{key, label, color, dash, y, q25?, q75?}].
+function seriesChart(id, series, o) {
+  CHARTS[id] = series;
+  const { W, H, L, R, T, B } = LC, n = series[0]?.y.length || DATA.budgets.at(-1);
+  let ymax = o.ymax ?? 1;
+  if (o.ymax === undefined) series.forEach(sr => { ymax = Math.max(ymax, ...(sr.q75 || sr.y)); });
+  const step = o.step ?? (ymax > 1.5 ? 0.5 : 0.25);
+  ymax = Math.ceil(ymax / step - 1e-9) * step;
+  const x = i => L + i / (n - 1) * (W - L - R);
+  const y = v => T + (1 - v / ymax) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">`;
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    s += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  }
+  [1, 50, 100, 150, 200].forEach(e => { s += `<text x="${x(e - 1)}" y="${H - B + 18}" text-anchor="middle">${e}</text>`; });
+  s += `<line class="axis-line" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<line x1="${x(99)}" x2="${x(99)}" y1="${T}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 4"/><text x="${x(99) + 5}" y="${T + 10}" style="fill:var(--muted)">budget 100</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" style="fill:var(--muted)">evaluations</text>`;
+  const shown = series.filter(sr => !state.hidden.has(sr.key));
+  shown.filter(sr => sr.q25).forEach(sr => {
+    const band = sr.q75.map((v, i) => `${x(i)},${y(v)}`).join(" ") + " " + sr.q25.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" ");
+    s += `<polygon class="band" data-k="${esc(sr.key)}" points="${band}" fill="${sr.color}" opacity="0"/>`;
+  });
+  shown.forEach(sr => {
+    s += `<polyline class="line" data-k="${esc(sr.key)}" points="${sr.y.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${sr.color}" stroke-width="2"${sr.dash ? ` stroke-dasharray="${sr.dash}"` : ""} stroke-linejoin="round"/>`;
+  });
+  s += `<line class="xhair" x1="0" x2="0" y1="${T}" y2="${y(0)}" stroke="var(--axis)" visibility="hidden"/>`;
+  s += `<rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${y(0) - T}" fill="transparent"/></svg>`;
+  const legend = `<div class="legend" role="group" aria-label="Show or hide lines">` + series.map(sr =>
+    `<button type="button" data-k="${esc(sr.key)}" aria-pressed="${!state.hidden.has(sr.key)}"><span class="swatch" style="background:${sr.swatch || sr.color};margin:0"></span>${esc(sr.label)}</button>`).join("") + `</div>`;
+  return `<div class="chart" id="${id}">${legend}${s}<div class="tooltip" hidden></div></div>`;
+}
+function wireSeriesChart(id) {
+  const root = document.getElementById(id), series = CHARTS[id];
+  if (!root || !series) return;
+  const svg = root.querySelector("svg"), tip = root.querySelector(".tooltip");
+  const hit = root.querySelector(".hit"), xh = root.querySelector(".xhair");
+  const n = series[0].y.length, { W, L, R } = LC;
+  const shown = series.filter(sr => !state.hidden.has(sr.key));
+  const bands = [...root.querySelectorAll("polygon.band")];
+  const showBand = k => bands.forEach(b => { b.style.opacity = b.dataset.k === k ? 0.18 : 0; });
+  root.querySelectorAll(".legend button").forEach(b => {
+    b.addEventListener("click", () => {
+      state.hidden.has(b.dataset.k) ? state.hidden.delete(b.dataset.k) : state.hidden.add(b.dataset.k);
+      render();
+    });
+    b.addEventListener("pointerenter", () => showBand(b.dataset.k));
+    b.addEventListener("pointerleave", () => showBand(null));
+  });
+  const lines = [...root.querySelectorAll("polyline.line")].map(l => ({
+    k: l.dataset.k, pts: l.getAttribute("points").split(" ").map(s => +s.split(",")[1]) }));
+  hit.addEventListener("pointermove", ev => {
+    const box = svg.getBoundingClientRect(), scale = W / box.width;
+    const vx = (ev.clientX - box.left) * scale, vy = (ev.clientY - box.top) * scale;
+    const i = Math.max(0, Math.min(n - 1, Math.round((vx - L) / (W - L - R) * (n - 1))));
+    const xv = L + i / (n - 1) * (W - L - R);
+    xh.setAttribute("x1", xv); xh.setAttribute("x2", xv); xh.setAttribute("visibility", "visible");
+    let near = null, bd = 30;
+    lines.forEach(l => { const d = Math.abs(l.pts[i] - vy); if (d < bd) { bd = d; near = l.k; } });
+    showBand(near);
+    const rows = shown.map(sr => ({ sr, v: sr.y[i] })).sort((a, b) => b.v - a.v);
+    tip.innerHTML = `<div style="font-weight:600;margin-bottom:4px">Evaluation ${i + 1}</div>` + rows.map(r =>
+      `<div class="row"${r.sr.key === near ? ' style="font-weight:600"' : ""}><span><span class="swatch" style="background:${r.sr.swatch || r.sr.color}"></span>${esc(r.sr.label)}</span><span>${f3(r.v)}</span></div>`).join("");
+    tip.hidden = false;
+    const rb = root.getBoundingClientRect();
+    let left = ev.clientX - rb.left + 16;
+    if (left + tip.offsetWidth > rb.width - 8) left = ev.clientX - rb.left - tip.offsetWidth - 16;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, ev.clientY - rb.top - tip.offsetHeight / 2) + "px";
+  });
+  hit.addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); showBand(null); });
+}
+
+// Small matrix of labelled cells: rows [{label, color?}], cols [{label}],
+// cell(i, j) -> {step (0..7 on the blue ramp) | fill, text, title} or null.
+function matrixSvg(rows, cols, cellFn, o = {}) {
+  const cw = o.cw || 74, ch = 28, padL = o.padL || 120, padT = o.padT || 40;
+  const W = padL + cols.length * cw + 4, H = padT + rows.length * ch + 4;
+  let s = `<svg class="heat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria || "")}">`;
+  cols.forEach((c, j) => {
+    const lines = String(c.label).split("\n");
+    lines.forEach((ln, li) => {
+      s += `<text class="h" x="${padL + j * cw + cw / 2}" y="${padT - 8 - (lines.length - 1 - li) * 13}" text-anchor="middle">${esc(ln)}</text>`;
+    });
+  });
+  rows.forEach((r, i) => {
+    const y = padT + i * ch;
+    s += `<text x="${padL - 10}" y="${y + ch / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(r.label)}</text>`;
+    if (r.color) s += `<circle cx="9" cy="${y + ch / 2}" r="4.5" fill="${r.color}"/>`;
+    cols.forEach((c, j) => {
+      const v = cellFn(i, j), x = padL + j * cw;
+      if (!v) { s += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle" style="fill:var(--muted)">–</text>`; return; }
+      const fill = v.fill || `var(--seq-${v.step})`, ink = v.fill ? "var(--ink)" : `var(--si-${v.step})`;
+      s += `<rect class="mx${v.p ? " cell" : ""}"${v.p ? ` tabindex="0" data-p="${esc(v.p)}"` : ""} x="${x}" y="${y}" width="${cw}" height="${ch}" rx="3" style="fill:${fill}"><title>${esc(v.title)}</title></rect>`;
+      s += `<text class="v" x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle" style="fill:${ink};pointer-events:none;font-size:11px${v.bold ? ";font-weight:600" : ""}">${esc(v.text)}</text>`;
+    });
+  });
+  return s + `</svg>`;
+}
+const stepOf = (v, lo = 0, hi = 1) => Math.max(0, Math.min(7, Math.floor((v - lo) / (hi - lo) * 8)));
+
+// Strip plot: rows [{label, color, dots: [{key, color, v, lo?, hi?, tip}]}].
+function stripPlot(rows, o) {
   const rowH = 30, padL = 120, padR = 16, top = 8, axisH = 28, W = 560;
   const H = top + rows.length * rowH + axisH;
   const [lo, hi] = o.domain, x = v => padL + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - padL - padR);
@@ -656,89 +750,216 @@ function dumbbell(rows, o) {
       `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${o.tick(t)}</text>`;
   }
   rows.forEach((r, i) => {
-    const y = top + i * rowH + rowH / 2, a = r.a, b = r.b;
-    s += `<g><title>${esc(r.method)}: ${esc(o.tip(a, b))}</title>`;
+    const y = top + i * rowH + rowH / 2, vs = r.dots.map(d => d.v).filter(isNum);
+    s += `<g><title>${esc(r.label)}: ${esc(r.dots.map(d => d.tip).join("; "))}</title>`;
     s += `<rect x="0" y="${y - rowH / 2}" width="${W}" height="${rowH}" fill="transparent"/>`;
-    s += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" style="fill:var(--ink)">${esc(r.method)}</text>`;
-    s += `<line x1="${x(o.v(a))}" x2="${x(o.v(b))}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="2"/>`;
-    [[a, "--llm-1", -4], [b, "--llm-2", 4]].forEach(([v, c, dy]) => {
-      if (o.ci) s += `<line x1="${x(v.auc200.lo)}" x2="${x(v.auc200.hi)}" y1="${y + dy}" y2="${y + dy}" stroke="var(${c})" stroke-width="1.5" opacity=".55"/>`;
-      s += `<circle cx="${x(o.v(v))}" cy="${y + dy}" r="5" fill="var(${c})" stroke="var(--surface)" stroke-width="2"/>`;
+    s += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" style="fill:var(--ink)">${esc(r.label)}</text>`;
+    if (vs.length > 1) s += `<line x1="${x(Math.min(...vs))}" x2="${x(Math.max(...vs))}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="2"/>`;
+    const nd = r.dots.length;
+    r.dots.forEach((d, j) => {
+      if (!isNum(d.v)) return;
+      const dy = nd > 1 ? (j - (nd - 1) / 2) * 4 : 0;
+      if (isNum(d.lo)) s += `<line x1="${x(d.lo)}" x2="${x(d.hi)}" y1="${y + dy}" y2="${y + dy}" stroke="${d.color}" stroke-width="1.5" opacity=".55"/>`;
+      s += `<circle cx="${x(d.v)}" cy="${y + dy}" r="5" fill="${d.color}" stroke="var(--surface)" stroke-width="2"/>`;
     });
     s += `</g>`;
   });
   return `<div class="chart">${s}</svg></div>`;
 }
-function deltaHeatmap(scope, other, methods) {
-  const ref = LLMS[0].key, probs = DATA.scopes[scope];
-  const cellW = 30, cellH = 26, padL = 120, padT = 150, full = 0.6;
-  const W = padL + probs.length * cellW + 70, H = padT + methods.length * cellH + 6;
-  let s = `<svg class="heat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AUC@200 of ${esc(LLM_LABEL[other])} minus ${esc(LLM_LABEL[ref])}, per method and problem">`;
-  probs.forEach((p, j) => {
-    s += `<text transform="translate(${padL + j * cellW + cellW / 2 + 3},${padT - 8}) rotate(-55)" style="fill:var(--ink-2)">${esc(p)}</text>`;
-  });
-  methods.forEach((m, i) => {
-    const y = padT + i * cellH;
-    s += `<text x="${padL - 10}" y="${y + cellH / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(m)}</text>`;
-    probs.forEach((p, j) => {
-      const a = cell(`${ref} | ${m}`, p), b = cell(`${other} | ${m}`, p);
-      if (!a || !b) return;
-      const d = b.auc200.mean - a.auc200.mean, t = Math.min(1, Math.abs(d) / full), x = padL + j * cellW;
-      const fill = `color-mix(in oklab, var(${d < 0 ? "--llm-1" : "--llm-2"}) ${Math.round(t * 100)}%, var(--surface))`;
-      const failed = b.failed.length + a.failed.length;
-      s += `<rect class="cell" tabindex="0" data-p="${esc(p)}" x="${x + 1}" y="${y + 1}" width="${cellW - 2}" height="${cellH - 2}" rx="3" style="fill:${fill}" stroke="var(--rule)" stroke-width=".5"><title>${esc(m)} · ${esc(p)}: ${esc(LLM_LABEL[ref])} ${f3(a.auc200.mean)}, ${esc(LLM_LABEL[other])} ${f3(b.auc200.mean)}, difference ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(3)}${failed ? ` · ${failed} failed run(s)` : ""}</title></rect>`;
-      s += `<text class="v" x="${x + cellW / 2}" y="${y + cellH / 2 + 3.5}" text-anchor="middle" style="fill:var(--ink);pointer-events:none">${Math.round(Math.abs(d) * 100) === 0 ? "0" : (d > 0 ? "+" : "−") + Math.round(Math.abs(d) * 100)}</text>`;
-      if (failed) s += `<circle cx="${x + cellW - 5}" cy="${y + 5}" r="3" fill="var(--bad)" stroke="var(--surface)" stroke-width="1" pointer-events="none"/>`;
-    });
-  });
-  return s + `</svg>`;
+
+/* ---------- overview (home) ---------- */
+const OV_COLS = [
+  { key: "avg_rank", label: "Mean rank", sub: "1 = best", dir: 1 },
+  { key: "wins", label: "Wins", sub: "1st places", dir: -1 },
+  { key: "auc200", label: "AUC@200", sub: "95% CI", dir: -1, ci: true, bar: true },
+  { key: "norm_final200", label: "Best@200", sub: "normalized", dir: -1, ci: true },
+  { key: "by_llm", label: "Mean rank per LLM" },
+  { key: "valid_rate", label: "Valid code", sub: "of evaluations", dir: -1 },
+  { key: "tokens", label: "Tokens / run", sub: "in + out", dir: 1 },
+  { key: "failed_runs", label: "Failed", sub: "runs", dir: 1 },
+];
+const SORT_COLS = { agg: () => AGG_COLS, ov: () => OV_COLS, cmp: () => CMP_COLS };
+function sortHead(table, cols, sort) {
+  return cols.map(c => c.dir === undefined ? (c.sub ? `<th>${c.label}<span class="sub">${c.sub}</span></th>` : "") :
+    `<th><button type="button" data-table="${table}" data-sort="${c.key}" aria-sort="${sort.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}">${c.label}</button><span class="sub">${c.sub}</span></th>`).join("");
 }
+function ciCell(v, bar, max) {
+  return `<td${bar ? ' class="num-strong"' : ""}>${f3(v.mean)}${bar ? ciBar(v, max, 54) : ""}<span class="sub">${f3(v.lo)}–${f3(v.hi)}</span></td>`;
+}
+function overviewTable(ov) {
+  const rows = ov.methods.map(n => ({ n, r: ov.rows[n] }));
+  const { key, dir } = state.ovSort;
+  rows.sort((a, b) => (aggValue(a.r, key) - aggValue(b.r, key)) * dir);
+  const maxAuc = Math.max(1, ...rows.map(x => x.r.auc200.hi));
+  const llmHead = ov.llms.map(l => `<th title="${esc(LLM_LABEL[l])}">${llmDot(l)}${esc(LLM_LABEL[l])}<span class="sub">rank</span></th>`).join("");
+  const head = `<tr><th class="l">#</th><th class="l">Method</th>` +
+    OV_COLS.map(c => c.key === "by_llm" ? llmHead : sortHead("ov", [c], state.ovSort)).join("") + `</tr>`;
+  const bestBy = Object.fromEntries(ov.llms.map(l => [l, Math.min(...rows.map(x => x.r.rank_by_llm[l]))]));
+  const body = rows.map(({ n, r }, i) => `<tr><td class="l">${i + 1}</td><td class="l">${methodLink(n)}</td>` + OV_COLS.map(c => {
+    if (c.key === "avg_rank") return `<td class="num-strong">${fRank(r.avg_rank)}</td>`;
+    if (c.key === "wins") return `<td>${r.wins}<span class="sub">of ${ov.blocks}</span></td>`;
+    if (c.ci) return ciCell(r[c.key], c.bar, maxAuc);
+    if (c.key === "by_llm") return ov.llms.map(l => `<td class="rk${r.rank_by_llm[l] === bestBy[l] ? " best" : ""}">${fRank(r.rank_by_llm[l])}</td>`).join("");
+    if (c.key === "valid_rate") return `<td>${fPct(r.valid_rate)}</td>`;
+    if (c.key === "tokens") return `<td>${fTok(r.tokens_in + r.tokens_out)}<span class="sub">${fTok(r.tokens_in)} + ${fTok(r.tokens_out)}</span></td>`;
+    if (c.key === "failed_runs") return `<td${r.failed_runs ? ' class="flag"' : ""}>${r.failed_runs} / ${r.runs}</td>`;
+    return `<td></td>`;
+  }).join("") + `</tr>`).join("");
+  return `<div class="scroll"><table class="compact"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+function scopeSeg(id, cur) {
+  const scopes = [["all", "All problems"], ...Object.entries(DATA.types).map(([k, v]) => [k, v.replace(/ \(.*\)$/, "")])];
+  return `<div class="seg" role="group" aria-label="Problems">${scopes.filter(([k]) => DATA.scopes[k]?.length).map(([k, v]) =>
+    `<button type="button" data-seg="${id}" data-v="${k}" aria-pressed="${k === cur}">${esc(v)}</button>`).join("")}</div>`;
+}
+function renderOverview() {
+  const scope = DATA.overview[state.ovScope] ? state.ovScope : "all";
+  const ov = DATA.overview[scope], ps = DATA.scopes[scope];
+  const t = DATA.totals, order = ov.methods.slice().sort((a, b) => ov.rows[a].avg_rank - ov.rows[b].avg_rank);
+  const notRanked = LLMS.map(l => l.key).filter(l => !ov.llms.includes(l));
+  const llmNames = ov.llms.map(l => esc(LLM_LABEL[l])).join(", ").replace(/, ([^,]*)$/, " and $1");
+  let h = `<section class="block"><div class="eyebrow">Overview</div><h2>How do LLM-driven algorithm design methods compare?</h2>
+    <p class="lede">${new Set(METHODS.map(m => m.method)).size} methods generate and improve optimisation algorithms with an LLM, on ${DATA.problems.length} problems from three families: continuous black-box optimisation (BBOB), AlphaEvolve's mathematical problems and combinatorial optimisation. Every method gets the same prompt, a budget of ${DATA.budgets.at(-1)} evaluated algorithms and 5 seeds per problem, with each LLM. Below, the results of all LLMs, problems and runs together; the other tabs show each LLM on its own, each problem family, and every single problem.</p>
+    <div class="tiles">
+      <div class="tile"><span class="k">Methods</span><span class="v">${new Set(METHODS.map(m => m.method)).size}</span><span class="d">incl. random search</span></div>
+      <div class="tile"><span class="k">LLMs</span><span class="v">${LLMS.length}</span><span class="d">open weights, local vLLM</span></div>
+      <div class="tile"><span class="k">Problems</span><span class="v">${DATA.problems.length}</span><span class="d">3 families</span></div>
+      <div class="tile"><span class="k">Runs</span><span class="v">${t.runs.toLocaleString("en")}</span><span class="d">5 seeds × budget ${DATA.budgets.at(-1)}</span></div>
+      <div class="tile"><span class="k">Algorithms evaluated</span><span class="v">${(t.evaluations / 1e3).toFixed(0)}k</span><span class="d">generated by the LLMs</span></div>
+      <div class="tile"><span class="k">LLM tokens</span><span class="v">${(t.tokens / 1e9).toFixed(1)}B</span><span class="d">prompt + response</span></div>
+    </div></section>`;
+  h += `<section class="block"><div class="best-head"><div><h2>Overall ranking</h2></div>${scopeSeg("ov", scope)}</div>
+    <p class="lede">Each method is ranked within every combination of LLM and problem (${ov.llms.length} LLMs × ${ps.length} problems = <b>${ov.blocks}</b> comparisons) on its mean AUC@200, the area under its best-so-far curve; the table averages these ranks. AUC and Best@200 are means of normalized scores (0 = the prompt's example, 1 = the reference value) over the same ${ov.blocks} combinations, with 95% bootstrap intervals. LLMs in the ranking: ${llmNames}.${notRanked.length ? ` ${notRanked.map(l => esc(LLM_LABEL[l])).join(", ")} ran only some of the methods and is not in this ranking; it is in <a href="#llms">Compare LLMs</a> and on its own <a href="#all" data-llm="${esc(notRanked[0])}">leaderboard</a>.` : ""} Select a column heading to sort.</p>`;
+  h += `<div class="podium">${order.slice(0, 3).map((n, i) => {
+    const r = ov.rows[n];
+    return `<div class="tile" style="--c:${colorOf(n)}"><span class="k">${["1st", "2nd", "3rd"][i]} · mean rank ${fRank(r.avg_rank)}</span><span class="v">${esc(n)}</span><span class="d">AUC@200 ${f3(r.auc200.mean)} · best in ${r.wins} of ${ov.blocks}</span></div>`;
+  }).join("")}</div>`;
+  h += overviewTable(ov) + `</section>`;
+  if (ov.friedman) {
+    h += `<section class="block"><h3>Mean rank and critical difference</h3>
+      <div class="chart">${cdSvg(ov.methods.map(n => ({ label: n, r: ov.rows[n].avg_rank, color: colorOf(n) })), ov.friedman, 170)}</div>
+      ${cdCaption(ov.friedman, "combinations of LLM and problem")}</section>`;
+  }
+  // Where each method is strong: mean rank per problem family, AUC per LLM.
+  const k = ov.methods.length;
+  const rowsM = order.map(n => ({ label: n, color: colorOf(n) }));
+  let two = `<section class="block"><div class="two">`;
+  if (scope === "all") {
+    const types = Object.keys(DATA.types).filter(tp => DATA.scopes[tp]?.length);
+    two += `<div><h3>Mean rank per problem family</h3><p class="lede small">Darker is better (1 = best of ${k}). Ranked within each LLM and problem, as above.</p><div class="scroll" style="padding:8px">` +
+      matrixSvg(rowsM, types.map(tp => ({ label: DATA.types[tp].replace(/ \(.*\)$/, "").replace(/ /, "\n") })), (i, j) => {
+        const r = ov.rows[order[i]].rank_by_type[types[j]];
+        return isNum(r) ? { step: stepOf(k - r, 0, k - 1 + 1e-9), text: r.toFixed(1), title: `${order[i]} · ${DATA.types[types[j]]}: mean rank ${r.toFixed(2)}` } : null;
+      }, { aria: "Mean rank per method and problem family", padT: 44 }) + `</div></div>`;
+  }
+  two += `<div><h3>AUC@200 per LLM</h3><p class="lede small">Mean over the ${ps.length} problems; darker is better.${notRanked.length ? " – : not run with this LLM." : ""}</p><div class="scroll" style="padding:8px">` +
+    matrixSvg(rowsM, LLMS.map(l => ({ label: LLM_LABEL[l.key].replace(/ (?=[^ ]*$)/, "\n") })), (i, j) => {
+      const v = ov.rows[order[i]].auc200_by_llm[LLMS[j].key];
+      return isNum(v) ? { step: stepOf(v), text: f3(v), title: `${order[i]} with ${LLM_LABEL[LLMS[j].key]}: AUC@200 ${f3(v)}` } : null;
+    }, { aria: "AUC@200 per method and LLM", padT: 44 }) + `</div></div>`;
+  h += two + `</div></section>`;
+  const series = order.map(n => ({ key: `ov|${n}`, label: n, color: colorOf(n), y: ov.rows[n].curve }));
+  h += `<section class="block"><h3>Average convergence</h3>${seriesChart("ovconv", series, { aria: "Mean best-so-far normalized score per evaluation" })}
+    <p class="lede small">Mean best-so-far normalized score over all ${ov.blocks} combinations of LLM and problem, after each evaluation. Point at the chart for the values; select a legend entry to show or hide a method.</p></section>`;
+  h += `<section class="block"><h3>AUC@200 per problem</h3><p class="lede small">Mean over the ${ov.llms.length} LLMs in the ranking, ×100; darker is better. Select a cell to open that problem.</p><div class="scroll" style="padding:8px">${heatmap(ps, order.map(n => ({ label: n, value: p => ov.rows[n].auc200_by_problem[p], failed: p => ov.llms.reduce((a, l) => a + (cell(`${l} | ${n}`, p)?.failed.length || 0), 0) })))}</div></section>`;
+  h += `<section class="block"><h3>Explore</h3><div class="cards">` +
+    LLMS.map(l => {
+      const a = DATA.aggregates[l.key]?.all?.methods || {};
+      const top = Object.entries(a).sort((x, y) => x[1].avg_rank - y[1].avg_rank)[0];
+      return `<a class="card" href="#all" data-llm="${esc(l.key)}"><span class="t">${llmDot(l.key)}Leaderboard with ${esc(LLM_LABEL[l.key])}</span><span class="d">${Object.keys(a).length} methods${top ? ` · best: ${esc(top[0].split(" | ")[1])} (mean rank ${top[1].avg_rank.toFixed(2)})` : ""}</span></a>`;
+    }).join("") +
+    (LLMS.length > 1 ? `<a class="card" href="#llms"><span class="t">Compare LLMs</span><span class="d">Which LLM works best, per method and problem</span></a>` : "") +
+    `<a class="card" href="#methods"><span class="t">Methods</span><span class="d">Every method's configuration as it ran</span></a></div></section>`;
+  h += definitions();
+  return h;
+}
+
+/* ---------- LLM comparison view ---------- */
+// All LLMs (or a chosen set of two or more) against each other, on the
+// methods every chosen LLM ran on every problem of the scope.
+const CMP_COLS = [
+  { key: "avg_rank", label: "Mean rank", sub: "per method and problem", dir: 1 },
+  { key: "wins", label: "Wins", sub: "best of the LLMs", dir: -1 },
+  { key: "auc200", label: "AUC@200", sub: "95% CI", dir: -1, ci: true, bar: true },
+  { key: "norm_final200", label: "Best@200", sub: "normalized", dir: -1, ci: true },
+  { key: "valid_rate", label: "Valid code", sub: "of evaluations", dir: -1 },
+  { key: "tokens", label: "Tokens / run", sub: "in + out", dir: 1 },
+  { key: "failed_runs", label: "Failed runs", sub: "ended early", dir: 1 },
+];
 function renderCompare() {
-  const ref = LLMS[0].key;
-  const others = LLMS.slice(1).map(l => l.key);
-  const other = others.includes(state.cmpOther) ? state.cmpOther : others[0];
-  const scopes = [["all", "All problems"], ...Object.entries(DATA.types)];
-  const scope = DATA.scopes[state.cmpScope] ? state.cmpScope : "all";
-  const A = esc(LLM_LABEL[ref]), B = esc(LLM_LABEL[other]);
-  const rows = cmpRows(scope, other).map(r => ({ ...r, a: aggOf(ref, scope, r.method), b: aggOf(other, scope, r.method) }))
-    .filter(r => r.a && r.b).sort((x, y) => y.ref_auc200 - x.ref_auc200);
-  const n = rows.length, lower = rows.filter(r => r.delta < 0).length;
-  const mean = k => rows.reduce((t, r) => t + r[k], 0) / Math.max(1, n);
-  const pmax = Math.max(...rows.map(r => r.wilcoxon_p ?? 1));
-  const deltas = rows.map(r => r.delta);
-  const fP = v => !isNum(v) ? "–" : v < 1e-4 ? "< 0.0001" : v.toPrecision(2);
-  const fD = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
-  let h = `<section class="block"><h2>Compare LLMs</h2>
-    <p class="lede">The same methods, problems, budget and seeds with ${A} and with ${B}. Each method is compared with itself across the two LLMs, paired over the ${DATA.scopes[scope].length} problems in the view. Set-up differences between the two experiments are listed in the <a href="#methods">Methods</a> tab.</p>
-    <div class="picker" style="margin-top:12px">
-      <label class="field" for="cmp-scope">Problems<select id="cmp-scope">${scopes.map(([k, v]) => `<option value="${k}"${k === scope ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-      ${others.length > 1 ? `<label class="field" for="cmp-other">Compared with ${A}<select id="cmp-other">${others.map(o => `<option value="${esc(o)}"${o === other ? " selected" : ""}>${esc(LLM_LABEL[o])}</option>`).join("")}</select></label>` : ""}
-    </div>`;
-  if (n) h += `<p class="lede" style="margin-top:12px"><b>${lower} of ${n}</b> methods score lower with ${B}. Mean AUC@200 over the methods: <b>${f3(mean("ref_auc200"))}</b> with ${A}, <b>${f3(mean("other_auc200"))}</b> with ${B}; per method the difference runs from ${fD(Math.min(...deltas))} to ${fD(Math.max(...deltas))}${n ? ` (Wilcoxon signed-rank over the problems, largest p = ${fP(pmax)})` : ""}.</p>`;
-  h += `</section>`;
-  const legend = `<div class="cmp-legend"><span><i class="dot" style="background:var(--llm-1)"></i>${A}</span><span><i class="dot" style="background:var(--llm-2)"></i>${B}</span></div>`;
-  h += `<section class="block"><div class="cmp-grid">
-    <div><h3>AUC@200</h3><p class="lede small">Mean over the problems, with the 95% bootstrap interval. Point at a row for the values.</p>${legend}
-      ${dumbbell(rows, { aria: `AUC@200 per method with ${LLM_LABEL[ref]} and ${LLM_LABEL[other]}`, domain: [Math.floor(Math.min(...rows.map(r => r.b.auc200.lo), ...rows.map(r => r.a.auc200.lo)) * 10) / 10, Math.ceil(Math.max(...rows.map(r => r.a.auc200.hi), ...rows.map(r => r.b.auc200.hi)) * 10) / 10], step: 0.1, tick: t => t.toFixed(1), ci: true,
-        v: r => r.auc200.mean, tip: (a, b) => `${LLM_LABEL[ref]} ${f3(a.auc200.mean)} [${f3(a.auc200.lo)}, ${f3(a.auc200.hi)}], ${LLM_LABEL[other]} ${f3(b.auc200.mean)} [${f3(b.auc200.lo)}, ${f3(b.auc200.hi)}]` })}</div>
-    <div><h3>Valid code</h3><p class="lede small">Share of evaluations without an error or timeout.</p>${legend}
-      ${dumbbell(rows, { aria: `Valid code per method with ${LLM_LABEL[ref]} and ${LLM_LABEL[other]}`, domain: [0, 1], step: 0.25, tick: t => Math.round(t * 100) + "%",
-        v: r => r.valid_rate, tip: (a, b) => `${LLM_LABEL[ref]} ${fPct(a.valid_rate)}, ${LLM_LABEL[other]} ${fPct(b.valid_rate)}` })}</div>
+  const sel = LLMS.map(l => l.key).filter(k => state.cmpSet.has(k));
+  const key = sel.join("+"), scope = DATA.scopes[state.cmpScope] ? state.cmpScope : "all";
+  const res = DATA.llm_comparison[key]?.[scope];
+  const ps = DATA.scopes[scope];
+  let h = `<section class="block"><div class="eyebrow">Compare LLMs</div><h2>Which LLM designs the best algorithms?</h2>
+    <p class="lede">The same methods, problems, budget and seeds with every LLM. The LLMs are ranked within every combination of method and problem on mean AUC@200, and compared head to head over the same combinations. An LLM is only compared on the methods every chosen LLM ran; choose which LLMs to include. Set-up differences between the LLMs' experiments are listed in the <a href="#methods">Methods</a> tab.</p>
+    <div class="best-head"><div class="chips" role="group" aria-label="LLMs to compare">${LLMS.map(l => {
+      const on = state.cmpSet.has(l.key), lock = on && sel.length <= 2;
+      return `<button type="button" data-cmp-llm="${esc(l.key)}" aria-pressed="${on}"${lock ? ' disabled title="At least two LLMs"' : ""}><i class="dot" style="background:${LLM_COLOR(l.key)}"></i>${esc(LLM_LABEL[l.key])}</button>`;
+    }).join("")}</div>${scopeSeg("cmp", scope)}</div>`;
+  if (!res) return h + `<p class="lede">These LLMs share no method on these problems.</p></section>`;
+  const names = res.methods, rows = sel.map(l => ({ l, r: res.rows[l] }));
+  const allNames = [...new Set(METHODS.filter(m => sel.includes(m.llm)).map(m => m.method))]
+    .filter(n => sel.some(l => (ps.every(p => cell(`${l} | ${n}`, p)))));
+  const limiting = sel.filter(l => allNames.some(n => !ps.every(p => cell(`${l} | ${n}`, p))));
+  h += `<p class="lede small">Compared on <b>${names.length}</b> method${names.length > 1 ? "s" : ""} × <b>${ps.length}</b> problems = ${res.blocks} combinations: ${names.map(esc).join(", ")}.${limiting.length && names.length < allNames.length ? ` ${limiting.map(l => esc(LLM_LABEL[l])).join(", ")} ran only these; leave ${limiting.length > 1 ? "them" : "it"} out to compare the others on more methods.` : ""}</p></section>`;
+  const { key: sk, dir } = state.cmpSort;
+  rows.sort((a, b) => (aggValue(a.r, sk) - aggValue(b.r, sk)) * dir);
+  const maxAuc = Math.max(1, ...rows.map(x => x.r.auc200.hi));
+  h += `<section class="block"><h3>Ranking of the LLMs</h3><div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">LLM</th>${sortHead("cmp", CMP_COLS, state.cmpSort)}</tr></thead><tbody>` +
+    rows.map(({ l, r }, i) => `<tr><td class="l">${i + 1}</td><td class="l">${llmLink(l)}</td>` + CMP_COLS.map(c => {
+      if (c.key === "avg_rank") return `<td class="num-strong">${fRank(r.avg_rank)}</td>`;
+      if (c.key === "wins") return `<td>${r.wins}<span class="sub">of ${res.blocks}</span></td>`;
+      if (c.ci) return ciCell(r[c.key], c.bar, maxAuc);
+      if (c.key === "valid_rate") return `<td>${fPct(r.valid_rate)}</td>`;
+      if (c.key === "tokens") return `<td>${fTok(r.tokens_in + r.tokens_out)}<span class="sub">${fTok(r.tokens_in)} + ${fTok(r.tokens_out)}</span></td>`;
+      if (c.key === "failed_runs") return `<td${r.failed_runs ? ' class="flag"' : ""}>${r.failed_runs} / ${r.runs}</td>`;
+      return `<td></td>`;
+    }).join("") + `</tr>`).join("") + `</tbody></table></div></section>`;
+  // Critical difference and head-to-head.
+  let two = "";
+  if (res.friedman) two += `<section class="block"><h3>Mean rank and critical difference</h3><div class="chart">${cdSvg(sel.map(l => ({ label: LLM_LABEL[l], r: res.rows[l].avg_rank, color: LLM_COLOR(l) })), res.friedman, 190)}</div>${cdCaption(res.friedman, "combinations of method and problem")}</section>`;
+  const pair = (a, b) => res.pairs.find(p => p.a === a && p.b === b) || (x => x && { a, b, delta: -x.delta, a_better: x.b_better, b_better: x.a_better, n: x.n, wilcoxon_p: x.wilcoxon_p })(res.pairs.find(p => p.a === b && p.b === a));
+  const full = Math.max(0.1, ...res.pairs.map(p => Math.abs(p.delta)));
+  two += `<section class="block"><h3>Head to head</h3><p class="lede small">Row LLM minus column LLM: mean difference in AUC@200, and the number of combinations each wins (row–column). Wilcoxon signed-rank p-value in the tooltip.</p>
+    <div class="cmp-legend"><span>column better</span><i class="ramp" style="background:linear-gradient(90deg, var(--div-neg), var(--surface), var(--div-pos))"></i><span>row better</span></div>
+    <div class="scroll" style="padding:8px">` + matrixSvg(sel.map(l => ({ label: LLM_LABEL[l], color: LLM_COLOR(l) })), sel.map(l => ({ label: LLM_LABEL[l].replace(/ (?=[^ ]*$)/, "\n") })), (i, j) => {
+      if (i === j) return null;
+      const p = pair(sel[i], sel[j]);
+      if (!p) return null;
+      const tt = Math.round(Math.min(1, Math.abs(p.delta) / full) * 70);
+      return { fill: `color-mix(in oklab, var(${p.delta >= 0 ? "--div-pos" : "--div-neg"}) ${tt}%, var(--surface))`, text: `${fD(p.delta)} · ${p.a_better}–${p.b_better}`,
+        bold: isNum(p.wilcoxon_p) && p.wilcoxon_p < 0.05,
+        title: `${LLM_LABEL[sel[i]]} vs ${LLM_LABEL[sel[j]]}: mean difference ${fD(p.delta)}, ${LLM_LABEL[sel[i]]} better on ${p.a_better} and ${LLM_LABEL[sel[j]]} on ${p.b_better} of ${p.n}; Wilcoxon p ${fP(p.wilcoxon_p)}` };
+    }, { aria: "Head-to-head comparison of the LLMs", cw: 150, padL: 170, padT: 44 }) + `</div><p class="lede small">Bold: significant at α = 0.05 (not corrected for multiple comparisons).</p></section>`;
+  h += two;
+  // Per method.
+  const perMethod = allNames.map(n => ({ n, a: Object.fromEntries(sel.map(l => [l, DATA.aggregates[l]?.[scope]?.methods?.[`${l} | ${n}`]])) }))
+    .map(x => ({ ...x, mean: (v => v.reduce((s, y) => s + y, 0) / Math.max(1, v.length))(sel.map(l => x.a[l]?.auc200.mean).filter(isNum)) }))
+    .sort((x, y) => y.mean - x.mean);
+  const legend = `<div class="cmp-legend">${sel.map(l => `<span><i class="dot" style="background:${LLM_COLOR(l)}"></i>${esc(LLM_LABEL[l])}</span>`).join("")}</div>`;
+  const lo = Math.floor(Math.min(...perMethod.flatMap(x => sel.map(l => x.a[l]?.auc200.lo).filter(isNum))) * 10) / 10;
+  const hi = Math.ceil(Math.max(...perMethod.flatMap(x => sel.map(l => x.a[l]?.auc200.hi).filter(isNum))) * 10) / 10;
+  h += `<section class="block"><div class="two">
+    <div><h3>AUC@200 per method</h3><p class="lede small">Mean over the ${ps.length} problems, with the 95% bootstrap interval. Point at a row for the values.</p>${legend}
+      ${stripPlot(perMethod.map(x => ({ label: x.n, dots: sel.map(l => ({ color: LLM_COLOR(l), v: x.a[l]?.auc200.mean, lo: x.a[l]?.auc200.lo, hi: x.a[l]?.auc200.hi, tip: `${LLM_LABEL[l]} ${x.a[l] ? f3(x.a[l].auc200.mean) : "not run"}` })) })),
+        { aria: "AUC@200 per method and LLM", domain: [Math.max(0, lo), Math.max(hi, lo + 0.2)], step: 0.1, tick: t => t.toFixed(1) })}</div>
+    <div><h3>Valid code per method</h3><p class="lede small">Share of evaluations without an error or timeout.</p>${legend}
+      ${stripPlot(perMethod.map(x => ({ label: x.n, dots: sel.map(l => ({ color: LLM_COLOR(l), v: x.a[l]?.valid_rate, tip: `${LLM_LABEL[l]} ${x.a[l] ? fPct(x.a[l].valid_rate) : "not run"}` })) })),
+        { aria: "Valid code per method and LLM", domain: [0, 1], step: 0.25, tick: t => Math.round(t * 100) + "%" })}</div>
   </div></section>`;
-  h += `<section class="block"><h3>Per method</h3><div class="scroll"><table><thead><tr><th class="l">Method</th>
-    <th>AUC@200<span class="sub">${A}</span></th><th>AUC@200<span class="sub">${B}</span></th><th>Difference<span class="sub">${B} − ${A}</span></th>
-    <th>${B} better<span class="sub">problems</span></th><th>Wilcoxon p<span class="sub">paired over problems</span></th>
-    <th>Valid code<span class="sub">${A}</span></th><th>Valid code<span class="sub">${B}</span></th>
-    <th>Tokens / run<span class="sub">${A}</span></th><th>Tokens / run<span class="sub">${B}</span></th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td class="l"><span class="swatch" style="background:${colorOf(r.method)}"></span><a class="method" href="#method-${slug(r.method).slice(2)}">${esc(r.method)}</a></td>
-      <td>${f3(r.ref_auc200)}</td><td>${f3(r.other_auc200)}</td><td class="num-strong">${fD(r.delta)}</td>
-      <td>${r.other_better} / ${r.problems}</td><td>${fP(r.wilcoxon_p)}</td>
-      <td>${fPct(r.a.valid_rate)}</td><td>${fPct(r.b.valid_rate)}</td>
-      <td>${fTok(r.a.tokens_in + r.a.tokens_out)}</td><td>${fTok(r.b.tokens_in + r.b.tokens_out)}</td></tr>`).join("") +
-    `</tbody></table></div></section>`;
-  h += `<section class="block"><h3>Difference per problem</h3><p class="lede small">AUC@200 with ${B} minus AUC@200 with ${A}, ×100. A red dot marks failed runs. Select a cell to open that problem.</p>
-    <div class="cmp-legend"><span>${A} better</span><i class="ramp"></i><span>${B} better</span><span class="small">(full colour at ±0.6)</span></div>
-    <div class="scroll" style="padding:8px;margin-top:8px">${deltaHeatmap(scope, other, rows.map(r => r.method))}</div></section>`;
+  h += `<section class="block"><h3>Per method</h3><p class="lede small">AUC@200, mean over the ${ps.length} problems; the best LLM per method is underlined. Below each value: valid code and tokens per run.</p><div class="scroll"><table><thead><tr><th class="l">Method</th>${sel.map(l => `<th>${llmDot(l)}${esc(LLM_LABEL[l])}<span class="sub">AUC@200</span></th>`).join("")}</tr></thead><tbody>` +
+    perMethod.map(x => {
+      const best = Math.max(...sel.map(l => x.a[l]?.auc200.mean).filter(isNum));
+      return `<tr><td class="l">${methodLink(x.n)}</td>` + sel.map(l => {
+        const v = x.a[l];
+        return v ? `<td class="${v.auc200.mean === best ? "best" : ""}">${f3(v.auc200.mean)}<span class="sub">${fPct(v.valid_rate)} · ${fTok(v.tokens_in + v.tokens_out)}</span></td>` : `<td><span style="color:var(--muted)">not run</span></td>`;
+      }).join("") + `</tr>`;
+    }).join("") + `</tbody></table></div></section>`;
+  // Per problem: mean AUC@200 over the compared methods.
+  const val = (l, p) => names.reduce((s, n) => s + cell(`${l} | ${n}`, p).auc200.mean, 0) / names.length;
+  h += `<section class="block"><h3>AUC@200 per problem</h3><p class="lede small">Mean over the ${names.length} compared method${names.length > 1 ? "s" : ""}, ×100; darker is better and the best LLM per problem is in bold. Select a cell to open that problem.</p>
+    <div class="scroll" style="padding:8px">${heatmap(ps, sel.map(l => ({ label: LLM_LABEL[l], color: LLM_COLOR(l), value: p => val(l, p), bold: p => val(l, p) === Math.max(...sel.map(o => val(o, p))), failed: p => names.reduce((a, n) => a + cell(`${l} | ${n}`, p).failed.length, 0) })))}</div></section>`;
   return h;
 }
 
@@ -786,7 +1007,8 @@ function route() {
   if (h === "methods" || h.startsWith("method-")) return { view: "methods", id: "methods", anchor: h };
   if (h === "llms" && LLMS.length > 1) return { view: "llms", id: "llms" };
   if (h.startsWith("type-") && DATA.types[h.slice(5)]) return { view: "agg", id: h, scope: h.slice(5) };
-  return { view: "agg", id: "overview", scope: "all" };
+  if (h === "all") return { view: "agg", id: "all", scope: "all" };
+  return { view: "overview", id: "overview" };
 }
 let chosenBest = null;
 function render() {
@@ -794,24 +1016,37 @@ function render() {
   renderChrome(r);
   const v = document.getElementById("view");
   v.innerHTML = r.view === "problem" ? renderProblem(r.problem, chosenBest)
-    : r.view === "methods" ? renderMethods() : r.view === "llms" ? renderCompare() : renderAggregate(r.scope);
+    : r.view === "methods" ? renderMethods() : r.view === "llms" ? renderCompare()
+    : r.view === "overview" ? renderOverview() : renderAggregate(r.scope);
   if (r.view === "methods" && r.anchor !== "methods") document.getElementById(r.anchor)?.scrollIntoView();
   v.querySelectorAll("th button[data-sort]").forEach(b => b.addEventListener("click", () => {
-    const col = AGG_COLS.find(c => c.key === b.dataset.sort);
-    state.sort = state.sort.key === col.key ? { key: col.key, dir: -state.sort.dir } : { key: col.key, dir: col.dir };
+    const t = b.dataset.table, sk = { agg: "sort", ov: "ovSort", cmp: "cmpSort" }[t];
+    const col = SORT_COLS[t]().find(c => c.key === b.dataset.sort);
+    state[sk] = state[sk].key === col.key ? { key: col.key, dir: -state[sk].dir } : { key: col.key, dir: col.dir };
     render();
+  }));
+  v.querySelectorAll("button[data-seg]").forEach(b => b.addEventListener("click", () => {
+    state[b.dataset.seg === "ov" ? "ovScope" : "cmpScope"] = b.dataset.v; render();
+  }));
+  v.querySelectorAll("button[data-cmp-llm]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.cmpLlm;
+    if (state.cmpSet.has(k)) { if (state.cmpSet.size > 2) state.cmpSet.delete(k); } else state.cmpSet.add(k);
+    render();
+  }));
+  // Links to a per-LLM leaderboard choose that LLM first.
+  v.querySelectorAll("a[data-llm]").forEach(a => a.addEventListener("click", () => {
+    state.llm = a.dataset.llm; chosenBest = null;
+    if (location.hash === "#all") { window.scrollTo(0, 0); render(); }
   }));
   v.querySelectorAll(".heat rect.cell").forEach(c => {
     const go = () => { location.hash = slug(c.dataset.p); };
     c.addEventListener("click", go);
     c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
-  v.querySelectorAll("#cmp-scope, #cmp-other").forEach(el => el.addEventListener("change", e => {
-    state[e.target.id === "cmp-scope" ? "cmpScope" : "cmpOther"] = e.target.value; render();
-  }));
   const bs = document.getElementById("best-select");
   if (bs) bs.addEventListener("change", e => { chosenBest = e.target.value; render(); });
-  if (r.view === "problem") wireLineChart(r.problem);
+  if (r.view === "problem") wireSeriesChart("conv");
+  if (r.view === "overview") wireSeriesChart("ovconv");
   const exp = DATA.experiments.map(e => `${e.folder} (started ${String(e.start).slice(0, 10)})`).join(", ");
   document.getElementById("foot").innerHTML = `<div>Data: ${esc(exp)}. Failed runs (ended early by the method) keep their best score so far.</div>
     <div><a href="https://github.com/XAI-liacs/BLADE">BLADE on GitHub</a> · <a href="https://xai-liacs.github.io/BLADE/">Documentation</a> · <a href="https://doi.org/10.5281/zenodo.25082696">Raw data (Zenodo)</a></div>`;

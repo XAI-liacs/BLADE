@@ -143,8 +143,10 @@ of the page.
 Run it on the `default` suite with budget 200 and seeds 0-4 (5 runs), add
 its results folder to the build command, and describe its configuration in
 `methods.json` (keyed by the method's name) or, for an LLM, in `llms.json`
-(keyed by the LLM's name in the experiment). The page ranks the methods per
-LLM; the *Compare LLMs* tab compares every LLM with the first one. The anchors are fixed: new
+(keyed by the LLM's name in the experiment). The overview ranks the methods
+over the LLMs that ran all of them, the other tabs rank them per LLM, and
+the *Compare LLMs* tab compares the LLMs on the methods they share. The
+anchors are fixed: new
 results never change existing normalized scores. A problem whose evaluator
 is in doubt can be given `status: under_review` in `anchors.yml`; it is
 then shown but left out of the aggregated views and ranks.
