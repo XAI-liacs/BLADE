@@ -113,10 +113,11 @@ Overview with run-time estimates: https://xai-liacs.github.io/BLADE/benchmarks.h
 
 ## 4 / 7 — Methods (`card-04-methods.png`)
 
-Nine methods. One fair harness.
+Eleven methods. One fair harness.
 
-LLaMEA, EoH, ReEvo, FunSearch, ShinkaEvolve, LHNS, MCTS-AHD, MoEH and
-random search all run inside BLADE, on the same terms:
+LLaMEA, EoH, ReEvo, FunSearch, ShinkaEvolve, LHNS, MCTS-AHD, MoEH,
+HiFo-Prompt, ATLAS and random search all run inside BLADE, on the same
+terms:
 
 ✅ the same number of evaluations per method
 ✅ the same LLM and the same problems
@@ -124,8 +125,9 @@ random search all run inside BLADE, on the same terms:
 
 FunSearch and ShinkaEvolve are reimplemented so they run with any LLM that
 BLADE supports, and in 1.3 we checked EoH, ReEvo, MCTS-AHD and LHNS
-against their reference implementations and fixed where they differed. Random search is in the list
-on purpose: every method should beat it.
+against their reference implementations and fixed where they differed.
+New in 1.4 are HiFo-Prompt and ATLAS, both ported from the authors' code.
+Random search is in the list on purpose: every method should beat it.
 
 See how they compare: https://xai-liacs.github.io/BLADE/leaderboard.html
 

@@ -6,7 +6,7 @@
 <text x="127" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" fill="#ffffff" font-weight="800" text-anchor="start" xml:space="preserve" >BLADE</text>
 <rect x="910.98" y="66" width="105.02" height="40" rx="20" fill="none" stroke="url(#accent)" stroke-width="2"/>
 <text x="963.49" y="93" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#ffffff" font-weight="600" text-anchor="middle" xml:space="preserve" >Methods</text>
-<text x="64" y="230.0" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="74" font-weight="800" fill="#ffffff" letter-spacing="-1">Nine methods.</text>
+<text x="64" y="230.0" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="74" font-weight="800" fill="#ffffff" letter-spacing="-1">Eleven methods.</text>
 <text x="64" y="315.1" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="74" font-weight="800" fill="url(#accent)" letter-spacing="-1">One fair harness.</text>
 <text x="64" y="377.1" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >Compare LLM-driven algorithm design methods on equal terms.</text>
 <line x1="830.0" y1="870.0" x2="912.7" y2="790.0" stroke="#ff7ab6" stroke-width="3" stroke-linecap="round"/>
@@ -36,24 +36,28 @@
 <circle cx="924.7" cy="470.0" r="5" fill="#7c5cff" stroke="#12151d" stroke-width="1.5"/>
 <circle cx="879.2" cy="470.0" r="7" fill="#ffb547" stroke="#12151d" stroke-width="1.5"/>
 <circle cx="952.0" cy="470.0" r="5" fill="#7c5cff" stroke="#12151d" stroke-width="1.5"/>
-<rect x="64" y="470" width="86.2" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="107.11" y="490" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >LLaMEA</text>
-<rect x="64" y="516" width="55.1" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="91.555" y="536" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >EoH</text>
-<rect x="64" y="562" width="75.8" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="101.925" y="582" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >ReEvo</text>
-<rect x="64" y="608" width="117.3" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="122.66499999999999" y="628" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >FunSearch</text>
-<rect x="64" y="654" width="148.4" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="138.22" y="674" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >ShinkaEvolve</text>
-<rect x="64" y="700" width="65.5" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="96.74" y="720" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >LHNS</text>
-<rect x="64" y="746" width="107.0" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="117.47999999999999" y="766" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >MCTS-AHD</text>
-<rect x="64" y="792" width="65.5" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="96.74" y="812" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >MoEH</text>
-<rect x="64" y="838" width="158.8" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
-<text x="143.405" y="858" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >Random search</text>
+<rect x="64" y="440" width="86.2" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="107.11" y="460" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >LLaMEA</text>
+<rect x="64" y="480" width="55.1" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="91.555" y="500" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >EoH</text>
+<rect x="64" y="520" width="75.8" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="101.925" y="540" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >ReEvo</text>
+<rect x="64" y="560" width="117.3" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="122.66499999999999" y="580" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >FunSearch</text>
+<rect x="64" y="600" width="148.4" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="138.22" y="620" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >ShinkaEvolve</text>
+<rect x="64" y="640" width="65.5" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="96.74" y="660" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >LHNS</text>
+<rect x="64" y="680" width="107.0" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="117.47999999999999" y="700" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >MCTS-AHD</text>
+<rect x="64" y="720" width="65.5" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="96.74" y="740" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >MoEH</text>
+<rect x="64" y="760" width="138.1" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="133.035" y="780" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >HiFo-Prompt</text>
+<rect x="64" y="800" width="75.8" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="101.925" y="820" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >ATLAS</text>
+<rect x="64" y="840" width="158.8" height="30" rx="15" fill="#12151d" stroke="#7c5cff" stroke-width="1.4"/>
+<text x="143.405" y="860" font-family="'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="17" fill="#b8a9ff" font-weight="500" text-anchor="middle" xml:space="preserve" >Random search</text>
 <circle cx="82" cy="941" r="8" fill="#7c5cff"/>
 <text x="108" y="950" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#ffffff" font-weight="700" text-anchor="start" xml:space="preserve" >Exactly the same budget</text>
 <text x="108" y="988" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#a3a8b5" font-weight="400" text-anchor="start" xml:space="preserve" >every method gets the same number of evaluations</text>

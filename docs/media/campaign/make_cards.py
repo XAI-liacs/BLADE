@@ -317,13 +317,13 @@ def card_methods() -> str:
     start()
     brand()
     pill("Methods")
-    y = headline(["Nine methods.", "One fair harness."], 74)
+    y = headline(["Eleven methods.", "One fair harness."], 74)
     subline(y + 62, "Compare LLM-driven algorithm design methods on equal terms.")
     F.mini_tree(640, 470, 380, 400)
     methods = ["LLaMEA", "EoH", "ReEvo", "FunSearch", "ShinkaEvolve", "LHNS",
-               "MCTS-AHD", "MoEH", "Random search"]
+               "MCTS-AHD", "MoEH", "HiFo-Prompt", "ATLAS", "Random search"]
     for k, name in enumerate(methods):
-        F.chip(PAD, 470 + k * 46, name, "violet", 17)
+        F.chip(PAD, 440 + k * 40, name, "violet", 17)
     rules = [
         ("Exactly the same budget", "every method gets the same number of "
          "evaluations"),
