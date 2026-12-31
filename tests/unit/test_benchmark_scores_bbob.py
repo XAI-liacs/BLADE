@@ -184,6 +184,15 @@ def test_sbox_default_training_and_test_instances_are_disjoint():
 # --------------------------------------------------------------------------
 
 
+def test_mabbob_pickle_does_not_depend_on_pandas():
+    """The evaluation environment has pandas 2.2.3 and no pyarrow, so it
+    cannot load data frames made by pandas 3."""
+    from iohblade.benchmarks.BBOB.mabbob import MA_BBOB
+
+    data = pickle.dumps(MA_BBOB())
+    assert b"pandas.core" not in data and b"pyarrow" not in data
+
+
 def test_mabbob_over_budget_scores_every_instance():
     from iohblade.benchmarks.BBOB.mabbob import MA_BBOB
 

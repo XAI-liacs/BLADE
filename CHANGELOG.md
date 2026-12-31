@@ -119,8 +119,10 @@ variables it reads must be listed in `eval_env_passthrough`.
     `LLaMEA-GUIDE`; set `name: LLaMEA-SAGE` to continue older runs.
   - pandas 3, sentence-transformers 6 and iohinspector 0.4 are now allowed.
     The code evolution graphs failed with pandas 3 when only some candidates
-    had a text such as an error; this is fixed. ATLAS's embeddings are the
-    same with sentence-transformers 5 and 6.
+    had a text such as an error; this is fixed. MA-BBOB and AutoML no longer
+    depend on BLADE and the evaluation environment having the same pandas
+    version (AutoML's environment is built again once). ATLAS's embeddings
+    are the same with sentence-transformers 5 and 6.
   - The multi-objective benchmarks need pymoo 0.6.2.1, which corrects the
     Pareto front of WFG2. Its reference hypervolume was about 2% too small
     and varied between runs. Their evaluation environments are built again

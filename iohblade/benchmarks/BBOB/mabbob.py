@@ -162,18 +162,17 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
 """)
 
         # Load data files (pandas imported here: importing this module should
-        # stay cheap for evaluations of other problems).
+        # stay cheap for evaluations of other problems). Kept as numpy arrays:
+        # the problem is pickled for its evaluation environment, whose older
+        # pandas cannot load the data frames of pandas 3.
         import pandas as pd
 
         base_path = os.path.dirname(__file__)
-        self.weights = pd.read_csv(
-            os.path.join(base_path, "mabbob", "weights.csv"), index_col=0
-        )
-        self.iids = pd.read_csv(
-            os.path.join(base_path, "mabbob", "iids.csv"), index_col=0
-        )
-        self.opt_locs = pd.read_csv(
-            os.path.join(base_path, "mabbob", "opt_locs.csv"), index_col=0
+        self.weights, self.iids, self.opt_locs = (
+            pd.read_csv(
+                os.path.join(base_path, "mabbob", f"{name}.csv"), index_col=0
+            ).to_numpy()
+            for name in ("weights", "iids", "opt_locs")
         )
 
     def get_prompt(self):
@@ -199,9 +198,9 @@ Give an excellent and novel heuristic algorithm to solve this task and also give
         """
         budget = self.budget_factor * dim
         f_new = ioh.problem.ManyAffine(
-            xopt=np.array(self.opt_locs.iloc[idx])[:dim],
-            weights=np.array(self.weights.iloc[idx]),
-            instances=np.array(self.iids.iloc[idx], dtype=int),
+            xopt=np.array(self.opt_locs[idx])[:dim],
+            weights=np.array(self.weights[idx]),
+            instances=np.array(self.iids[idx], dtype=int),
             n_variables=dim,
         )
         f_new.set_id(100)

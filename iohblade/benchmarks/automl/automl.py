@@ -332,7 +332,9 @@ class AutoML(Problem):
 
         if dependencies is None:
             dependencies = [
-                "pandas>=2",
+                # The pickled problem holds a data frame; pandas 2 cannot load
+                # one made by pandas 3 (the other way round works).
+                "pandas>=3",
                 "scipy>=1.10",
                 "scikit-learn>=1.4",
                 # The pickled problem holds the OpenML task (and imports
