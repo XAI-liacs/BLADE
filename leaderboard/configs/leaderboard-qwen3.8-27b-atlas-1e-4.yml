@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../examples/configs/experiment.schema.json
+# BLADE leaderboard, Qwen3.8-27B (thinking off): ATLAS-small (#291) on
+# the 5 BBOB groups and the 11 AlphaEvolve problems with scores of order 1 (16 problems),
+# budget 200, seeds 0-4. LLM settings as in leaderboard.yml.
+#
+# ATLAS-small: initial_archive_size 20 (8 CREATE + 12 DIVERGE) instead of the
+# paper's 50, which is meant for 500 evaluations. ATLAS's
+# deduplication_obj_val_threshold (fitness difference that counts as equal,
+# default 0.01) is absolute, so the 28 problems are split into four configs
+# by scale (leaderboard-qwen3.8-27b-atlas-*.yml). The value was fixed before
+# any run: 0.1% of the smaller of |reference| and |reference - example|
+# (anchors.yml), rounded down to a power of ten and shared within a group.
+# The embedding model runs on the CPU (embedding_device: cpu): GPU 0 is
+# nearly full with vLLM, and four processes each load the model.
+# Here: 0.0001. The problems are those of the `default` suite, built from the
+# same factories with the same arguments.
+#
+#   leaderboard/scripts/run_full.sh leaderboard/configs/leaderboard-qwen3.8-27b-atlas-1e-4.yml
+version: 1
+
+experiment:
+  name: blade-leaderboard-qwen3.8-27b-atlas-1e-4
+  output_dir: ../results/leaderboard-qwen3.8-27b-atlas-1e-4
+  runs: 5
+  budget: 200
+  n_jobs: 140
+  log_level: INFO
+
+llms:
+  qwen3.8-27b:
+    provider: openai
+    model: qwen3.8-27b
+    params:
+      base_url: "http://localhost:8435/v1"
+      temperature: 1.0
+      timeout: 1800
+      extra_body:
+        max_tokens: 16384
+        chat_template_kwargs: {enable_thinking: false}
+
+methods:
+  - type: atlas
+    name: "ATLAS-small"
+    llm: qwen3.8-27b
+    params:
+      initial_archive_size: 20
+      deduplication_obj_val_threshold: 0.0001
+      embedding_device: cpu
+
+problems:
+  - {suite: bbob_groups, params: {dim: 10, budget_factor: 2000}}
+  - {suite: auto_correlation, params: {eval_timeout: 600}}
+  - {suite: erdos_min_overlap, params: {eval_timeout: 600}}
+  - {suite: uncertainty_inequality, params: {eval_timeout: 600}}
+  - {suite: hexagon_packing, params: {eval_timeout: 600}}
+  - {suite: rectangle_packing, params: {eval_timeout: 600}}
+  - {suite: unit_square_packing, params: {eval_timeout: 600}}
+  - {suite: sum_vs_difference, params: {eval_timeout: 600}}

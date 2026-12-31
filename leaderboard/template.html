@@ -356,7 +356,6 @@ const AGG_COLS = [
   { key: "norm_final200", label: "Best@200", sub: "normalized", dir: -1, ci: true },
   { key: "valid_rate", label: "Valid code", sub: "of evaluations", dir: -1 },
   { key: "tokens", label: "Tokens / run", sub: "in + out", dir: 1 },
-  { key: "auc200_per_mtok", label: "AUC / M tokens", sub: "AUC@200 per 10⁶", dir: -1 },
   { key: "failed_runs", label: "Failed runs", sub: "ended early", dir: 1 },
 ];
 function aggValue(r, key) {
@@ -387,7 +386,6 @@ function aggTable(scope) {
     }
     if (c.key === "valid_rate") return `<td>${fPct(r.valid_rate)}</td>`;
     if (c.key === "tokens") return `<td>${fTok(r.tokens_in + r.tokens_out)}<span class="sub">${fTok(r.tokens_in)} + ${fTok(r.tokens_out)}</span></td>`;
-    if (c.key === "auc200_per_mtok") return `<td>${isNum(r.auc200_per_mtok) ? r.auc200_per_mtok.toFixed(2) : "–"}</td>`;
     if (c.key === "failed_runs") return `<td${r.failed_runs ? ' class="flag"' : ""}>${r.failed_runs} / ${r.runs}</td>`;
     return `<td></td>`;
   }).join("") + `</tr>`).join("");

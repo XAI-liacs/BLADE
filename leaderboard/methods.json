@@ -1454,5 +1454,208 @@
    "With no operators set, LLaMEA 1.5.0 creates every offspring with one single-parent prompt (\"Refine the strategy of the selected solution to improve it.\"); there is no crossover and no \"new algorithm\" prompt.",
    "BLADE replaces LLaMEA's role prompt with \"You are an excellent Python programmer.\"; adaptive mutation, niching, HPO and diff mode are off."
   ]
+ },
+ "HiFo-Prompt": {
+  "summary": "HiFo-Prompt evolves a population with EoH's five operators (e1 and e2 combine parents, m1 modifies one, m2 changes its parameters, m3 simplifies it) and adds two things to every prompt. Hindsight: the 3 design principles ('insights') with the highest utility from a pool of at most 30, which the LLM distils from the best 30% of the population and which are credited by the quality of the offspring of their prompts. Foresight: a regime (explore, exploit or balance) with a matching directive, chosen from stagnation, progress and the diversity of the descriptions.",
+  "reference": "J. Chen et al., \"HiFo-Prompt: Prompting with Hindsight and Foresight for LLM-based Automatic Heuristic Design\", ICLR 2026. https://arxiv.org/abs/2508.13333",
+  "implementation": "BLADE's built-in port iohblade/methods/hifo_prompt (XAI-liacs/BLADE#290, branch commit bedd0fe) of the authors' code https://github.com/Challenger-XJTU/HiFo-Prompt at commit e64ce9e (MIT); tests/unit/test_hifo_prompt.py replays a recorded run of the original. Where the code and the paper differ, the port follows the code. Run from BLADE 1.3.0 with ATLAS merged next to it (configs leaderboard-<llm>-hifo-prompt.yml), all defaults.",
+  "budget_mapping": "2 x pop_size = 16 initial evaluations, then 5 operators x 8 offspring = 40 per generation: 16 + 4 x 40 = 176, and a partial fifth generation of 24, so exactly 200. Insight extraction and replacing missing or duplicate code are extra LLM calls without an evaluation (1.09 LLM calls per evaluation with Qwen3.8-27B, 1.08 with Mistral Small 4, 1.15 with Inkling 2 Mini).",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b, mistral-small-4 or inkling-2-mini (see the LLMs section above for their settings)",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Evaluation budget, counted in evaluations (the original counts generations)."
+   },
+   {
+    "name": "pop_size",
+    "value": 8,
+    "source": "library default",
+    "description": "Population size and offspring per operator (EoH uses 4 here)."
+   },
+   {
+    "name": "operators",
+    "value": [
+     "e1",
+     "e2",
+     "m1",
+     "m2",
+     "m3"
+    ],
+    "source": "library default",
+    "description": "Applied in this order every generation."
+   },
+   {
+    "name": "n_parents",
+    "value": 2,
+    "source": "library default",
+    "description": "Parents shown by e1 and e2."
+   },
+   {
+    "name": "insights_per_prompt",
+    "value": 3,
+    "source": "library default",
+    "description": "Insights with the highest utility added to each prompt."
+   },
+   {
+    "name": "pool_size",
+    "value": 30,
+    "source": "library default",
+    "description": "Maximum number of insights in the pool."
+   },
+   {
+    "name": "seed_insights",
+    "value": "neutral",
+    "source": "library default",
+    "description": "Five problem-neutral seed insights; the authors' are written for combinatorial optimisation."
+   },
+   {
+    "name": "extraction_prompt",
+    "value": "neutral",
+    "source": "library default",
+    "description": "Problem-neutral prompt that asks the LLM for new insights from the best algorithms."
+   },
+   {
+    "name": "insight extraction",
+    "value": "probability 0.8 after each operator batch",
+    "source": "library default (authors' code)",
+    "description": "As in the authors' code, not after each generation as in the paper."
+   },
+   {
+    "name": "selection / population",
+    "value": "fitness rounded to 5 decimals, distinct fitness only",
+    "source": "library default",
+    "description": "As in EoH and the original; the returned solution is chosen on the exact fitness."
+   },
+   {
+    "name": "random seed",
+    "value": "the run seed (0-4)",
+    "source": "set by BLADE",
+    "description": "Random choices follow BLADE's run seed instead of a fixed seed."
+   }
+  ],
+  "remarks": [
+   "Population 8 (HiFo-Prompt's default) against EoH's 4 in BLADE.",
+   "As in the authors' code, the regime rules count per offspring: with a population larger than one the progress (exploit) rule cannot fire, and stagnation (explore) decides most steps. With Qwen3.8-27B: stagnation 22,067, start 4,480, random 1,450, low diversity 3, progress 0 of 28,000 evaluations; with Mistral Small 4: stagnation 22,171, start 4,496, random 1,333, low diversity 0, progress 0; with Inkling 2 Mini: stagnation 22,143, start 4,480, random 1,377, low diversity 0, progress 0.",
+   "Seed insights and extraction prompt are problem-neutral (the authors' are written for combinatorial optimisation).",
+   "The interface in the prompts and the code extraction are those of BLADE's EoH."
+  ]
+ },
+ "ATLAS": {
+  "summary": "ATLAS keeps a quality-diversity archive of at most 100 valid algorithms, compared by the cosine similarity of an embedding of their name, description and code. After an initial archive built with CREATE (from scratch) and DIVERGE (unlike earlier ones), each iteration refines three layers: the elite region (the best algorithm and its 4 nearest neighbours) with IMPROVE, TUNE, SIMPLIFY and COMBINE; the best algorithm of each other k-medoids cluster; and combinations across clusters. Near-duplicates are removed from the archive, and a failed algorithm is repaired once with guidance for its kind of failure. Here the initial archive has 20 algorithms instead of the paper's 50, for the budget of 200.",
+  "reference": "D. Yazdani et al., \"ATLAS: Scaffold-Free Algorithm Synthesis by LLMs via Embedding-Guided Quality-Diversity Search\", IEEE Transactions on Evolutionary Computation, 2026. https://arxiv.org/abs/2608.15546",
+  "implementation": "BLADE's built-in port iohblade/methods/atlas (XAI-liacs/BLADE#291, branch commit e00bcdd) of the authors' code https://github.com/Danial-Yazdani/ATLAS at commit 453da01 (MIT). Prompts, operators, selection and the other hyperparameters are the original's; tests/unit/test_atlas_parity.py replays scripted runs against the original code. Run from BLADE 1.3.0 with HiFo-Prompt merged next to it (leaderboard configs leaderboard-<llm>-atlas-*.yml).",
+  "budget_mapping": "Exactly 200 evaluations, REPAIR included: 20 initial algorithms (8 CREATE, then 12 DIVERGE), then layered iterations until the budget is spent (the last one is cut off). A reply without a usable algorithm costs no evaluation; 20 such replies or failed LLM calls in a row stop the run with an error (never happened here). With Qwen3.8-27B: 1.02 LLM calls per evaluation, on average 5.3 iterations (full passes over the three layers) per run; with Mistral Small 4: 1.01 and 4.8; with Inkling 2 Mini: 1.09 and 6.1.",
+  "parameters": [
+   {
+    "name": "llm",
+    "value": "qwen3.8-27b, mistral-small-4 or inkling-2-mini (see the LLMs section above for their settings)",
+    "source": "yaml",
+    "description": "The LLM that generates every candidate; all methods of one LLM use the same server and settings."
+   },
+   {
+    "name": "budget",
+    "value": 200,
+    "source": "yaml",
+    "description": "Evaluation budget; REPAIR evaluations count."
+   },
+   {
+    "name": "initial_archive_size",
+    "value": 20,
+    "source": "yaml",
+    "description": "Size of the initial archive. The paper's 50 is meant for 500 evaluations and would take a quarter of a budget of 200."
+   },
+   {
+    "name": "init_phase2_fraction",
+    "value": 0.6,
+    "source": "library default",
+    "description": "Share of the initial archive made by DIVERGE (here 12 of 20); the rest by CREATE."
+   },
+   {
+    "name": "max_archive_size",
+    "value": 100,
+    "source": "library default",
+    "description": "Maximum number of algorithms in the archive; a full archive loses the worse of its most similar pairs, never an elite."
+   },
+   {
+    "name": "deduplication_obj_val_threshold",
+    "value": "1e-4, 1e-5, 1e-3 or 1e-1 per problem group",
+    "source": "yaml (per problem group)",
+    "description": "Fitness difference up to which two moderately similar algorithms (similarity >= 0.90) count as duplicates. The default 0.01 is absolute and meant for combinatorial costs, so the 28 problems are split into four groups by scale. The value was fixed before any run: 0.1% of the smaller of |reference| and |reference - example| (anchors.yml), rounded down to a power of ten and shared within a group. 1e-4: BBOB groups, auto-correlation inequalities, Erdos, Fourier uncertainty, hexagon, rectangle and unit-square packing, sums vs differences. 1e-5: Heilbronn problems and Euclidean Steiner trees. 1e-3: min/max distance ratios. 1e-1: kissing number, graph colouring, TSP and CVRP."
+   },
+   {
+    "name": "deduplication_similarity_threshold_strict / moderate",
+    "value": "0.95 / 0.90",
+    "source": "library default",
+    "description": "Above 0.95 the worse of two algorithms is removed; above 0.90 only if their fitness differs by at most the threshold above."
+   },
+   {
+    "name": "elite_group_size",
+    "value": 5,
+    "source": "library default",
+    "description": "The best algorithm and its 4 nearest neighbours form the elite region refined by layer 1."
+   },
+   {
+    "name": "improve_prob / tune_prob / simplify_prob",
+    "value": "0.5 / 0.5 / 0.2",
+    "source": "library default",
+    "description": "Probability of IMPROVE, TUNE and SIMPLIFY on non-best members of the elite region and of each cluster; the best gets each 3 times."
+   },
+   {
+    "name": "clusters",
+    "value": "3 to 10, by silhouette score (k-medoids, 10 restarts)",
+    "source": "library default",
+    "description": "Number of clusters for layers 2 and 3."
+   },
+   {
+    "name": "combine_num_references / diverge_num_references",
+    "value": "2 / 3",
+    "source": "library default",
+    "description": "Algorithms shown in a COMBINE or DIVERGE prompt."
+   },
+   {
+    "name": "repair_max_attempts",
+    "value": 1,
+    "source": "library default",
+    "description": "A failed algorithm is repaired once (memory, time-out, constraint violation, runtime error or other), then discarded."
+   },
+   {
+    "name": "embedding",
+    "value": "Alibaba-NLP/gte-large-en-v1.5",
+    "source": "library default",
+    "description": "The authors' embedding model, loaded once per process."
+   },
+   {
+    "name": "embedding_device",
+    "value": "cpu",
+    "source": "yaml",
+    "description": "The embedding runs on the CPU because the GPUs are full with vLLM; this changes speed only, not results."
+   },
+   {
+    "name": "temperature",
+    "value": "the LLM's own (see LLMs)",
+    "source": "set by BLADE",
+    "description": "The original sets 1.0 in its own LLM calls."
+   },
+   {
+    "name": "random seed",
+    "value": "the run seed (0-4)",
+    "source": "set by BLADE",
+    "description": "Random choices follow BLADE's run seed."
+   }
+  ],
+  "remarks": [
+   "Initial archive of 20 instead of the paper's 50 (the paper uses 500 evaluations). The runs are named ATLAS-small in the raw data; the page shows them as ATLAS (--rename).",
+   "The deduplication fitness threshold is set per problem group (see parameters); the similarity thresholds are the paper's.",
+   "The paper evaluates combinatorial problems only (FSS, CVRP, CVRPTW, QAP); continuous black-box problems are untested there.",
+   "One text message instead of a system message and structured output; the problem's own prompt is the problem description and the interface comes from its example (shown only by CREATE).",
+   "The original prompt asks for algorithm_name as \"a natural phrase with spaces rather than underscore-concatenated terms\". Mistral Small 4 often reuses that name as the Python class name (e.g. class Geometric Steiner Point Optimizer:), which does not parse: 29.2% of ATLAS evaluations with Mistral fail with a SyntaxError (8,185 of 28,000), and 24.0% of all evaluations have a class name with spaces. With Qwen3.8-27B this is 0.9% and 0.1%, with Inkling 2 Mini 0.2% and 0.04% (10 evaluations); HiFo-Prompt with Mistral has 0.4% syntax errors. The prompt is kept as the authors wrote it, so this cost is part of ATLAS's Mistral result. Failed candidates count against the budget, including their REPAIR attempts."
+  ]
  }
 }
