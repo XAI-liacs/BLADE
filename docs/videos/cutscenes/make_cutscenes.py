@@ -228,6 +228,38 @@ def v_packing(f, x, y, s):
         )
 
 
+def v_circle_packing(f, x, y, s):
+    """The instance of `circle_packing`, filled greedily, largest first."""
+    bench = ROOT / "iohblade" / "benchmarks" / "packing" / "circles.bench"
+    rows = [[float(v) for v in t.split()] for t in bench.read_text().splitlines()]
+    big = next(row[3] for row in rows if len(row) == 4)
+    radii = sorted((row[0] / big for row in rows if len(row) == 1), reverse=True)
+    rng = np.random.default_rng(1)
+    placed = []
+    for r in radii:
+        ang, rad = rng.uniform(0, 2 * np.pi, 40000), np.sqrt(rng.uniform(0, 1, 40000))
+        px, py = rad * np.cos(ang), rad * np.sin(ang)
+        free = 1 - np.hypot(px, py) - r
+        for cx, cy, cr in placed:
+            free = np.minimum(free, np.hypot(px - cx, py - cy) - cr - r)
+        ok = np.flatnonzero(free >= 0.004)
+        if len(ok):  # the tightest feasible position
+            k = ok[free[ok].argmin()]
+            placed.append((px[k], py[k], r))
+    cx0, cy0, R = x + s / 2, y + s / 2, s / 2
+    f.add(
+        f'<circle cx="{cx0}" cy="{cy0}" r="{R}" fill="none" stroke="{AMBER}" '
+        f'stroke-width="3.5"/>'
+    )
+    for k, (cx, cy, r) in enumerate(placed):
+        color = PALETTE[k % 4]
+        f.add(
+            f'<circle cx="{cx0 + cx * R:.1f}" cy="{cy0 + cy * R:.1f}" '
+            f'r="{r * R:.1f}" fill="{color}" fill-opacity=".28" '
+            f'stroke="{color}" stroke-width="2.5"/>'
+        )
+
+
 def v_heilbronn(f, x, y, s):
     a, b, c = (x + s / 2, y + 30), (x + 10, y + s - 40), (x + s - 10, y + s - 40)
     f.add(
@@ -794,6 +826,14 @@ BENCHMARKS = [
         ["Trade-offs instead of one score:", "a Pareto front."],
         ["ZDT · DTLZ · WFG · COCO bbob-biobj", "scored by hypervolume over time"],
         v_pareto,
+    ),
+    (
+        "circle-packing",
+        ["circle_packing"],
+        ["Circle packing"],
+        ["Cover as much of a circular", "container as possible."],
+        ["choose from 40 given sizes"],
+        v_circle_packing,
     ),
 ]
 

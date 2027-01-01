@@ -13,6 +13,7 @@ every scene.
 | `bench-02-bbob-groups` | `bbob_groups`: one function per group (f3, f8, f11, f16, f22) |
 | `bench-03-ma-bbob` | `ma_bbob`: a many-affine landscape (instance 21) |
 | `bench-04` … `bench-15` | packing, point configurations, spheres, analysis, sums vs differences, matrix multiplication, trees and colourings, routing, AutoML, kernel tuning, photonics, multi-objective |
+| `bench-16` | the circle packing problem of episode 1 (its real container and sizes) |
 | `ceg` | code evolution graph (illustrative data) |
 | `convergence` | convergence curves, mean and spread over seeds (illustrative, methods A–D) |
 | `framework` | how BLADE works, five stages |
