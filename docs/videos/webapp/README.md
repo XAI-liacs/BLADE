@@ -35,9 +35,14 @@ of differential evolution, which BLADE evaluates as usual.
 uv run iohblade run docs/videos/webapp/demo/experiment.yml  # about 15 min on 4 cores
 ```
 
-`demo/circle_packing.yml` does the same for episode 1: the experiment of that
-episode, with a stand-in that writes circle packing heuristics (about three
-minutes). Its results are in `demo/results-episode-1/`.
+`demo/circle_packing.yml` is the experiment of episode 1, with a stand-in that
+writes circle packing heuristics. The episode shows its quick run:
+
+```bash
+uv run iohblade run docs/videos/webapp/demo/circle_packing.yml \
+  --set experiment.runs=1 --set experiment.budget=10 \
+  --set experiment.output_dir=results-episode-1/quick  # about 1.5 min
+```
 
 **These results say nothing about LLMs or about LLaMEA versus random
 search.** The LLM column shows `scripted-demo`; for the published videos,
