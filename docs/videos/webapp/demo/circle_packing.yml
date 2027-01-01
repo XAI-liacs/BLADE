@@ -1,0 +1,34 @@
+# The experiment of episode 1 with a scripted LLM: see ../README.md.
+version: 1
+
+experiment:
+  output_dir: results-episode-1/circle-packing-demo
+  runs: 3
+  budget: 20
+  n_jobs: 3
+
+llms:
+  local: {provider: custom, source: scripted_packing_llm.py, class: ScriptedPackingLLM}
+
+methods:
+  - type: llamea
+    name: "LLaMEA-{llm}"
+    llm: local
+    params:
+      n_parents: 2
+      n_offspring: 2
+      operators:
+        - name: refine
+          prompt: "Refine the strategy of the selected solution to improve it."
+          weight: 0.7
+          number_of_parents: 1
+        - name: crossover
+          prompt: "Combine the ideas of the two selected solutions into a better one."
+          weight: 0.3
+          number_of_parents: 2
+  - type: random_search
+    name: "RS-{llm}"
+    llm: local
+
+problems:
+  - type: circle_packing

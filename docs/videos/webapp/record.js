@@ -3,7 +3,7 @@
 // own and waiting time (Streamlit reruns) is left out, so the video is
 // smooth on any machine. The web app must be running, see README.md:
 //   NODE_PATH=$(npm root -g) node docs/videos/webapp/record.js [scene ...]
-//     [--url http://localhost:8501] [--fps 60] [--speed 1] [--experiment NAME]
+//     [--url http://localhost:8501] [--fps 60] [--speed 1] [--experiment NAME] [--out DIR]
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -18,10 +18,11 @@ const { values: opt, positionals: only } = parseArgs({
     fps: { type: "string", default: "60" },
     speed: { type: "string", default: "1" },
     experiment: { type: "string" },
+    out: { type: "string", default: path.join(__dirname, "out") },
   },
 });
 const FPS = +opt.fps, SPEED = +opt.speed;
-const OUT = path.join(__dirname, "out");
+const OUT = path.resolve(opt.out);
 const VIEW = { width: 1600, height: 900 }; // x 1.2 = 1920x1080
 const ease = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
 

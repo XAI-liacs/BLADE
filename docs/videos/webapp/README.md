@@ -21,7 +21,8 @@ NODE_PATH=$(npm root -g) node docs/videos/webapp/record.js  # terminal 2 -> out/
 
 Add scene names to record only some. Options: `--experiment NAME` (default:
 the first one), `--url` (default `http://localhost:8501`), `--speed 0.8`,
-`--fps 10` for a quick preview. Use a finished experiment with at least two
+`--fps 10` for a quick preview, `--out DIR`.
+Use a finished experiment with at least two
 methods, two problems and three seeds. Needs Playwright (with Chromium) and
 `ffmpeg`; tested with Streamlit 1.66.
 
@@ -33,6 +34,10 @@ of differential evolution, which BLADE evaluates as usual.
 ```bash
 uv run iohblade run docs/videos/webapp/demo/experiment.yml  # about 15 min on 4 cores
 ```
+
+`demo/circle_packing.yml` does the same for episode 1: the experiment of that
+episode, with a stand-in that writes circle packing heuristics (about three
+minutes). Its results are in `demo/results-episode-1/`.
 
 **These results say nothing about LLMs or about LLaMEA versus random
 search.** The LLM column shows `scripted-demo`; for the published videos,
